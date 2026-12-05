@@ -45,7 +45,76 @@ Los avisos por correo se ven en desarrollo con Mailpit (`compose.dev.yaml`, band
 
 Los centros y espacios reales se cargan con `deployment/db/seed.sql` (Templo nuevo y Antigua parroquia, 11 espacios). El aforo es provisional (10) hasta que haya panel de administración.
 
+## Script de desarrollo (`spabila.sh`)
+
+Una sola orden instala y arranca el entorno de desarrollo: PostgreSQL y Mailpit en Docker, el backend (jar) y el frontend (Vite).
+Requisitos: Docker con Compose v2, JDK 17 o superior, Maven y Node.js con npm. El script los comprueba.
+
+```bash
+./spabila.sh setup --start     # primera vez: instala, compila y arranca todo
+./spabila.sh start             # día a día
+./spabila.sh stop              # parar todo
+```
+
+Al terminar, la web está en http://localhost:5173, la API en :8080 y los correos de prueba en http://localhost:8025.
+Acceso inicial: `admin@test.local` / `admin1234` (solo desarrollo).
+
+| Comando | Qué hace | Opciones |
+|---|---|---|
+| `setup` | Comprueba requisitos, descarga las imágenes de Docker, hace `npm install`, compila el backend y arranca la base de datos | `--skip-tests` compila sin tests; `--start` arranca todo al terminar |
+| `build` | Recompila el jar del backend y el frontend | `--skip-tests` |
+| `start` | Arranca Docker (PostgreSQL y Mailpit), backend y frontend, y muestra el estado | `--no-frontend`, `--no-backend`, `--no-mail` (sin Mailpit), `--lan` (el frontend acepta otros PCs de la red: `http://IP-del-servidor:5173`) |
+| `stop` | Para backend, frontend y Docker; la base de datos conserva sus datos | `--apps` solo backend y frontend; `--down` elimina también los contenedores (datos intactos) |
+| `restart` | `stop` y `start` | las de `start` |
+| `status` | Muestra qué está en marcha y las direcciones | |
+| `logs [parte]` | Sigue los registros de `backend` (por defecto), `frontend`, `db` o `mailpit` | |
+| `reset` | **Borra** la base de datos, la recrea con el esquema y los datos iniciales y rearranca | `-y`, `--yes` sin pedir confirmación |
+| `test` | Tests del backend (sin empaquetar, no pisa el jar en marcha) y lint, tests y build del frontend | |
+| `help` | Muestra la ayuda | |
+
+Variables de entorno opcionales (se ponen delante del comando): `SPABILA_ADMIN_EMAIL`, `SPABILA_ADMIN_PASSWORD`, `SPABILA_BACKEND_PORT` (8080),
+`SPABILA_FRONTEND_PORT` (5173) y las de correo (`SPABILA_MAIL_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_STARTTLS`, `SPABILA_PUBLIC_URL`).
+Si defines `SPABILA_MAIL_HOST` se usa ese SMTP en lugar de Mailpit, por ejemplo:
+
+```bash
+SPABILA_MAIL_HOST=smtp.gmail.com SPABILA_MAIL_PORT=587 SPABILA_MAIL_USER=yo@gmail.com \
+  SPABILA_MAIL_PASSWORD=clave SPABILA_MAIL_FROM=yo@gmail.com ./spabila.sh restart --no-mail
+```
+
+Por defecto el frontend solo es accesible desde el propio PC; `start --lan` lo abre a la red (el acceso inicial de desarrollo es débil: úsalo solo en una red de confianza y abre el puerto 5173 en el cortafuegos si lo hay).
+Los registros y los PID quedan en `.run/` (ignorado por git). Si algún puerto (8080, 5173, 5432, 1025, 8025) ya está en uso, el script avisa y no arranca.
+Recompilar con `build` mientras el backend corre no lo para: usa `restart` para cargar el jar nuevo. El script es solo para desarrollo; la producción usa `deployment/compose.yaml`.
+
 ## Producción
+
+Con el script (todo en Docker: PostgreSQL, backend, Caddy con HTTPS y copias de seguridad):
+
+```bash
+./spabila.sh prod install --domain reservas.miiglesia.org --admin-email admin@miiglesia.org
+```
+
+`prod install` crea `deployment/.env` si no existe (genera la contraseña de la base de datos y la del administrador, con permisos 600, y muestra la del
+administrador una sola vez) y levanta todo. El `.env` no se versiona: guárdalo en un sitio seguro.
+
+| Subcomando | Qué hace | Opciones |
+|---|---|---|
+| `prod install` | Crea el `.env` si falta y arranca todo | `--domain` (por defecto `localhost`), `--admin-email`, `--public-url`, `--mail-host`, `--mail-from`, `--mail-port`, `--mail-user`, `--mail-password`, `--force` (recrea el `.env`, guardando `.env.bak`), `-y` (sin preguntas) |
+| `prod init` | Solo crea el `.env` | las mismas que `install` |
+| `prod up` | Arranca y reconstruye las imágenes | `--no-build` |
+| `prod stop` | Para (los datos se conservan) | |
+| `prod down` | Elimina los contenedores; **nunca** borra volúmenes ni datos | |
+| `prod restart` | `stop` y `up` sin reconstruir | |
+| `prod status` | Estado de los servicios | |
+| `prod logs [servicio]` | Registros de `db`, `backend` (por defecto), `web` o `backup` | |
+| `prod update` | `git pull --ff-only` y `up` reconstruyendo | |
+| `prod backup` | Copia de la base de datos ahora, en `deployment/backups/` | |
+
+Otro fichero de entorno: `SPABILA_ENV_FILE=/ruta/.env ./spabila.sh prod ...`. Sin `--mail-host` y `--mail-from` no se envía ningún correo (se pueden añadir
+después al `.env` y ejecutar `prod restart`). Para entrar desde otros PCs de la red, usa la IP o el nombre del servidor como `--domain`; con una IP o un
+nombre local Caddy usa su propia CA y los navegadores avisarán del certificado hasta que se instale; con un dominio real obtiene un certificado de Let's Encrypt
+(los puertos 80 y 443 deben ser accesibles). Este despliegue con Caddy y HTTPS todavía no se ha probado de punta a punta.
+
+Sin el script, a mano:
 
 ```bash
 cp deployment/.env.example deployment/.env   # y edita los valores

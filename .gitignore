@@ -7,3 +7,4 @@ deployment/.env
 deployment/backups/
 .claude/
 *.tsbuildinfo
+.run/
