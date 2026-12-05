@@ -1,0 +1,159 @@
+import { CalendarDays, CalendarRange, LogOut, Settings, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useSession } from './hooks/useSession'
+import Admin from './pages/admin/Admin'
+import Auth from './pages/Auth'
+import Calendar from './pages/Calendar'
+import Landing from './pages/Landing'
+import MyBookings from './pages/MyBookings'
+import Privacy from './pages/Privacy'
+import { Logo } from './components/Logo'
+import { Loading, Page } from './kit'
+
+type View = 'book' | 'mine' | 'admin' | 'privacy'
+
+export default function App() {
+  const { me, setMe, signOut: endSession } = useSession()
+  // Sin sesión: portada → acceso (entrar o crear cuenta) o política de privacidad (se vuelve a donde se estaba).
+  const [guest, setGuest] = useState<{ screen: 'landing' | 'auth' | 'privacy'; mode: 'login' | 'register'; from: 'landing' | 'auth' }>({
+    screen: 'landing',
+    mode: 'login',
+    from: 'landing',
+  })
+  const [view, setView] = useState<View>('book')
+
+  // Al cambiar de pantalla: título propio y foco al contenido, para que lectores de pantalla y teclado
+  // se enteren del cambio (no hay recarga de página).
+  const screen = me === undefined ? 'loading' : me === null ? guest.screen : view
+  const previousScreen = useRef('loading')
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      landing: 'Tu espacio, tu momento',
+      auth: 'Acceso',
+      book: 'Calendario',
+      mine: 'Mis reservas',
+      admin: 'Administración',
+      privacy: 'Política de privacidad',
+    }
+    document.title = `${titles[screen] ?? 'Spabila'} · Spabila`
+    // No se roba el foco en la carga inicial: así el primer Tab sigue llegando al enlace de salto.
+    if (previousScreen.current !== 'loading' && previousScreen.current !== screen) {
+      document.getElementById('main')?.focus({ preventScroll: true })
+    }
+    previousScreen.current = screen
+  }, [screen])
+
+  async function signOut() {
+    try {
+      await endSession()
+    } finally {
+      setView('book')
+      setGuest({ screen: 'landing', mode: 'login', from: 'landing' })
+    }
+  }
+
+  if (me === undefined) {
+    return (
+      <Page>
+        <Loading label="Cargando…" rows={2} />
+      </Page>
+    )
+  }
+  if (me === null) {
+    return (
+      <>
+        <SkipLink />
+        {guest.screen === 'privacy' ? (
+          <Privacy onBack={() => setGuest((g) => ({ ...g, screen: g.from }))} />
+        ) : guest.screen === 'auth' ? (
+          <Auth
+            key={guest.mode}
+            initialMode={guest.mode}
+            onLoggedIn={setMe}
+            onShowPrivacy={() => setGuest((g) => ({ ...g, screen: 'privacy', from: 'auth' }))}
+            onBack={() => setGuest((g) => ({ ...g, screen: 'landing' }))}
+          />
+        ) : (
+          <Landing
+            onLogin={() => setGuest((g) => ({ ...g, screen: 'auth', mode: 'login' }))}
+            onRegister={() => setGuest((g) => ({ ...g, screen: 'auth', mode: 'register' }))}
+            onShowPrivacy={() => setGuest((g) => ({ ...g, screen: 'privacy', from: 'landing' }))}
+          />
+        )}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <SkipLink />
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+          <Logo />
+          {/* Una sola navegación: barra inferior fija en móvil, enlaces en la cabecera desde 768 px. */}
+          <nav
+            aria-label="Principal"
+            className="pb-safe fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white shadow-[0_-4px_16px_rgb(15_23_42/0.06)] md:static md:flex-1 md:justify-center md:gap-1 md:border-0 md:shadow-none"
+          >
+            <NavItem icon={CalendarRange} label="Calendario" active={view === 'book'} onClick={() => setView('book')} />
+            <NavItem icon={CalendarDays} label="Mis reservas" active={view === 'mine'} onClick={() => setView('mine')} />
+            {me.role === 'ADMIN' && (
+              <NavItem icon={Settings} label="Administración" active={view === 'admin'} onClick={() => setView('admin')} />
+            )}
+            <NavItem icon={ShieldCheck} label="Privacidad" active={view === 'privacy'} onClick={() => setView('privacy')} />
+            <NavItem icon={LogOut} label="Salir" onClick={signOut} />
+          </nav>
+          <span className="max-w-[9rem] truncate text-sm font-medium text-slate-600">{me.fullName}</span>
+        </div>
+      </header>
+      {view === 'admin' && me.role === 'ADMIN' ? (
+        <Admin />
+      ) : view === 'mine' ? (
+        <MyBookings onGoToCalendar={() => setView('book')} />
+      ) : view === 'privacy' ? (
+        <Privacy />
+      ) : (
+        <Calendar />
+      )}
+    </>
+  )
+}
+
+function NavItem({
+  icon: Icon,
+  label,
+  active = false,
+  onClick,
+}: {
+  icon: LucideIcon
+  label: string
+  active?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-semibold transition-all duration-200 md:min-h-11 md:flex-none md:flex-row md:gap-2 md:rounded-xl md:px-3 md:text-sm ${
+        active
+          ? 'text-brand-700 md:bg-brand-50'
+          : 'text-slate-600 hover:text-slate-900 active:bg-slate-100 md:hover:bg-slate-100'
+      }`}
+    >
+      <Icon className="size-5" aria-hidden="true" />
+      {label}
+    </button>
+  )
+}
+
+function SkipLink() {
+  return (
+    <a
+      href="#main"
+      className="absolute left-3 top-[-4rem] z-50 rounded-xl border-2 border-brand-600 bg-white px-4 py-2 font-semibold text-brand-700 shadow-lg focus:top-3"
+    >
+      Saltar al contenido
+    </a>
+  )
+}

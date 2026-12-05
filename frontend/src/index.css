@@ -1,0 +1,163 @@
+@import 'tailwindcss';
+
+/*
+ * Identidad de spabila: azul profundo #102D50 (marca, botones, texto), turquesa #16B8B5 (acento), gris oscuro #343D48
+ * y blanco. Neutros slate y estados semánticos (rojo/verde/ámbar). El turquesa no lleva texto blanco encima (no llega
+ * a 4,5:1): se usa en el logo, en fondos suaves y con texto oscuro.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-brand: Montserrat, Poppins, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --color-brand-50: #eff5fb;
+  --color-brand-100: #dbe7f4;
+  --color-brand-200: #b8cfe8;
+  --color-brand-300: #8aafd6;
+  --color-brand-400: #5a88bd;
+  --color-brand-500: #2f5f96;
+  --color-brand-600: #102d50; /* azul profundo */
+  --color-brand-700: #0c2340;
+  --color-brand-800: #091a30;
+  --color-brand-900: #061220;
+
+  --color-accent-50: #e8f8f8;
+  --color-accent-100: #c5eeed;
+  --color-accent-500: #16b8b5; /* turquesa */
+  --color-accent-700: #0d7d7b;
+
+  --color-open: #e8f8f8; /* horas abiertas del calendario (turquesa suave) */
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Foco siempre visible y con buen contraste sobre fondos claros y sobre el acento. */
+  :focus-visible {
+    outline: 3px solid var(--color-amber-500);
+    outline-offset: 2px;
+  }
+  main:focus,
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* --- Calendario semanal: lo que Tailwind no expresa bien (rayado, líneas de hora, tono por sala) --- */
+@layer components {
+  .cal-col {
+    position: relative;
+    background-color: var(--color-open);
+    border-left: 1px solid var(--color-slate-200);
+  }
+  /* Líneas de hora por encima de las zonas cerradas/pasadas y por debajo de las reservas. */
+  .cal-col::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(to bottom, var(--color-slate-200) 1px, transparent 1px);
+    background-size: 100% var(--hour);
+  }
+  /* Cerrado: gris con rayas (no depende solo del color). Ya pasó: gris liso. */
+  .cal-closed {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(45deg, #e2e8f0 0 6px, #cbd5e1 6px 12px);
+  }
+  .cal-past {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    background: #e2e8f0;
+  }
+
+  /* Vista del día: salas en filas y horas en horizontal. */
+  .tl-track { background-color: var(--color-open); }
+  .tl-track::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(to right, var(--color-slate-300) 1px, transparent 1px);
+    background-size: var(--hourw) 100%;
+  }
+  .tl-closed, .tl-past { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+  .tl-closed { background: repeating-linear-gradient(45deg, #e2e8f0 0 6px, #cbd5e1 6px 12px); }
+  .tl-past { background: #e2e8f0; }
+  /* Cierre puntual (festivo, obras): ámbar con rayas, distinto del horario habitual. */
+  .tl-closure, .cal-closure {
+    position: absolute;
+    pointer-events: none;
+    overflow: hidden;
+    background: repeating-linear-gradient(-45deg, #fef3c7 0 6px, #fde68a 6px 12px);
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    font-size: 0.7rem;
+    line-height: 1.15;
+    padding: 0.125rem 0.25rem;
+  }
+  .tl-closure { top: 0; bottom: 0; }
+  .cal-closure { left: 0; right: 0; }
+
+  /* Un tono (hue) por sala; las reservas ajenas van claras y discontinuas, las propias sólidas. */
+  .c0 { --h: 226; } .c1 { --h: 160; } .c2 { --h: 28; } .c3 { --h: 280; }
+  .c4 { --h: 340; } .c5 { --h: 185; } .c6 { --h: 48; } .c7 { --h: 100; }
+  .cal-event {
+    --h: 226;
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    align-content: start;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--color-slate-900);
+    background: hsl(var(--h) 35% 96%);
+    border: 2px dashed hsl(var(--h) 45% 35%);
+    transition: box-shadow 200ms, transform 200ms;
+  }
+  .cal-event:hover { box-shadow: 0 4px 12px rgb(15 23 42 / 0.15); }
+  .cal-event.mine { background: hsl(var(--h) 65% 86%); border: 2px solid hsl(var(--h) 55% 28%); }
+  .cal-event[aria-pressed='true'] { outline: 3px solid var(--color-amber-500); z-index: 2; }
+  .cal-event strong { overflow-wrap: anywhere; }
+  .day-card[class*=' c'] { --h: 226; }
+  .day-card.mine { background: hsl(var(--h) 65% 92%); border-color: hsl(var(--h) 55% 28%); }
+  .day-card { border-left: 6px solid hsl(var(--h) 55% 35%); }
+
+  .swatch { display: inline-block; width: 1.25rem; height: 1rem; border-radius: 0.25rem; border: 1px solid var(--color-slate-300); }
+  .swatch.open { background: var(--color-open); }
+  .swatch.closed { background: repeating-linear-gradient(45deg, #e2e8f0 0 4px, #cbd5e1 4px 8px); }
+  .swatch.past { background: #e2e8f0; }
+  .swatch.closure { background: repeating-linear-gradient(-45deg, #fef3c7 0 4px, #fde68a 4px 8px); border-color: #f59e0b; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

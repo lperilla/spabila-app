@@ -1,0 +1,119 @@
+/** Forma exacta de las respuestas de la API REST. Solo la conocen los adaptadores de este paquete. */
+
+export interface MyBookingDto {
+  id: number
+  spaceId: number
+  spaceName: string
+  locationName: string
+  timezone: string
+  start: string
+  end: string
+  reason?: string
+  recurring?: boolean
+}
+
+export interface BusySlotDto {
+  start: string
+  end: string
+}
+
+export interface CalendarEntryDto {
+  id: number | null
+  spaceId: number
+  start: string
+  end: string
+  manageable: boolean
+  bookedBy: string
+  reason?: string | null
+  recurring?: boolean
+}
+
+export interface CreatedBookingDto {
+  id: number
+}
+
+export interface CatalogSpaceDto {
+  id: number
+  name: string
+  description?: string
+  capacity: number
+  minBookingMinutes: number
+}
+
+export interface CatalogClosureDto {
+  start: string
+  end: string
+  reason?: string | null
+}
+
+export interface CatalogLocationDto {
+  id: number
+  name: string
+  description?: string
+  address?: string
+  timezone: string
+  openingHours: { day: string; open: string; close: string }[]
+  spaces: CatalogSpaceDto[]
+}
+
+export interface ManagedLocationDto {
+  id: number
+  name: string
+  description?: string
+  address?: string
+  timezone: string
+  active: boolean
+}
+
+export interface SlotDto {
+  day: string
+  open: string
+  close: string
+}
+
+export interface ClosureDto {
+  id: number
+  start: string
+  end: string
+  reason?: string
+}
+
+export interface ManagedSpaceDto {
+  id: number
+  locationId: number
+  name: string
+  description?: string
+  capacity: number
+  minBookingMinutes: number
+  active: boolean
+}
+
+export interface ManagedUserDto {
+  id: number
+  email: string
+  fullName: string
+  role: 'ADMIN' | 'USER'
+  status: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
+}
+
+export interface UpcomingBookingDto {
+  id: number
+  userEmail: string
+  userName: string
+  spaceName: string
+  locationName: string
+  start: string
+  end: string
+  reason?: string
+}
+
+export interface CurrentUserDto {
+  id: number
+  email: string
+  fullName: string
+  role: 'ADMIN' | 'USER'
+}
+
+export interface RegistrationDto {
+  status: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
+}

@@ -1,0 +1,127 @@
+import { ArrowLeft } from 'lucide-react'
+import { FormEvent, useState } from 'react'
+import type { CurrentUser } from '@/domain/user/model'
+import { useUseCases } from '@/bootstrap/UseCaseProvider'
+import { ErrorMessage, OkMessage } from '../components/Message'
+import Tabs from '../components/Tabs'
+import { Logo } from '../components/Logo'
+import { Button, Card, Field, Input, Muted, Page } from '../kit'
+
+const MODES = [
+  { id: 'login', label: 'Entrar' },
+  { id: 'register', label: 'Crear cuenta' },
+] as const
+
+export default function Auth({
+  onLoggedIn,
+  onShowPrivacy,
+  onBack,
+  initialMode = 'login',
+}: {
+  onLoggedIn: (me: CurrentUser) => void
+  onShowPrivacy: () => void
+  onBack?: () => void
+  initialMode?: 'login' | 'register'
+}) {
+  const { authenticateUser, registerUser } = useUseCases()
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
+  const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<unknown>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setDone(null)
+    setBusy(true)
+    try {
+      if (mode === 'login') {
+        onLoggedIn(await authenticateUser.execute({ email, password }))
+      } else {
+        await registerUser.execute({ email, fullName, password })
+        setDone('Solicitud enviada. Un administrador debe aprobar tu cuenta antes de que puedas reservar.')
+        setMode('login')
+        setPassword('')
+      }
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Page width="sm" className="pt-10 md:pt-16">
+      {onBack && (
+        <Button variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={onBack} className="-ml-3 mb-2">
+          Volver al inicio
+        </Button>
+      )}
+      <div className="mb-8 grid justify-items-center gap-3 text-center">
+        <h1>
+          <Logo size="lg" />
+        </h1>
+        <Muted>Tu espacio, tu momento.</Muted>
+      </div>
+      <Card className="p-6">
+        <Tabs label="Acceso" idPrefix="auth" tabs={MODES} value={mode} onChange={setMode}>
+          <form onSubmit={submit} className="grid gap-4">
+            {mode === 'register' && (
+              <Field label="Nombre y apellidos">
+                <Input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  maxLength={150}
+                  autoComplete="name"
+                />
+              </Field>
+            )}
+            <Field label="Correo electrónico">
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="username"
+              />
+            </Field>
+            <Field
+              label={
+                <>
+                  Contraseña {mode === 'register' && <small className="font-normal text-slate-500">(mínimo 8 caracteres)</small>}
+                </>
+              }
+            >
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={mode === 'register' ? 8 : undefined}
+                maxLength={72}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              />
+            </Field>
+            <ErrorMessage error={error} />
+            <OkMessage text={done} />
+            <Button type="submit" loading={busy} className="w-full">
+              {mode === 'login' ? 'Entrar' : 'Solicitar acceso'}
+            </Button>
+          </form>
+        </Tabs>
+      </Card>
+      <div className="mt-5 grid justify-items-center gap-1 text-center">
+        {mode === 'register' && (
+          <Muted>Al solicitar acceso aceptas el tratamiento de tus datos descrito en la política de privacidad.</Muted>
+        )}
+        <Button variant="ghost" onClick={onShowPrivacy}>
+          Política de privacidad
+        </Button>
+      </div>
+    </Page>
+  )
+}

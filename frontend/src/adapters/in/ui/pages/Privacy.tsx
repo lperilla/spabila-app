@@ -1,0 +1,64 @@
+import { ArrowLeft } from 'lucide-react'
+import { type ReactNode } from 'react'
+import { Button, Card, Muted, Page, PageTitle } from '../kit'
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-2">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      <div className="grid gap-2 leading-relaxed text-slate-700">{children}</div>
+    </section>
+  )
+}
+
+export default function Privacy({ onBack }: { onBack?: () => void }) {
+  return (
+    <Page>
+      {onBack && (
+        <Button variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={onBack} className="-ml-3 mb-2">
+          Volver
+        </Button>
+      )}
+      <PageTitle title="Política de privacidad" />
+      <Muted className="mb-5">Resumen de qué datos guarda este servicio de reserva de espacios y para qué.</Muted>
+      <Card className="grid gap-6 p-6">
+        <Section title="Qué datos guardamos">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Tu nombre y apellidos y tu correo electrónico, que das al crear la cuenta.</li>
+            <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
+            <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
+          </ul>
+        </Section>
+        <Section title="Para qué los usamos">
+          <p>
+            Solo para gestionar el acceso al servicio y las reservas de los espacios. No se usan para publicidad ni se
+            ceden a terceros.
+          </p>
+        </Section>
+        <Section title="Quién puede verlos">
+          <p>
+            Los administradores ven los datos de las cuentas y de las reservas para aprobar accesos y resolver
+            conflictos. El resto de usuarios ve en el calendario qué tramos horarios están ocupados y el nombre de quien
+            reservó, pero no su correo ni el motivo de la reserva.
+          </p>
+        </Section>
+        <Section title="Cookies">
+          <p>
+            Usamos únicamente cookies técnicas imprescindibles para mantener tu sesión iniciada y proteger los
+            formularios. No hay cookies de seguimiento ni de analítica.
+          </p>
+        </Section>
+        <Section title="Cuánto tiempo los guardamos">
+          <p>Mientras tu cuenta exista. Las copias de seguridad se conservan un máximo de 14 días.</p>
+        </Section>
+        <Section title="Tus derechos">
+          <p>
+            Puedes pedir acceso a tus datos, que los corrijan o que los supriman, o que bloqueen tu cuenta, contactando
+            con la persona que administra este servicio en tu comunidad u organización, que es quien responde del
+            tratamiento.
+          </p>
+        </Section>
+      </Card>
+    </Page>
+  )
+}

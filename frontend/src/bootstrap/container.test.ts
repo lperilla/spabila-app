@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createUseCases } from './container'
+
+describe('composición: casos de uso conectados a sus adaptadores', () => {
+  it('cada caso de uso llega a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue(null)
+    const useCases = createUseCases(http as never)
+
+    await useCases.cancelBooking.execute(5)
+    await useCases.cancelBookingSeries.execute(5)
+    await useCases.finishBooking.execute(5)
+    await useCases.listMyBookings.execute().catch(() => undefined) // el mock devuelve null: solo importa la ruta
+    await useCases.listCatalog.execute().catch(() => undefined)
+
+    const paths = http.mock.calls.map((c) => c[0])
+    expect(paths).toEqual([
+      '/api/bookings/5/cancel',
+      '/api/bookings/5/cancel-series',
+      '/api/bookings/5/finish',
+      '/api/bookings/mine',
+      '/api/catalog',
+    ])
+  })
+
+  it('modificar una reserva y leer los cierres llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue([])
+    const uc = createUseCases(http as never)
+    const when = new Date('2026-12-24T10:00:00Z')
+
+    await uc.updateBooking.execute({ bookingId: 6, spaceId: 2, start: when, end: when })
+    await uc.listCatalogClosures.execute(2)
+
+    expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'PUT /api/bookings/6',
+      'GET /api/catalog/locations/2/closures',
+    ])
+  })
+
+  it('los casos de uso de administración llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue([])
+    const uc = createUseCases(http as never)
+    const start = new Date('2026-12-24T00:00:00Z')
+
+    await uc.listLocations.execute()
+    await uc.listSpaces.execute()
+    await uc.listUsers.execute({ status: 'PENDING' })
+    await uc.listUpcomingBookings.execute()
+    await uc.getOpeningHours.execute(2)
+    await uc.listClosures.execute(2)
+    await uc.activateSpace.execute(5)
+    await uc.deactivateSpace.execute(5)
+    await uc.activateLocation.execute(2)
+    await uc.deactivateLocation.execute(2)
+    await uc.changeUserStatus.execute({ userId: 4, status: 'ACTIVE' })
+    await uc.removeClosure.execute({ locationId: 2, closureId: 8 })
+    await uc.addClosure.execute({ locationId: 2, start, end: start })
+
+    const calls = http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}${c[2] && 'active' in c[2] ? ' ' + c[2].active : ''}`)
+    expect(calls).toEqual([
+      'GET /api/admin/locations',
+      'GET /api/admin/spaces',
+      'GET /api/admin/users?status=PENDING',
+      'GET /api/admin/bookings',
+      'GET /api/admin/locations/2/hours',
+      'GET /api/admin/locations/2/closures',
+      'POST /api/admin/spaces/5/active true',
+      'POST /api/admin/spaces/5/active false',
+      'POST /api/admin/locations/2/active true',
+      'POST /api/admin/locations/2/active false',
+      'POST /api/admin/users/4/status',
+      'DELETE /api/admin/locations/2/closures/8',
+      'POST /api/admin/locations/2/closures',
+    ])
+  })
+
+  it('los casos de uso de sesión llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue({ id: 1, email: 'a', fullName: 'A', role: 'USER', status: 'PENDING' })
+    const uc = createUseCases(http as never)
+    await uc.getCurrentUser.execute()
+    await uc.authenticateUser.execute({ email: 'a', password: 'p' })
+    await uc.registerUser.execute({ email: 'a', fullName: 'A', password: 'p' })
+    await uc.logoutUser.execute()
+    expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'GET /api/auth/me',
+      'POST /api/auth/login',
+      'POST /api/auth/register',
+      'POST /api/auth/logout',
+    ])
+  })
+
+  it('los errores del adaptador llegan intactos a quien llama', async () => {
+    const boom = new Error('fallo')
+    const useCases = createUseCases(vi.fn().mockRejectedValue(boom) as never)
+    await expect(useCases.cancelBooking.execute(1)).rejects.toBe(boom)
+  })
+})

@@ -1,0 +1,31 @@
+import type { AuthenticateUserCommand } from '@/domain/user/command'
+import type { CurrentUser } from '@/domain/user/model'
+import type { SessionPort } from '@/domain/user/port/out/SessionPort'
+import type { CurrentUserDto } from './dto'
+import type { HttpClient } from './HttpClient'
+
+const toCurrentUser = (d: CurrentUserDto): CurrentUser => ({
+  id: d.id,
+  email: d.email,
+  fullName: d.fullName,
+  role: d.role,
+})
+
+/** Adaptador de salida: implementa `SessionPort` contra `/api/auth`. */
+export class HttpSessionAdapter implements SessionPort {
+  constructor(private readonly http: HttpClient) {}
+
+  async current(): Promise<CurrentUser> {
+    return toCurrentUser(await this.http<CurrentUserDto>('/api/auth/me'))
+  }
+
+  async login(command: AuthenticateUserCommand): Promise<CurrentUser> {
+    return toCurrentUser(
+      await this.http<CurrentUserDto>('/api/auth/login', 'POST', { email: command.email, password: command.password }),
+    )
+  }
+
+  async logout(): Promise<void> {
+    await this.http<null>('/api/auth/logout', 'POST')
+  }
+}

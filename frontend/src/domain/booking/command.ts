@@ -1,0 +1,37 @@
+import type { RecurrencePattern } from './model'
+
+export interface CreateBookingCommand {
+  readonly spaceId: number
+  readonly start: Date
+  readonly end: Date
+  readonly reason?: string
+}
+
+/** `start`/`end` son la primera reserva; el patrón dice cómo se repite. */
+export interface CreateRecurringBookingCommand extends CreateBookingCommand {
+  readonly pattern: RecurrencePattern
+}
+
+/** Mueve una reserva futura a otra sala, día u hora (o cambia su motivo). */
+export interface UpdateBookingCommand extends CreateBookingCommand {
+  readonly bookingId: number
+}
+
+export interface ExtendBookingCommand {
+  readonly bookingId: number
+  readonly end: Date
+}
+
+export interface ListCalendarQuery {
+  readonly locationId: number
+  /** `null` = todas las salas del lugar. */
+  readonly spaceId: number | null
+  readonly from: Date
+  readonly to: Date
+}
+
+export interface ListAgendaQuery {
+  readonly spaceId: number
+  readonly from: Date
+  readonly to: Date
+}

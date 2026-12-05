@@ -1,0 +1,93 @@
+import { activateLocationUseCase } from '@/application/location/usecase/activateLocation'
+import { activateSpaceUseCase } from '@/application/space/usecase/activateSpace'
+import { addClosureUseCase } from '@/application/location/usecase/addClosure'
+import { authenticateUserUseCase } from '@/application/user/usecase/authenticateUser'
+import { getCurrentUserUseCase } from '@/application/user/usecase/getCurrentUser'
+import { logoutUserUseCase } from '@/application/user/usecase/logoutUser'
+import { registerUserUseCase } from '@/application/user/usecase/registerUser'
+import { cancelBookingUseCase } from '@/application/booking/usecase/cancelBooking'
+import { cancelBookingSeriesUseCase } from '@/application/booking/usecase/cancelBookingSeries'
+import { changeUserStatusUseCase } from '@/application/user/usecase/changeUserStatus'
+import { createBookingUseCase } from '@/application/booking/usecase/createBooking'
+import { createLocationUseCase } from '@/application/location/usecase/createLocation'
+import { createRecurringBookingUseCase } from '@/application/booking/usecase/createRecurringBooking'
+import { createSpaceUseCase } from '@/application/space/usecase/createSpace'
+import { deactivateLocationUseCase } from '@/application/location/usecase/deactivateLocation'
+import { deactivateSpaceUseCase } from '@/application/space/usecase/deactivateSpace'
+import { extendBookingUseCase } from '@/application/booking/usecase/extendBooking'
+import { finishBookingUseCase } from '@/application/booking/usecase/finishBooking'
+import { getOpeningHoursUseCase } from '@/application/location/usecase/getOpeningHours'
+import { listAgendaUseCase } from '@/application/booking/usecase/listAgenda'
+import { listCalendarUseCase } from '@/application/booking/usecase/listCalendar'
+import { listCatalogUseCase } from '@/application/location/usecase/listCatalog'
+import { listClosuresUseCase } from '@/application/location/usecase/listClosures'
+import { listLocationsUseCase } from '@/application/location/usecase/listLocations'
+import { listMyBookingsUseCase } from '@/application/booking/usecase/listMyBookings'
+import { listSpacesUseCase } from '@/application/space/usecase/listSpaces'
+import { listUpcomingBookingsUseCase } from '@/application/booking/usecase/listUpcomingBookings'
+import { listUsersUseCase } from '@/application/user/usecase/listUsers'
+import { removeClosureUseCase } from '@/application/location/usecase/removeClosure'
+import { replaceOpeningHoursUseCase } from '@/application/location/usecase/replaceOpeningHours'
+import { listCatalogClosuresUseCase } from '@/application/location/usecase/listCatalogClosures'
+import { updateBookingUseCase } from '@/application/booking/usecase/updateBooking'
+import { updateLocationUseCase } from '@/application/location/usecase/updateLocation'
+import { updateSpaceUseCase } from '@/application/space/usecase/updateSpace'
+import { HttpBookingAdapter } from '@/adapters/out/http-api/HttpBookingAdapter'
+import { HttpCatalogAdapter } from '@/adapters/out/http-api/HttpCatalogAdapter'
+import { HttpClosureAdapter } from '@/adapters/out/http-api/HttpClosureAdapter'
+import { httpRequest, type HttpClient } from '@/adapters/out/http-api/HttpClient'
+import { HttpLocationAdapter } from '@/adapters/out/http-api/HttpLocationAdapter'
+import { HttpOpeningHoursAdapter } from '@/adapters/out/http-api/HttpOpeningHoursAdapter'
+import { HttpSessionAdapter } from '@/adapters/out/http-api/HttpSessionAdapter'
+import { HttpSpaceAdapter } from '@/adapters/out/http-api/HttpSpaceAdapter'
+import { HttpUserAdapter } from '@/adapters/out/http-api/HttpUserAdapter'
+
+/** Raíz de composición: único sitio que une adaptadores con casos de uso (equivale a los `*UseCaseConfig` del backend). */
+export function createUseCases(http: HttpClient = httpRequest) {
+  const bookings = new HttpBookingAdapter(http)
+  const catalog = new HttpCatalogAdapter(http)
+  const locations = new HttpLocationAdapter(http)
+  const hours = new HttpOpeningHoursAdapter(http)
+  const closures = new HttpClosureAdapter(http)
+  const spaces = new HttpSpaceAdapter(http)
+  const users = new HttpUserAdapter(http)
+  const session = new HttpSessionAdapter(http)
+  return {
+    authenticateUser: authenticateUserUseCase(session),
+    getCurrentUser: getCurrentUserUseCase(session),
+    logoutUser: logoutUserUseCase(session),
+    registerUser: registerUserUseCase(users),
+    activateLocation: activateLocationUseCase(locations),
+    activateSpace: activateSpaceUseCase(spaces),
+    addClosure: addClosureUseCase(closures),
+    cancelBooking: cancelBookingUseCase(bookings),
+    cancelBookingSeries: cancelBookingSeriesUseCase(bookings),
+    changeUserStatus: changeUserStatusUseCase(users),
+    createBooking: createBookingUseCase(bookings),
+    createLocation: createLocationUseCase(locations),
+    createRecurringBooking: createRecurringBookingUseCase(bookings),
+    createSpace: createSpaceUseCase(spaces),
+    deactivateLocation: deactivateLocationUseCase(locations),
+    deactivateSpace: deactivateSpaceUseCase(spaces),
+    extendBooking: extendBookingUseCase(bookings),
+    finishBooking: finishBookingUseCase(bookings),
+    getOpeningHours: getOpeningHoursUseCase(hours),
+    listAgenda: listAgendaUseCase(bookings),
+    listCalendar: listCalendarUseCase(bookings),
+    listCatalog: listCatalogUseCase(catalog),
+    listCatalogClosures: listCatalogClosuresUseCase(catalog),
+    listClosures: listClosuresUseCase(closures),
+    listLocations: listLocationsUseCase(locations),
+    listMyBookings: listMyBookingsUseCase(bookings),
+    listSpaces: listSpacesUseCase(spaces),
+    listUpcomingBookings: listUpcomingBookingsUseCase(bookings),
+    listUsers: listUsersUseCase(users),
+    removeClosure: removeClosureUseCase(closures),
+    replaceOpeningHours: replaceOpeningHoursUseCase(hours),
+    updateBooking: updateBookingUseCase(bookings),
+    updateLocation: updateLocationUseCase(locations),
+    updateSpace: updateSpaceUseCase(spaces),
+  }
+}
+
+export type UseCases = ReturnType<typeof createUseCases>

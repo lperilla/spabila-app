@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="220" viewBox="0 0 920 220" role="img" aria-labelledby="title">
+<title id="title">spabila monocromático</title>
+<g fill="none" stroke="#102D50" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M 28,72 C 43,62 66,56 91,44 C 108,36 122,25 132,14" stroke-width="24"/>
+  <path d="M 28,118 C 46,107 68,100 91,88 C 108,80 122,69 132,58" stroke-width="24"/>
+</g>
+<text x="185" y="112" fill="#102D50" font-family="Montserrat, Poppins, Arial, sans-serif" font-size="100" font-weight="650" letter-spacing="-5">spabila</text>
+<text x="190" y="157" fill="#102D50" font-family="Montserrat, Poppins, Arial, sans-serif" font-size="27">Tu espacio, tu momento.</text>
+</svg>

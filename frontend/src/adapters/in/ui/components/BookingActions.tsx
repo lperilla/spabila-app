@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { isInProgress } from '@/domain/booking/model'
+import { zonedInstant, zonedParts } from '@/domain/shared/time'
+import { useUseCases } from '@/bootstrap/UseCaseProvider'
+import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
+import { Badge, Button, Field } from '@/adapters/in/ui/kit'
+
+export type RunAction = (action: () => Promise<unknown>, message: string) => Promise<void>
+
+/** Cancelar (reserva futura) o finalizar / ampliar (reserva en curso). */
+export default function BookingActions({
+  booking,
+  run,
+  onEdit,
+}: {
+  booking: { id: number; start: string; end: string; timezone: string; recurring?: boolean }
+  run: RunAction
+  /** Si se indica, una reserva futura ofrece «Modificar». */
+  onEdit?: () => void
+}) {
+  const { cancelBooking, cancelBookingSeries, finishBooking, extendBooking } = useUseCases()
+  const inProgress = isInProgress(booking, new Date())
+  const endParts = zonedParts(new Date(booking.end), booking.timezone)
+  const [newEnd, setNewEnd] = useState(endParts.time)
+
+  if (!inProgress) {
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        {onEdit && (
+          <Button variant="secondary" onClick={onEdit}>
+            Modificar
+          </Button>
+        )}
+        <Button variant="danger" onClick={() => run(() => cancelBooking.execute(booking.id), 'Reserva cancelada')}>
+          {booking.recurring ? 'Cancelar solo esta' : 'Cancelar'}
+        </Button>
+        {booking.recurring && (
+          <Button variant="danger" onClick={() => run(() => cancelBookingSeries.execute(booking.id), 'Serie cancelada')}>
+            Cancelar esta y las siguientes
+          </Button>
+        )}
+      </div>
+    )
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-3">
+      <Badge tone="accent">En curso</Badge>
+      <Button variant="secondary" onClick={() => run(() => finishBooking.execute(booking.id), 'Reserva finalizada')}>
+        Finalizar ahora
+      </Button>
+      <Field label="Nuevo fin" className="w-32">
+        <TimeSelect value={newEnd} min={endParts.time} onChange={setNewEnd} />
+      </Field>
+      <Button
+        onClick={() =>
+          run(
+            () => extendBooking.execute({ bookingId: booking.id, end: zonedInstant(endParts.date, newEnd, booking.timezone) }),
+            'Reserva ampliada',
+          )
+        }
+      >
+        Ampliar
+      </Button>
+    </div>
+  )
+}

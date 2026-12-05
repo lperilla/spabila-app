@@ -1,0 +1,68 @@
+import type { Day } from '../shared/time'
+
+/** Las fechas y horas son instantes en ISO 8601 (UTC); la zona del lugar solo se aplica al mostrarlas. */
+
+export interface MyBooking {
+  readonly id: number
+  readonly spaceId: number
+  readonly spaceName: string
+  readonly locationName: string
+  readonly timezone: string
+  readonly start: string
+  readonly end: string
+  readonly reason?: string
+  /** La reserva forma parte de una serie semanal. */
+  readonly recurring?: boolean
+}
+
+export interface BusySlot {
+  readonly start: string
+  readonly end: string
+}
+
+/** Lo que ve cualquiera en el calendario. Del correo y del motivo de otras personas no hay campo: no se pueden mostrar. */
+export interface CalendarEntry {
+  /** Solo viene si puedes gestionar la reserva (es tuya o eres admin). */
+  readonly id: number | null
+  readonly spaceId: number
+  readonly start: string
+  readonly end: string
+  readonly manageable: boolean
+  readonly bookedBy: string
+  readonly reason?: string | null
+  /** Solo se informa si puedes gestionar la reserva. */
+  readonly recurring?: boolean
+}
+
+/** Reserva confirmada que aún no ha terminado, vista por un administrador (incluye quién reservó). */
+export interface UpcomingBooking {
+  readonly id: number
+  readonly userEmail: string
+  readonly userName: string
+  readonly spaceName: string
+  readonly locationName: string
+  readonly start: string
+  readonly end: string
+  readonly reason?: string
+}
+
+/** Hasta cuándo se repite una serie: un número de reservas o una fecha final (AAAA-MM-DD, inclusive). */
+export type RecurrenceEnd =
+  | { readonly kind: 'count'; readonly occurrences: number }
+  | { readonly kind: 'until'; readonly until: string }
+
+/** Cada `intervalWeeks` semanas, en los `daysOfWeek` indicados (vacío = el día de la primera reserva), hasta `end`. */
+export interface RecurrencePattern {
+  readonly intervalWeeks: number
+  readonly daysOfWeek: readonly Day[]
+  readonly end: RecurrenceEnd
+}
+
+export interface CreatedBooking {
+  readonly id: number
+}
+
+/** Una reserva ya empezada se puede finalizar o ampliar; una futura, cancelar. `now` lo aporta quien llama. */
+export function isInProgress(booking: { readonly start: string }, now: Date): boolean {
+  return new Date(booking.start).getTime() <= now.getTime()
+}
