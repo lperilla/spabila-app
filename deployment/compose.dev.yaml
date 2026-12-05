@@ -1,0 +1,18 @@
+# Solo para desarrollo local: arranca PostgreSQL con el esquema y lo publica en localhost.
+#   docker compose -f deployment/compose.dev.yaml up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: spabila
+      POSTGRES_USER: spabila
+      POSTGRES_PASSWORD: spabila
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - spabila_dev_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+volumes:
+  spabila_dev_pgdata:
