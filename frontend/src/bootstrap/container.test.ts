@@ -11,6 +11,9 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     await useCases.finishBooking.execute(5)
     await useCases.listMyBookings.execute().catch(() => undefined) // el mock devuelve null: solo importa la ruta
     await useCases.listCatalog.execute().catch(() => undefined)
+    await useCases.searchMyBookings
+      .execute({ status: 'PAST', spaceId: null, from: null, to: null, recurring: null, text: '', newestFirst: true, page: 1, size: 25 })
+      .catch(() => undefined)
 
     const paths = http.mock.calls.map((c) => c[0])
     expect(paths).toEqual([
@@ -19,6 +22,7 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
       '/api/bookings/5/finish',
       '/api/bookings/mine',
       '/api/catalog',
+      '/api/bookings/mine/search?status=PAST&dir=desc&page=1&size=25',
     ])
   })
 

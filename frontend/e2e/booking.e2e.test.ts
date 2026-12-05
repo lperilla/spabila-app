@@ -60,6 +60,12 @@ describe.skipIf(!URL_BASE)('reservas contra la API real', () => {
       created.pop()
       expect((await uc.listMyBookings.execute()).some((b) => b.id === booking.id)).toBe(false)
 
+      // La búsqueda paginada ya no la ofrece como próxima, pero sí como cancelada (filtrando por sala y fechas)
+      const query = { spaceId: space.id, from: dayFrom, to: dayTo, recurring: null, text: 'e2e', newestFirst: false, page: 0, size: 10 }
+      expect((await uc.searchMyBookings.execute({ ...query, status: 'UPCOMING' })).items.some((b) => b.id === booking.id)).toBe(false)
+      const cancelled = await uc.searchMyBookings.execute({ ...query, status: 'CANCELLED' })
+      expect(cancelled.items.find((b) => b.id === booking.id)?.status).toBe('CANCELLED')
+
       // Serie semanal de siempre (2 reservas): se crean y se cancelan juntas
       const weekly = { intervalWeeks: 1, daysOfWeek: [], end: { kind: 'count', occurrences: 2 } } as const
       const series = await uc.createRecurringBooking.execute({ spaceId: space.id, start: from, end: to, pattern: weekly })

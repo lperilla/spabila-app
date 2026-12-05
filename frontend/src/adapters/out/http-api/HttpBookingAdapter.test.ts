@@ -96,12 +96,48 @@ describe('HttpBookingAdapter: contrato con la API (mismas peticiones que antes d
 
   it('listMine: GET /api/bookings/mine y mapea los campos', async () => {
     const dto = {
-      id: 1, spaceId: 2, spaceName: 'Sala', locationName: 'Templo', timezone: 'Europe/Madrid',
+      id: 1, spaceId: 2, spaceName: 'Sala', locationId: 4, locationName: 'Templo', timezone: 'Europe/Madrid',
       start: '2026-12-04T20:00:00Z', end: '2026-12-04T21:00:00Z', reason: 'Misa', recurring: true,
+      status: 'CONFIRMED',
     }
     const { http, adapter } = adapterWith([dto])
     expect(await adapter.listMine()).toEqual([dto])
     expect(http).toHaveBeenCalledWith('/api/bookings/mine')
+  })
+
+  const search = {
+    status: 'UPCOMING' as const, spaceId: null, from: null, to: null, recurring: null,
+    text: '', newestFirst: false, page: 0, size: 10,
+  }
+  const dto = {
+    id: 1, spaceId: 2, spaceName: 'Sala', locationId: 4, locationName: 'Templo', timezone: 'Europe/Madrid',
+    start: '2026-12-04T20:00:00Z', end: '2026-12-04T21:00:00Z', reason: 'Misa', recurring: false,
+    status: 'CANCELLED',
+  }
+
+  it('searchMine: sin filtros pide solo estado, orden y paginación, y mapea la página', async () => {
+    const { http, adapter } = adapterWith({ items: [dto], page: 0, size: 10, total: 1 })
+    expect(await adapter.searchMine(search)).toEqual({ items: [dto], page: 0, size: 10, total: 1 })
+    expect(http).toHaveBeenCalledWith('/api/bookings/mine/search?status=UPCOMING&dir=asc&page=0&size=10')
+  })
+
+  it('searchMine: envía sala, fechas ISO, tipo, texto y orden descendente', async () => {
+    const { http, adapter } = adapterWith({ items: [], page: 2, size: 25, total: 0 })
+    await adapter.searchMine({
+      status: 'ALL', spaceId: 3, from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-31T23:00:00Z'),
+      recurring: true, text: 'coro & más', newestFirst: true, page: 2, size: 25,
+    })
+    expect(http).toHaveBeenCalledWith(
+      '/api/bookings/mine/search?status=ALL&dir=desc&spaceId=3' +
+        '&from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-31T23%3A00%3A00.000Z' +
+        '&recurring=true&q=coro+%26+m%C3%A1s&page=2&size=25',
+    )
+  })
+
+  it('searchMine: recurring=false (solo sueltas) se envía y no se confunde con «todas»', async () => {
+    const { http, adapter } = adapterWith({ items: [], page: 0, size: 10, total: 0 })
+    await adapter.searchMine({ ...search, recurring: false })
+    expect(http.mock.calls[0][0]).toContain('&recurring=false&')
   })
 })
 

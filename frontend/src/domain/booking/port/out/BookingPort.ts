@@ -4,9 +4,10 @@ import type {
   ExtendBookingCommand,
   ListAgendaQuery,
   ListCalendarQuery,
+  SearchMyBookingsQuery,
   UpdateBookingCommand,
 } from '../../command'
-import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, UpcomingBooking } from '../../model'
+import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '../../model'
 
 export interface BookingPort {
   create(command: CreateBookingCommand): Promise<CreatedBooking>
@@ -17,6 +18,7 @@ export interface BookingPort {
   extend(command: ExtendBookingCommand): Promise<void>
   update(command: UpdateBookingCommand): Promise<void>
   listMine(): Promise<readonly MyBooking[]>
+  searchMine(query: SearchMyBookingsQuery): Promise<Page<MyBooking>>
   listCalendar(query: ListCalendarQuery): Promise<readonly CalendarEntry[]>
   listAgenda(query: ListAgendaQuery): Promise<readonly BusySlot[]>
   listUpcoming(): Promise<readonly UpcomingBooking[]>

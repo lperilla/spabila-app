@@ -4,12 +4,21 @@ export interface MyBookingDto {
   id: number
   spaceId: number
   spaceName: string
+  locationId: number
   locationName: string
   timezone: string
   start: string
   end: string
   reason?: string
   recurring?: boolean
+  status: 'CONFIRMED' | 'CANCELLED'
+}
+
+export interface MyBookingsPageDto {
+  items: MyBookingDto[]
+  page: number
+  size: number
+  total: number
 }
 
 export interface BusySlotDto {

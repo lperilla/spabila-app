@@ -2,10 +2,16 @@ import type { Day } from '../shared/time'
 
 /** Las fechas y horas son instantes en ISO 8601 (UTC); la zona del lugar solo se aplica al mostrarlas. */
 
+export type BookingStatus = 'CONFIRMED' | 'CANCELLED'
+
+/** Qué reservas propias se buscan: próximas (incluye en curso), pasadas, canceladas o todas. */
+export type MyBookingsStatus = 'UPCOMING' | 'PAST' | 'CANCELLED' | 'ALL'
+
 export interface MyBooking {
   readonly id: number
   readonly spaceId: number
   readonly spaceName: string
+  readonly locationId: number
   readonly locationName: string
   readonly timezone: string
   readonly start: string
@@ -13,6 +19,15 @@ export interface MyBooking {
   readonly reason?: string
   /** La reserva forma parte de una serie semanal. */
   readonly recurring?: boolean
+  readonly status: BookingStatus
+}
+
+/** Una página de resultados (`page` empieza en 0) y el total de elementos que cumplen la búsqueda. */
+export interface Page<T> {
+  readonly items: readonly T[]
+  readonly page: number
+  readonly size: number
+  readonly total: number
 }
 
 export interface BusySlot {
@@ -65,4 +80,9 @@ export interface CreatedBooking {
 /** Una reserva ya empezada se puede finalizar o ampliar; una futura, cancelar. `now` lo aporta quien llama. */
 export function isInProgress(booking: { readonly start: string }, now: Date): boolean {
   return new Date(booking.start).getTime() <= now.getTime()
+}
+
+/** Una reserva se puede gestionar (modificar, cancelar, finalizar, ampliar) si está confirmada y no ha terminado. */
+export function isManageable(booking: Pick<MyBooking, 'status' | 'end'>, now: Date): boolean {
+  return booking.status === 'CONFIRMED' && new Date(booking.end).getTime() > now.getTime()
 }

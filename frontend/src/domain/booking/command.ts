@@ -1,4 +1,4 @@
-import type { RecurrencePattern } from './model'
+import type { MyBookingsStatus, RecurrencePattern } from './model'
 
 export interface CreateBookingCommand {
   readonly spaceId: number
@@ -34,4 +34,19 @@ export interface ListAgendaQuery {
   readonly spaceId: number
   readonly from: Date
   readonly to: Date
+}
+
+/** Búsqueda paginada de las reservas propias. `from`/`to` acotan el inicio (`to` excluido). */
+export interface SearchMyBookingsQuery {
+  readonly status: MyBookingsStatus
+  /** `null` = todas las salas. */
+  readonly spaceId: number | null
+  readonly from: Date | null
+  readonly to: Date | null
+  /** `true` = solo series, `false` = solo sueltas, `null` = todas. */
+  readonly recurring: boolean | null
+  readonly text: string
+  readonly newestFirst: boolean
+  readonly page: number
+  readonly size: number
 }

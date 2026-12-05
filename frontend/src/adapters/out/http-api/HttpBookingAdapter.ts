@@ -4,11 +4,19 @@ import type {
   ExtendBookingCommand,
   ListAgendaQuery,
   ListCalendarQuery,
+  SearchMyBookingsQuery,
   UpdateBookingCommand,
 } from '@/domain/booking/command'
-import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, UpcomingBooking } from '@/domain/booking/model'
+import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '@/domain/booking/model'
 import type { BookingPort } from '@/domain/booking/port/out/BookingPort'
-import type { BusySlotDto, CalendarEntryDto, CreatedBookingDto, MyBookingDto, UpcomingBookingDto } from './dto'
+import type {
+  BusySlotDto,
+  CalendarEntryDto,
+  CreatedBookingDto,
+  MyBookingDto,
+  MyBookingsPageDto,
+  UpcomingBookingDto,
+} from './dto'
 import type { HttpClient } from './HttpClient'
 
 const iso = (d: Date) => encodeURIComponent(d.toISOString())
@@ -17,12 +25,14 @@ const toMyBooking = (d: MyBookingDto): MyBooking => ({
   id: d.id,
   spaceId: d.spaceId,
   spaceName: d.spaceName,
+  locationId: d.locationId,
   locationName: d.locationName,
   timezone: d.timezone,
   start: d.start,
   end: d.end,
   reason: d.reason,
   recurring: d.recurring,
+  status: d.status,
 })
 
 // Mapeo explícito campo a campo: si la API añadiera datos de otras personas (correo…), no llegarían a la UI.
@@ -93,6 +103,19 @@ export class HttpBookingAdapter implements BookingPort {
 
   async listMine(): Promise<readonly MyBooking[]> {
     return (await this.http<MyBookingDto[]>('/api/bookings/mine')).map(toMyBooking)
+  }
+
+  async searchMine(query: SearchMyBookingsQuery): Promise<Page<MyBooking>> {
+    const params = new URLSearchParams({ status: query.status, dir: query.newestFirst ? 'desc' : 'asc' })
+    if (query.spaceId !== null) params.set('spaceId', String(query.spaceId))
+    if (query.from) params.set('from', query.from.toISOString())
+    if (query.to) params.set('to', query.to.toISOString())
+    if (query.recurring !== null) params.set('recurring', String(query.recurring))
+    if (query.text) params.set('q', query.text)
+    params.set('page', String(query.page))
+    params.set('size', String(query.size))
+    const data = await this.http<MyBookingsPageDto>(`/api/bookings/mine/search?${params}`)
+    return { items: data.items.map(toMyBooking), page: data.page, size: data.size, total: data.total }
   }
 
   async listCalendar(query: ListCalendarQuery): Promise<readonly CalendarEntry[]> {
