@@ -14,8 +14,11 @@ import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
+import com.spabila.domain.user.model.UserProfile;
 import com.spabila.domain.user.port.in.AuthenticateUserUseCase;
+import com.spabila.domain.user.port.in.GetMyProfileUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -28,6 +31,13 @@ class AuthControllerTest extends ApiTestSupport {
 
     @MockitoBean RegisterUserUseCase registerUser;
     @MockitoBean AuthenticateUserUseCase authenticateUser;
+    @MockitoBean GetMyProfileUseCase getMyProfile;
+
+    @BeforeEach
+    void profileOfAna() {
+        when(getMyProfile.execute(any())).thenReturn(
+                new UserProfile(new User(4L, "ana@example.com", "Ana", Role.USER, UserStatus.ACTIVE), null));
+    }
 
     private static final String LOGIN = "{\"email\":\"ana@example.com\",\"password\":\"secreta\"}";
 

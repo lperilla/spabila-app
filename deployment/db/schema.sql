@@ -10,7 +10,17 @@ CREATE TABLE app_user (
     full_name     VARCHAR(150),
     role          VARCHAR(10)  NOT NULL CHECK (role IN ('ADMIN', 'USER')),
     status        VARCHAR(10)  NOT NULL CHECK (status IN ('PENDING', 'ACTIVE', 'REJECTED', 'BLOCKED')),
+    phone         VARCHAR(30),
+    job_title     VARCHAR(100),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Foto de perfil: aparte de app_user para que listar usuarios no cargue imágenes. Entra en las copias de seguridad.
+CREATE TABLE user_photo (
+    user_id      BIGINT PRIMARY KEY REFERENCES app_user (id) ON DELETE CASCADE,
+    content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+    data         BYTEA       NOT NULL,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE location (

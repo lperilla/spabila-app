@@ -3,7 +3,10 @@ package com.spabila.api.rest;
 import com.spabila.api.rest.security.AppPrincipal;
 import com.spabila.domain.user.command.AuthenticateUserCommand;
 import com.spabila.domain.user.command.RegisterUserCommand;
+import com.spabila.domain.user.command.GetMyProfileQuery;
 import com.spabila.domain.user.model.User;
+import com.spabila.domain.user.model.UserProfile;
+import com.spabila.domain.user.port.in.GetMyProfileUseCase;
 import com.spabila.domain.user.port.in.AuthenticateUserUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,21 +37,25 @@ class AuthController {
     record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
 
-    record MeResponse(long id, String email, String fullName, String role) {
+    record MeResponse(long id, String email, String fullName, String role, boolean hasPhoto, Long photoVersion) {
 
-        static MeResponse from(AppPrincipal p) {
-            return new MeResponse(p.id(), p.email(), p.fullName(), p.role());
+        static MeResponse from(UserProfile profile) {
+            var user = profile.user();
+            return new MeResponse(user.id(), user.email(), user.fullName(), user.role().name(), profile.hasPhoto(),
+                    profile.hasPhoto() ? profile.photoUpdatedAt().toEpochMilli() : null);
         }
     }
 
     private final RegisterUserUseCase registerUser;
     private final AuthenticateUserUseCase authenticateUser;
+    private final GetMyProfileUseCase getMyProfile;
     private final SecurityContextRepository contextRepository;
 
     AuthController(RegisterUserUseCase registerUser, AuthenticateUserUseCase authenticateUser,
-                   SecurityContextRepository contextRepository) {
+                   GetMyProfileUseCase getMyProfile, SecurityContextRepository contextRepository) {
         this.registerUser = registerUser;
         this.authenticateUser = authenticateUser;
+        this.getMyProfile = getMyProfile;
         this.contextRepository = contextRepository;
     }
 
@@ -75,13 +82,14 @@ class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, httpRequest, httpResponse);
-        return MeResponse.from(principal);
+        return MeResponse.from(getMyProfile.execute(new GetMyProfileQuery(user.id())));
     }
 
     @GetMapping("/me")
     ResponseEntity<MeResponse> me(@AuthenticationPrincipal Object principal) {
         if (principal instanceof AppPrincipal appPrincipal) {
-            return ResponseEntity.ok(MeResponse.from(appPrincipal));
+            // Se lee del dominio y no de la sesión: el nombre y la foto pueden haber cambiado desde el login.
+            return ResponseEntity.ok(MeResponse.from(getMyProfile.execute(new GetMyProfileQuery(appPrincipal.id()))));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }

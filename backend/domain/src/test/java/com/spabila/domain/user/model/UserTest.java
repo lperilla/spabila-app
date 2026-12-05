@@ -36,4 +36,29 @@ class UserTest {
         assertFalse(user(BLOCKED).isActive());
         assertFalse(user(REJECTED).isActive());
     }
+
+    @Test
+    void withProfileChangesOnlyEditableData() {
+        User changed = user(ACTIVE).withProfile("  Ana María ", " 600 000 000 ", "  ");
+        assertEquals("Ana María", changed.fullName());
+        assertEquals("600 000 000", changed.phone());
+        assertNull(changed.jobTitle());
+        assertEquals("a@b.es", changed.email());
+        assertEquals(Role.USER, changed.role());
+        assertEquals(ACTIVE, changed.status());
+    }
+
+    @Test
+    void withProfileValidatesLengths() {
+        assertThrows(IllegalArgumentException.class, () -> user(ACTIVE).withProfile(" ", null, null));
+        assertThrows(IllegalArgumentException.class, () -> user(ACTIVE).withProfile("x".repeat(151), null, null));
+        assertThrows(IllegalArgumentException.class, () -> user(ACTIVE).withProfile("Ana", "1".repeat(31), null));
+        assertThrows(IllegalArgumentException.class, () -> user(ACTIVE).withProfile("Ana", null, "c".repeat(101)));
+    }
+
+    @Test
+    void statusChangeKeepsProfileData() {
+        User withData = user(PENDING).withProfile("Ana", "600", "Jefa");
+        assertEquals("Jefa", withData.withStatus(ACTIVE).jobTitle());
+    }
 }

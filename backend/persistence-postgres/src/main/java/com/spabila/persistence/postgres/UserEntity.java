@@ -29,6 +29,11 @@ class UserEntity {
     @Column(nullable = false)
     String status;
 
+    String phone;
+
+    @Column(name = "job_title")
+    String jobTitle;
+
     static UserEntity fromDomain(User user, String passwordHash) {
         var entity = new UserEntity();
         entity.email = user.email();
@@ -36,11 +41,13 @@ class UserEntity {
         entity.fullName = user.fullName();
         entity.role = user.role().name();
         entity.status = user.status().name();
+        entity.phone = user.phone();
+        entity.jobTitle = user.jobTitle();
         return entity;
     }
 
     User toDomain() {
-        return new User(id, email, fullName, Role.valueOf(role), UserStatus.valueOf(status));
+        return new User(id, email, fullName, Role.valueOf(role), UserStatus.valueOf(status), phone, jobTitle);
     }
 
     UserCredentials toCredentials() {

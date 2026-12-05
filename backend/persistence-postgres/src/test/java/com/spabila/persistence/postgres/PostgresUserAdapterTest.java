@@ -7,7 +7,9 @@ import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
+import java.time.Instant;
 import java.util.List;
+import com.spabila.domain.user.model.ProfilePhoto;
 import org.junit.jupiter.api.Test;
 
 @RequiresPostgres
@@ -54,5 +56,51 @@ class PostgresUserAdapterTest extends PostgresTestSupport {
         assertThat(users.findAllByIds(List.of(active.id(), pending.id()))).hasSize(2);
         assertThat(users.findById(9999)).isEmpty();
         assertThat(users.existsByEmail("nadie@example.com")).isFalse();
+    }
+
+    @Test
+    void guardaTelefonoYCargoYLosLee() {
+        User created = newUser("ana@example.com");
+
+        users.save(created.withProfile("Ana", "600 111 222", "Coordinadora"));
+
+        User read = users.findById(created.id()).orElseThrow();
+        assertThat(read.phone()).isEqualTo("600 111 222");
+        assertThat(read.jobTitle()).isEqualTo("Coordinadora");
+    }
+
+    @Test
+    void cambiaElHashSinTocarLosDatos() {
+        User created = newUser("ana@example.com");
+
+        users.updatePasswordHash(created.id(), "otro-hash");
+
+        var credentials = users.findCredentialsByEmail("ana@example.com").orElseThrow();
+        assertThat(credentials.passwordHash()).isEqualTo("otro-hash");
+        assertThat(credentials.user().fullName()).isEqualTo(created.fullName());
+    }
+
+    @Test
+    void laFotoSeGuardaSeReemplazaYSeBorra() {
+        User created = newUser("ana@example.com");
+        long id = created.id();
+        Instant t1 = Instant.parse("2026-12-05T10:00:00Z");
+        Instant t2 = Instant.parse("2026-12-06T10:00:00Z");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1};
+        byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 2};
+
+        assertThat(photos.find(id)).isEmpty();
+        assertThat(photos.findUpdatedAt(id)).isEmpty();
+
+        photos.save(id, ProfilePhoto.of(png, t1));
+        assertThat(photos.find(id).orElseThrow().contentType()).isEqualTo("image/png");
+        assertThat(photos.findUpdatedAt(id)).contains(t1);
+
+        photos.save(id, ProfilePhoto.of(jpg, t2));
+        assertThat(photos.find(id).orElseThrow()).isEqualTo(ProfilePhoto.of(jpg, t2));
+        assertThat(photos.findUpdatedAt(id)).contains(t2);
+
+        photos.delete(id);
+        assertThat(photos.find(id)).isEmpty();
     }
 }

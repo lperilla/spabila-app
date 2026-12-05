@@ -25,6 +25,9 @@ public interface UserPort {
     /** Actualiza los datos del usuario sin tocar la contraseña. */
     User save(User user);
 
+    /** Cambia solo el hash de la contraseña. */
+    void updatePasswordHash(long userId, String passwordHash);
+
     /** @param status filtro opcional (null = todos) */
     List<User> findAll(UserStatus status);
 

@@ -9,6 +9,11 @@ spring:
       ddl-auto: validate
   jackson:
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # La foto de perfil se reescala en el cliente a pocos KB; esto es solo el tope duro.
+      max-file-size: 1MB
+      max-request-size: 1MB
 
 spabila:
   admin:

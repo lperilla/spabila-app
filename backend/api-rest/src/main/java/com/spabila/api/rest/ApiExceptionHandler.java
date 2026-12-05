@@ -10,6 +10,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.time.format.DateTimeParseException;
 import java.util.Set;
@@ -47,9 +49,15 @@ class ApiExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Formato de fecha u hora no válido");
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
+            MissingServletRequestPartException.class})
     ProblemDetail unreadable(Exception e) {
         return problem(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "La petición no tiene un formato válido");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail tooLarge(MaxUploadSizeExceededException e) {
+        return problem(HttpStatus.PAYLOAD_TOO_LARGE, "PHOTO_TOO_LARGE", "La imagen es demasiado grande");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -62,6 +70,9 @@ class ApiExceptionHandler {
     private static HttpStatus statusOf(String code) {
         if (code.equals("BAD_CREDENTIALS")) {
             return HttpStatus.UNAUTHORIZED;
+        }
+        if (code.equals("PHOTO_TOO_LARGE")) {
+            return HttpStatus.PAYLOAD_TOO_LARGE;
         }
         if (code.startsWith("ACCOUNT_") || code.equals("NOT_OWNER")) {
             return HttpStatus.FORBIDDEN;

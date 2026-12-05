@@ -2,6 +2,10 @@
 	encode gzip
 
 	handle /api/* {
+		# La foto de perfil es lo único que sube ficheros (el backend admite 1 MB): corta antes lo desmesurado.
+		request_body {
+			max_size 2MB
+		}
 		reverse_proxy backend:8080
 	}
 
