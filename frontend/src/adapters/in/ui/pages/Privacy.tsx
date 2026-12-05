@@ -28,12 +28,19 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             <li>Si quieres, tu teléfono, tu cargo y una foto de perfil, que puedes cambiar o quitar cuando quieras desde «Mi perfil».</li>
             <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
             <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
+            <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo.</li>
           </ul>
         </Section>
         <Section title="Para qué los usamos">
           <p>
             Solo para gestionar el acceso al servicio y las reservas de los espacios. No se usan para publicidad ni se
             ceden a terceros.
+          </p>
+          <p>
+            Te enviamos correos técnicos, nunca publicidad: solicitud, aprobación o bloqueo de tu cuenta, cambio de
+            contraseña o de datos de perfil, y confirmación, cambio o cancelación de tus reservas, con una invitación de
+            calendario adjunta. Nunca incluyen tu contraseña. Los administradores reciben un aviso de cada solicitud
+            de acceso nueva.
           </p>
         </Section>
         <Section title="Quién puede verlos">
@@ -50,7 +57,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
           </p>
         </Section>
         <Section title="Cuánto tiempo los guardamos">
-          <p>Mientras tu cuenta exista. Las copias de seguridad, que incluyen tu foto, se conservan un máximo de 14 días. Si quitas la foto, deja de estar en el servicio al momento y desaparece de las copias al cumplirse ese plazo.</p>
+          <p>Mientras tu cuenta exista. Los avisos enviados se borran a los 14 días. Las copias de seguridad, que incluyen tu foto, se conservan un máximo de 14 días. Si quitas la foto, deja de estar en el servicio al momento y desaparece de las copias al cumplirse ese plazo.</p>
         </Section>
         <Section title="Tus derechos">
           <p>

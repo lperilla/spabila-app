@@ -14,5 +14,13 @@ services:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
 
+  # Bandeja de correo de desarrollo: recibe los avisos (SMTP :1025) y los muestra en http://localhost:8025.
+  # No envía nada fuera. Arrancar el backend con SPABILA_MAIL_HOST=localhost SPABILA_MAIL_PORT=1025 SPABILA_MAIL_FROM=spabila@localhost.
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   spabila_dev_pgdata:

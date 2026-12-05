@@ -8,7 +8,7 @@ Plataforma de reserva de espacios compartidos. MVP single-tenant. Ver el plan en
   - `domain`: Java puro. Modelo, reglas, casos de uso (`port/in`, una operación `execute` cada uno) y puertos de salida (`*Port`).
   - `application`: un servicio por caso de uso (una sola responsabilidad), sin Spring.
   - Adaptadores de entrada: `api-rest` (controladores, seguridad web).
-  - Adaptadores de salida: `persistence-postgres` (JPA, `*Adapter`), `password-bcrypt`.
+  - Adaptadores de salida: `persistence-postgres` (JPA, `*Adapter`), `password-bcrypt`, `mail-smtp` (correo por SMTP con invitaciones `.ics`).
   - `bootstrap`: arranque Spring Boot y cableado de los casos de uso con sus adaptadores.
 - `frontend/`: React + TypeScript + Vite + Tailwind CSS 4 + `lucide-react`, mobile-first (navegación inferior en móvil, superior en escritorio). Arquitectura hexagonal como el backend (`domain`, `application`, `adapters`, `bootstrap`); kit de UI en `frontend/src/adapters/in/ui/kit/`, estilos en `frontend/src/index.css`.
 - `deployment/`: `schema.sql`, Dockerfiles, Caddy y Compose.
@@ -34,6 +34,12 @@ Una base ya creada antes de las reservas recurrentes necesita la columna nueva:
 Una base ya creada antes del perfil de usuario necesita las columnas y la tabla de la foto:
 `ALTER TABLE app_user ADD COLUMN phone VARCHAR(30), ADD COLUMN job_title VARCHAR(100); CREATE TABLE user_photo (user_id BIGINT PRIMARY KEY REFERENCES app_user (id) ON DELETE CASCADE, content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')), data BYTEA NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
 
+Una base ya creada antes de las notificaciones necesita la bandeja de salida:
+`CREATE TABLE notification_outbox (...)` y su índice, tal como están en `deployment/db/schema.sql`.
+
+Los avisos por correo se ven en desarrollo con Mailpit (`compose.dev.yaml`, bandeja en http://localhost:8025). Arranca el backend con
+`SPABILA_MAIL_HOST=localhost SPABILA_MAIL_PORT=1025 SPABILA_MAIL_FROM=spabila@localhost SPABILA_PUBLIC_URL=http://localhost:5173`.
+
 Los centros y espacios reales se cargan con `deployment/db/seed.sql` (Templo nuevo y Antigua parroquia, 11 espacios). El aforo es provisional (10) hasta que haya panel de administración.
 
 ## Producción
@@ -42,6 +48,9 @@ Los centros y espacios reales se cargan con `deployment/db/seed.sql` (Templo nue
 cp deployment/.env.example deployment/.env   # y edita los valores
 docker compose -f deployment/compose.yaml --env-file deployment/.env up -d --build
 ```
+
+Correo (opcional): `SPABILA_MAIL_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `_STARTTLS` y `SPABILA_PUBLIC_URL`. Sin host y remitente no se envía nada;
+los avisos quedan en la tabla `notification_outbox` y se reintentan. Los enviados se borran a los 14 días.
 
 La base de datos no publica puertos. Caddy obtiene HTTPS automáticamente cuando `SPABILA_DOMAIN` es un dominio público.
 
@@ -78,7 +87,7 @@ genérico: la organización que despliegue el servicio debe revisarlo y, si proc
 
 Los cuatro hitos están hechos: reservas con validaciones de dominio y restricción de exclusión en PostgreSQL;
 registro y aprobación de usuarios; lugares, espacios, horarios y cierres con panel de administración; cancelar,
-finalizar y ampliar reservas, "Mis reservas" y calendario semanal como pantalla principal (por sitio, filtrable por sala, con cambio de semana, reserva pulsando un hueco libre y gestión desde el propio calendario; las de otras personas muestran el tramo y el nombre de quien reservó, nunca su correo ni el motivo; el formulario solo ofrece horas dentro del horario del sitio, y lo abierto, cerrado y pasado se distinguen por color y rayado); vista de día con las salas en filas y las horas en columnas (elegir día y sala o todas); reservas recurrentes al estilo Outlook (cada N semanas, en uno o varios días de la semana, hasta una fecha o un número de reservas, de 2 a 52 en total, a la misma hora local del lugar, con vista previa de las fechas; todo o nada: si una fecha está ocupada o cae fuera de horario no se crea ninguna; se puede cancelar solo una ocurrencia o esa y las siguientes); modificar una reserva futura (otra sala, día u hora; en una serie solo cambia esa ocurrencia); cierres puntuales (festivos, obras) visibles en el calendario y sin horas ofrecidas en los formularios; perfil de usuario (nombre, teléfono, cargo, contraseña y foto, que solo ven su dueño y los administradores); política de contraseñas (10 caracteres como mínimo, con mayúscula, minúscula, número y carácter especial); identidad visual oficial de spabila (logo, paleta azul profundo y turquesa) y portada pública; accesibilidad, privacidad y copias de seguridad.
+finalizar y ampliar reservas, "Mis reservas" y calendario semanal como pantalla principal (por sitio, filtrable por sala, con cambio de semana, reserva pulsando un hueco libre y gestión desde el propio calendario; las de otras personas muestran el tramo y el nombre de quien reservó, nunca su correo ni el motivo; el formulario solo ofrece horas dentro del horario del sitio, y lo abierto, cerrado y pasado se distinguen por color y rayado); vista de día con las salas en filas y las horas en columnas (elegir día y sala o todas); reservas recurrentes al estilo Outlook (cada N semanas, en uno o varios días de la semana, hasta una fecha o un número de reservas, de 2 a 52 en total, a la misma hora local del lugar, con vista previa de las fechas; todo o nada: si una fecha está ocupada o cae fuera de horario no se crea ninguna; se puede cancelar solo una ocurrencia o esa y las siguientes); modificar una reserva futura (otra sala, día u hora; en una serie solo cambia esa ocurrencia); cierres puntuales (festivos, obras) visibles en el calendario y sin horas ofrecidas en los formularios; perfil de usuario (nombre, teléfono, cargo, contraseña y foto, que solo ven su dueño y los administradores); política de contraseñas (10 caracteres como mínimo, con mayúscula, minúscula, número y carácter especial); avisos por correo con invitación de calendario (`.ics`) que se cancela sola al cancelar la reserva; identidad visual oficial de spabila (logo, paleta azul profundo y turquesa) y portada pública; accesibilidad, privacidad y copias de seguridad.
 
-Fuera del MVP: recurrencia diaria, mensual o anual y excepciones dentro de una serie, notificaciones, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la
+Fuera del MVP: recurrencia diaria, mensual o anual y excepciones dentro de una serie, recordatorios y preferencias de notificación, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la
 interfaz y multi-tenant.

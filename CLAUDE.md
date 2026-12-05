@@ -26,6 +26,8 @@ Modificar una reserva: el dueño (o un administrador) puede mover una reserva qu
 
 Perfil de usuario («Mi perfil», `ProfileController`): la persona edita su nombre, teléfono y cargo (opcionales los dos últimos; sin empresa mientras sea single-tenant), cambia su contraseña (pide la actual; debe cumplir `PasswordPolicy` y ser distinta de la actual) y sube o quita su foto. Un caso de uso por operación (`GetMyProfile`, `UpdateProfile`, `ChangePassword`, `SetProfilePhoto`, `RemoveProfilePhoto`, `GetProfilePhoto`). La foto vive en PostgreSQL (`user_photo`, `bytea`, entra en las copias de 14 días); el dominio (`ProfilePhoto`) solo admite JPEG, PNG o WebP detectados por su contenido y hasta 512 KB; el navegador la recorta y reduce a 256 px antes de subirla (`imageResize.ts`). La foto la ven solo su dueño y los administradores (`GET /api/users/{id}/photo`); el calendario sigue sin mostrar fotos, correo ni motivo. `/api/auth/me` lee del dominio, no de la sesión, para que nombre y foto no queden desfasados. Si se muestra la foto a más gente, hay que actualizar `Privacy.tsx`.
 
+Notificaciones por correo (`domain.notification`): avisos de cuenta (solicitud, aprobación, rechazo, bloqueo, reactivación, aviso a administradores), cambio de contraseña, perfil actualizado y reservas (creada, serie, modificada/finalizada/ampliada, cancelada). **Un correo por operación**, nunca uno por ocurrencia: una serie de N reservas es un correo con N eventos. Las reservas llevan invitación `.ics` (`REQUEST`; `CANCEL` al cancelar) con `UID` estable `booking-<id>@spabila` y `SEQUENCE` creciente. Los servicios guardan la operación y su aviso en **una transacción** (`UnitOfWorkPort`) en la bandeja `notification_outbox` (PostgreSQL); `NotificationScheduler` (`bootstrap`) llama cada 30 s a `DispatchPendingNotifications`, que envía con `FOR UPDATE SKIP LOCKED`, reintenta con espera 1/5/30/120 min, marca `FAILED` tras 5 intentos y purga lo enviado a los 14 días. Un fallo de SMTP nunca rompe la operación. Sin `SPABILA_MAIL_HOST` y `SPABILA_MAIL_FROM` no se envía nada. En desarrollo, Mailpit (`compose.dev.yaml`, bandeja en :8025). El motivo de la reserva solo va al dueño; los logs no llevan correos ni contenido. Si cambian los correos, actualizar `Privacy.tsx`. Sin preferencias por usuario, campana en la app ni recordatorios (fuera de esta entrega).
+
 Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquier usuario (`GET /api/catalog/locations/{id}/closures`: solo tramo y motivo). El calendario los pinta (ámbar con rayas, distinto del horario habitual) y los formularios no ofrecen esas horas; la autoridad sigue siendo el servidor.
 
 ### Identidad visual
@@ -35,7 +37,7 @@ Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquie
 - Componente `Logo`/`LogoMark` (`adapters/in/ui/components/Logo.tsx`); el nombre va en texto «spabila» con la fuente `font-brand` (Montserrat/Poppins si el equipo las tiene; no se cargan de un CDN).
 - Antes del acceso hay una portada pública (`pages/Landing.tsx`) con el lema y los botones Entrar / Crear cuenta.
 
-Fuera del MVP: recurrencia diaria, mensual o anual, excepciones dentro de una serie (saltar un festivo), notificaciones, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la interfaz, empresas u organizaciones por usuario y multi-tenant. No implementarlo sin pedirlo.
+Fuera del MVP: recurrencia diaria, mensual o anual, excepciones dentro de una serie (saltar un festivo), recordatorios y preferencias de notificación, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la interfaz, empresas u organizaciones por usuario y multi-tenant. No implementarlo sin pedirlo.
 
 ## Stack
 
@@ -68,6 +70,7 @@ spabila-app/
 │   ├── api-rest/             Adaptador de entrada: controladores REST, seguridad web, manejo de errores
 │   ├── persistence-postgres/ Adaptador de salida: JPA, entidades, mappers, *Adapter
 │   ├── password-bcrypt/      Adaptador de salida: hashing de contraseñas
+│   ├── mail-smtp/            Adaptador de salida: correo por SMTP, plantillas e invitaciones .ics
 │   └── bootstrap/            Arranque Spring Boot y cableado de beans. Único módulo que produce el JAR
 ├── frontend/                 React + TypeScript + Vite, con la misma arquitectura hexagonal (ver «Estructura hexagonal del frontend»)
 ├── deployment/               schema.sql, seed.sql, Dockerfiles, Caddyfile, compose*.yaml, backups
@@ -104,6 +107,7 @@ application            → domain
 api-rest               → domain, Spring Web MVC, Security, Validation
 persistence-postgres   → domain, Spring Data JPA, PostgreSQL (runtime)
 password-bcrypt        → domain, spring-security-crypto
+mail-smtp              → domain, spring-boot-starter-mail
 bootstrap              → todos los anteriores; único con spring-boot-maven-plugin
 ```
 
@@ -122,6 +126,7 @@ bootstrap              → todos los anteriores; único con spring-boot-maven-pl
 | `api-rest` | `api.rest`, `api.rest.security` | `*Controller`, `ApiExceptionHandler`, `SecurityConfig`, filtros, `AppPrincipal`. Clases de paquete privado siempre que sea posible |
 | `persistence-postgres` | `persistence.postgres` | `Postgres*Adapter`, `*Entity` (con `toDomain`), `*JpaRepository` |
 | `password-bcrypt` | `password.bcrypt` | `BcryptPasswordHasherAdapter` |
+| `mail-smtp` | `mail.smtp` | `SmtpEmailSenderAdapter`, `EmailTemplates`, `IcsWriter` |
 | `bootstrap` | `com.spabila`, `com.spabila.config` | `ApplicationStarter`, `*UseCaseConfig` (uno por agregado), `CommonConfig` (`Clock`…), `AdminSeeder`, `application.yml` |
 
 **`ApplicationStarter` está en el paquete raíz `com.spabila`**, de modo que el escaneo de componentes alcanza `api.rest` y `persistence.postgres`. Los servicios de `application` no se escanean: se registran a mano en `bootstrap`.
