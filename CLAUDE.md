@@ -1,0 +1,338 @@
+# CLAUDE.md: spabila-app
+
+Contexto para Claude Code. Responde siempre en español. El código (clases, métodos, paquetes) va en inglés; comentarios y mensajes al usuario, en español.
+
+## Qué es este proyecto
+
+**spabila** (nombre oficial; en la marca va en minúsculas, en el texto corrido «Spabila»): plataforma de reserva de espacios compartidos. Lema: «Tu espacio, tu momento.» MVP single-tenant. Es un monolito modular con **arquitectura hexagonal** (backend) y una SPA (frontend). Plan funcional: `Spabila__Plan_funcional_y_arquitectonico_v1.8.md` (si está disponible) y `README.md`.
+
+Reglas de negocio centrales (viven en el dominio, nunca en un adaptador):
+- Las reservas no pueden solaparse en un mismo espacio. Además lo garantiza la restricción de exclusión `booking_no_overlap` de PostgreSQL: es la última línea de defensa, no sustituye a la regla de dominio.
+- Solo se reserva dentro del horario del sitio y fuera de sus cierres.
+- Los usuarios se registran y un administrador los aprueba; un usuario inactivo no puede operar.
+- Las reservas de otras personas muestran el tramo y el nombre, **nunca** el correo ni el motivo.
+
+Reservas recurrentes (series), al estilo del «Periódico» de Outlook:
+- **Patrón semanal:** repetir cada N semanas, en uno o varios días de la semana (L M X J V S D), a la misma hora local del lugar.
+- **Fin de la serie:** por fecha límite («hasta el…») o por número de repeticiones. Tope de 52 ocurrencias; mínimo 2.
+- **Atómicas (todo o nada):** si alguna fecha está ocupada, cierra o cae fuera de horario, no se crea ninguna. Se unen por `series_id` en `booking`.
+- Cada ocurrencia es una reserva normal que cumple todas las reglas y la restricción `booking_no_overlap`.
+- Se puede cancelar una sola ocurrencia, o esa y las siguientes.
+- El cálculo de las fechas de la serie es **lógica de dominio** (el patrón es un objeto valor inmutable, p. ej. `RecurrencePattern`), no del controlador ni de la UI. La UI solo recoge el patrón y puede mostrar una vista previa de las fechas, pero la autoridad es el backend.
+- **Estado: implementado.** Backend: `RecurrencePattern` (`domain.booking.model`, record inmutable; sin días = el día de la primera reserva) y `POST /api/bookings/recurring` con `intervalWeeks`, `daysOfWeek`, y `occurrences` **o** `until` (uno de los dos). La petición antigua (solo `occurrences`) sigue funcionando. Las semanas van de lunes a domingo, la primera reserva es el primer día elegido que no sea anterior a la fecha de inicio y las series de menos de 2 o más de 52 reservas se rechazan con `INVALID_RECURRENCE`. Frontend: `domain/booking/recurrence.ts` calcula las mismas fechas para la vista previa, `useRecurrenceDraft` y `RecurrenceFields` son el formulario. Cubierto con tests de dominio (incluido el cambio de hora), de aplicación, de adaptador y e2e. Si cambia la regla de cálculo, cambiarla en `RecurrencePattern.java` **y** en `recurrence.ts`, que deben dar las mismas fechas.
+
+Modificar una reserva: el dueño (o un administrador) puede mover una reserva que **aún no ha empezado** a otra sala, día u hora, o cambiar su motivo (`PUT /api/bookings/{id}`, caso de uso `UpdateBooking`). Se aplican las mismas reglas que al crear (futuro, 15 minutos, duración mínima, horario, cierres) y la restricción `booking_no_overlap`. En una serie solo cambia esa ocurrencia y sigue en la serie. Una reserva en curso solo se finaliza o amplía.
+
+Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquier usuario (`GET /api/catalog/locations/{id}/closures`: solo tramo y motivo). El calendario los pinta (ámbar con rayas, distinto del horario habitual) y los formularios no ofrecen esas horas; la autoridad sigue siendo el servidor.
+
+### Identidad visual
+
+- Colores oficiales: azul profundo `#102D50`, turquesa `#16B8B5`, gris oscuro `#343D48` y blanco. En Tailwind: `brand-*` (escala del azul profundo; `brand-600` = `#102D50`) y `accent-*` (turquesa). El turquesa no lleva texto blanco encima (no llega a 4,5:1): va en el logo, en fondos suaves o con texto oscuro.
+- Activos en `frontend/public/brand/` (logo horizontal, icono de app y versión monocromática) y `frontend/public/favicon.svg`. En el icono de app el segundo trazo es **blanco** (en el SVG original venía azul sobre azul y no se veía).
+- Componente `Logo`/`LogoMark` (`adapters/in/ui/components/Logo.tsx`); el nombre va en texto «spabila» con la fuente `font-brand` (Montserrat/Poppins si el equipo las tiene; no se cargan de un CDN).
+- Antes del acceso hay una portada pública (`pages/Landing.tsx`) con el lema y los botones Entrar / Crear cuenta.
+
+Fuera del MVP: recurrencia diaria, mensual o anual, excepciones dentro de una serie (saltar un festivo), notificaciones, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la interfaz y multi-tenant. No implementarlo sin pedirlo.
+
+## Stack
+
+| Pieza | Elección |
+|---|---|
+| Lenguaje | Java **17** (`maven.compiler.release` 17). No usar APIs ni sintaxis de Java 21+ (pattern matching en `switch`, `record patterns`, `SequencedCollection`, virtual threads…) |
+| Framework | Spring Boot **3.5.0** (propiedad `spring-boot.version` del POM raíz, importada con `spring-boot-dependencies`) |
+| Construcción | Maven multimódulo en `backend/` (`mvn`, sin Maven Wrapper por ahora) |
+| Persistencia | PostgreSQL 17 con Spring Data JPA. Esquema en `deployment/db/schema.sql` (`ddl-auto: validate`; **Hibernate no crea el esquema**) |
+| Seguridad | Spring Security (sesión + CSRF por cookie), BCrypt vía `spring-security-crypto` |
+| API | REST con Spring Web MVC, errores como `ProblemDetail` (RFC 9457) |
+| Frontend | React 18 + TypeScript 5.6 + Vite 6 + Tailwind CSS 4 (`@tailwindcss/vite`) + `lucide-react`, mobile-first |
+| Despliegue | Docker Compose (`deployment/`), Caddy como proxy con HTTPS |
+| Tests | JUnit 5, Mockito y AssertJ; `spring-boot-starter-test` y `spring-security-test` solo en los adaptadores. ArchUnit: descartado (ver «Reglas de arquitectura») |
+
+Reglas sobre versiones:
+- **Spring Boot 3.5.x y Java 17 son el techo del proyecto.** Los starters son los de Boot 3: `spring-boot-starter-web`, `-security`, `-validation`, `-data-jpa`. Paquetes `jakarta.*`, Jackson 2 (`com.fasterxml.jackson`).
+- Las versiones de las dependencias gestionadas por Boot **no se fijan** a mano. Solo se declaran en el POM raíz las que Boot no gestiona (plugins de Maven y los artefactos internos `spabila-*`).
+- **No inventar versiones ni subir Java/Boot sin permiso.** Si una versión no se resuelve o hay duda de compatibilidad, preguntar.
+- Lombok no se usa en el proyecto. No añadirlo sin pedirlo (en el dominio, nunca).
+
+## Organización del repositorio
+
+```text
+spabila-app/
+├── backend/                  Monolito modular Maven (POM agregador y padre)
+│   ├── pom.xml               com.spabila:spabila-parent
+│   ├── domain/               Núcleo: modelo, reglas, errores, casos de uso (port/in) y puertos de salida (port/out)
+│   ├── application/          Servicios de aplicación: uno por caso de uso. Sin Spring
+│   ├── api-rest/             Adaptador de entrada: controladores REST, seguridad web, manejo de errores
+│   ├── persistence-postgres/ Adaptador de salida: JPA, entidades, mappers, *Adapter
+│   ├── password-bcrypt/      Adaptador de salida: hashing de contraseñas
+│   └── bootstrap/            Arranque Spring Boot y cableado de beans. Único módulo que produce el JAR
+├── frontend/                 React + TypeScript + Vite, con la misma arquitectura hexagonal (ver «Estructura hexagonal del frontend»)
+├── deployment/               schema.sql, seed.sql, Dockerfiles, Caddyfile, compose*.yaml, backups
+├── README.md
+└── CLAUDE.md
+```
+
+### Identificadores Maven
+
+- `groupId`: `com.spabila`. `artifactId` con prefijo: `spabila-<módulo>` (`spabila-domain`, `spabila-api-rest`…). El directorio no lleva prefijo.
+- Todos los módulos heredan de `spabila-parent` y las dependencias entre módulos se declaran con su versión en el `dependencyManagement` del padre (`${project.version}`).
+- Un módulo nuevo se da de alta en **tres sitios**: `<modules>` del padre, `dependencyManagement` del padre y dependencias de `bootstrap`.
+- El JAR ejecutable es `bootstrap/target/spabila.jar`.
+
+### Comandos
+
+```bash
+docker compose -f deployment/compose.dev.yaml up -d     # PostgreSQL de desarrollo con el esquema
+cd backend && mvn verify                                 # compila todo y pasa los tests
+cd backend && mvn -pl <módulo> -am verify                # un solo módulo y lo que necesita
+cd frontend && npm install && npm run dev                # web en :5173 (proxy a /api)
+cd frontend && npm run build                             # tsc -b && vite build
+```
+
+Para recrear la base: `docker compose -f deployment/compose.dev.yaml down -v`.
+
+## Estructura hexagonal
+
+### Dependencias entre módulos (las impone Maven)
+
+```text
+domain                 ← sin dependencias de producción (ni Spring ni JPA ni Lombok)
+application            → domain
+api-rest               → domain, Spring Web MVC, Security, Validation
+persistence-postgres   → domain, Spring Data JPA, PostgreSQL (runtime)
+password-bcrypt        → domain, spring-security-crypto
+bootstrap              → todos los anteriores; único con spring-boot-maven-plugin
+```
+
+- **Cada adaptador vive en su propio módulo Maven**, al mismo nivel que `domain`, `application` y `bootstrap`; también los de entrada. **Nada de un único módulo `infrastructure`.** Un adaptador nuevo (correo, cola, cliente HTTP…) es un módulo nuevo `<capacidad>-<tecnología>`.
+- Los adaptadores **no dependen entre sí** ni dependen de `application`. Dependen solo de `domain`.
+- `api-rest` **no depende** de `persistence-*` ni de ningún adaptador de salida, ni al revés.
+- `application` y `domain` no pueden importar Spring, JPA ni Jackson: si alguien lo hace, **el módulo no debe compilar** porque la dependencia no está en su POM. No añadir dependencias a esos POM para «arreglarlo».
+- Solo `bootstrap` produce el JAR ejecutable y conoce todos los módulos.
+
+### Contenido de cada módulo
+
+| Módulo | Paquetes (raíz `com.spabila...`) | Contenido |
+|---|---|---|
+| `domain` | `domain.<agregado>.model`, `.command`, `.port.in`, `.port.out`, `.service`; `domain.shared.error`, `domain.shared.vo` | Agregados `booking`, `location`, `space`, `user`, `availability`. Modelo, comandos y consultas (`records`), casos de uso (`*UseCase`), puertos de salida (`*Port`), `BookingPolicy`, `TimeInterval`, excepciones (`DomainException`, `NotFoundException`, `RuleViolationException`, `AffectsBookingsException`) |
+| `application` | `application.<agregado>.usecase` | `*Service` que implementan un `*UseCase`. Sin anotaciones de Spring |
+| `api-rest` | `api.rest`, `api.rest.security` | `*Controller`, `ApiExceptionHandler`, `SecurityConfig`, filtros, `AppPrincipal`. Clases de paquete privado siempre que sea posible |
+| `persistence-postgres` | `persistence.postgres` | `Postgres*Adapter`, `*Entity` (con `toDomain`), `*JpaRepository` |
+| `password-bcrypt` | `password.bcrypt` | `BcryptPasswordHasherAdapter` |
+| `bootstrap` | `com.spabila`, `com.spabila.config` | `ApplicationStarter`, `*UseCaseConfig` (uno por agregado), `CommonConfig` (`Clock`…), `AdminSeeder`, `application.yml` |
+
+**`ApplicationStarter` está en el paquete raíz `com.spabila`**, de modo que el escaneo de componentes alcanza `api.rest` y `persistence.postgres`. Los servicios de `application` no se escanean: se registran a mano en `bootstrap`.
+
+Nota de diseño que hay que respetar y saber explicar: **los puertos de entrada (`port.in`) y de salida (`port.out`) viven los dos en `domain`**. Es una variante válida: lo que importa es que el núcleo define los puertos y la tecnología los implementa.
+
+### Nomenclatura
+
+| Pieza | Convención | Ejemplo |
+|---|---|---|
+| Caso de uso (puerto de entrada) | `<Verbo><Objeto>UseCase`, un único método `execute` | `CreateBookingUseCase.execute(CreateBookingCommand)` |
+| Servicio de aplicación | `<Verbo><Objeto>Service implements <Verbo><Objeto>UseCase` | `CreateBookingService` |
+| Comando / consulta | `record` con tipos de dominio o primitivos | `CreateBookingCommand`, `ListCalendarQuery` |
+| Puerto de salida | `<Capacidad>Port`, por **capacidad, nunca por tecnología** | `BookingPort`, `PasswordHasherPort` |
+| Adaptador de salida | `<Tecnología><Capacidad>Adapter`, un puerto cada uno | `PostgresBookingAdapter` |
+| Detalles técnicos del adaptador | `*Entity`, `*JpaRepository` (no son puertos) | `BookingEntity`, `BookingJpaRepository` |
+| Adaptador de entrada | `<Contexto>Controller` | `BookingController` |
+| Configuración de casos de uso | `<Agregado>UseCaseConfig` en `bootstrap` | `BookingUseCaseConfig` |
+
+Los puertos de salida **no** se llaman `*Repository`; ese sufijo queda para los repositorios de Spring Data, que son un detalle interno del adaptador.
+
+## Reglas de arquitectura (no romperlas)
+
+1. **Un caso de uso = una responsabilidad = una operación** (`execute`). No agrupar en `Manage*`, `*Facade` ni `*Service` con varias operaciones. Una operación nueva es una interfaz `*UseCase` nueva, un `*Service` nuevo y un `@Bean` nuevo.
+2. `domain` no depende de `application`, de adaptadores ni de ningún framework. Solo JDK.
+3. `application` no depende de adaptadores ni de Spring. Los servicios llevan **inyección por constructor**, sin anotaciones, y se registran como `@Bean` en `bootstrap`.
+4. Los puertos hablan en tipos de dominio, **nunca** en entidades JPA, DTOs de la API, ni tipos de Spring (`Page`, `Pageable`, `ResponseEntity`…).
+5. Los adaptadores solo traducen y no contienen reglas de negocio. Mapeo (`Entity` ↔ dominio), consultas, transacciones técnicas y detalles de la tecnología viven en el adaptador. Ninguna entidad JPA sale de `persistence-postgres`.
+6. **Un adaptador, un puerto:** cada `*Adapter` implementa una única interfaz de puerto. Si dos adaptadores comparten lógica técnica, se extrae a una clase auxiliar que no es un puerto.
+7. **Las reglas viven en el dominio** (`Booking`, `BookingPolicy`, `LocationSchedule`, `User`…), no en controladores, servicios de aplicación ni SQL. Los servicios solo orquestan: cargar por puertos, invocar el dominio, guardar.
+8. **El modelo de dominio es inmutable:** `record`s sin setters; un cambio de estado devuelve un objeto nuevo (`space.withActive(false)`). Las invariantes se validan en el constructor canónico. Sin Lombok.
+9. **Errores:** el dominio lanza excepciones propias (`DomainException` y derivadas, con `code()`). Se traducen a HTTP **solo** en `api-rest` (`ApiExceptionHandler` → `ProblemDetail`). El dominio y `application` no conocen `HttpStatus` ni `ResponseStatusException`.
+10. **El reloj se inyecta** (`Clock`), nunca `Instant.now()` ni `LocalDate.now()` en dominio o aplicación. Así los tests son deterministas.
+11. Los controladores solo: validar la forma de la petición (Bean Validation), construir el comando, llamar a un `*UseCase` y mapear la respuesta. Inyectan **interfaces de caso de uso**, nunca servicios concretos ni puertos de salida.
+12. Seguridad web (autenticación, CSRF, roles) en `api-rest`. La autorización de negocio («solo el dueño cancela su reserva», «usuario activo») es regla de dominio/aplicación.
+13. La **base de datos es parte del contrato**: cambios de esquema → `deployment/db/schema.sql` (y `seed.sql` si procede), compatibles hacia atrás y sin romper la restricción `booking_no_overlap`. No tocar `ddl-auto: validate`.
+14. Los contratos de la API REST son estables: solo añadir campos u operaciones; no renombrar ni eliminar. Los errores salen como `ProblemDetail` con el `code` de la excepción de dominio.
+15. Privacidad por diseño: las proyecciones que ven otros usuarios (calendario) no incluyen correo ni motivo.
+
+**ArchUnit: descartado por ahora (decisión del usuario).** En el backend las fronteras las imponen solo las dependencias de Maven. No añadirlo ni proponerlo de nuevo salvo que se pida. Lo que Maven no ve (puertos con tipos de adaptadores, un puerto por adaptador, controladores que inyectan servicios) se revisa a mano.
+
+## Estructura hexagonal del frontend
+
+El frontend sigue **la misma arquitectura que el backend**: un núcleo sin framework, puertos que define el núcleo, adaptadores que los implementan y una raíz de composición. Es un único paquete npm/Vite, así que, a diferencia del backend, **Maven no impone las fronteras: las imponen carpetas, convenciones y una regla de lint** (ver «Pendiente» más abajo).
+
+```text
+frontend/src/
+├── domain/                       Núcleo. TypeScript puro: sin React, sin fetch, sin DOM
+│   └── <agregado>/               booking, location, space, user, availability, shared
+│       ├── model.ts              Tipos y funciones puras (reglas, cálculo de huecos, horarios)
+│       ├── errors.ts             Errores de dominio (con `code`, igual que el backend)
+│       └── port/
+│           ├── in/               Casos de uso: `<Verbo><Objeto>UseCase`, una operación `execute`
+│           └── out/              Puertos de salida: `<Capacidad>Port`
+├── application/
+│   └── <agregado>/usecase/       `<verbo><Objeto>.ts`: un caso de uso por fichero, sin React
+├── adapters/
+│   ├── in/
+│   │   └── ui/                   Adaptador de entrada: React
+│   │       ├── App.tsx           Navegación y sesión
+│   │       ├── pages/            Pantallas (Calendar, MyBookings, Auth, Privacy, admin/*…)
+│   │       ├── components/       Componentes de presentación reutilizables (Tabs, Message, TimeSelect…)
+│   │       ├── kit/              Kit de diseño (Button, Card, Field, Input…)
+│   │       └── hooks/            Un hook por consulta: `useCalendar`, `useSession`…
+│   └── out/
+│       └── http-api/             Adaptador de salida hacia la API REST
+│           ├── HttpClient.ts     fetch, CSRF, errores `ProblemDetail`
+│           ├── dto.ts            Tipos de la API (forma de la red)
+│           └── Http<Capacidad>Adapter.ts   Implementa un puerto; mapea DTO ↔ dominio
+├── bootstrap/                    Composición: crea adaptadores y casos de uso y los expone a la UI
+│   ├── container.ts              Único sitio que conoce adaptadores y casos de uso a la vez
+│   └── UseCaseProvider.tsx       Contexto de React con los casos de uso
+├── main.tsx                      Arranque (monta el árbol con el provider)
+└── index.css                     Tailwind y estilos del calendario
+```
+
+### Dependencias entre capas
+
+```text
+domain               ← sin dependencias (ni React, ni fetch, ni librerías de UI)
+application          → domain
+adapters/in/ui       → domain (tipos y puertos de entrada), React
+adapters/out/http-api→ domain (implementa port/out)
+bootstrap            → todo; único que une adaptadores con casos de uso
+```
+
+- `adapters/in/ui` **no importa** `adapters/out/*` ni `application`: recibe los casos de uso ya construidos a través del contexto de `bootstrap`.
+- Los adaptadores **no se importan entre sí**.
+- `domain` y `application` no pueden importar `react`, `fetch`, `window`, `document` ni `localStorage`.
+
+Nombres del dominio del frontend: `Managed*` (`ManagedLocation`, `ManagedSpace`, `ManagedUser`) son las vistas de administración (con `active`/`status`); `CatalogLocation` es la vista pública de reserva; `UpcomingBooking` es la reserva próxima vista por un administrador. Los comandos se llaman `<Verbo><Objeto>Command` y las consultas `<Verbo><Objeto>Query`. No usar `Location` a secas: choca con el tipo global del DOM.
+
+### Equivalencias con el backend
+
+| Backend | Frontend |
+|---|---|
+| `domain` (`model`, `port.in`, `port.out`, `shared.error`) | `src/domain/<agregado>/` |
+| `application` (`*Service` por caso de uso) | `src/application/<agregado>/usecase/` |
+| `api-rest` (adaptador de entrada) | `src/adapters/in/ui/` |
+| `persistence-postgres` (adaptador de salida) | `src/adapters/out/http-api/` |
+| `bootstrap` (`*UseCaseConfig`) | `src/bootstrap/container.ts` |
+| `*UseCase.execute(command)` | caso de uso con una única función `execute(command)` |
+| `*Port` / `*Adapter` | `<Capacidad>Port` / `Http<Capacidad>Adapter` |
+| `ApiExceptionHandler` → `ProblemDetail` | `HttpClient` traduce `ProblemDetail` → error de dominio por `code` |
+
+### Reglas del frontend (no romperlas)
+
+1. **Un caso de uso = una operación** (`execute`). Un caso de uso por fichero, sin agrupar en `*Manager`, `useBookings` gigantes ni servicios con varias operaciones.
+2. Los casos de uso se crean con una **función fábrica** que recibe sus puertos (`createBookingUseCase({ bookings, clock })`); sin estado global ni singletons importados.
+3. **Las reglas viven en `domain`** (solapes, horario del sitio, cierres, pasos de 15 minutos, quién puede cancelar). Los componentes no las reimplementan: las invocan. La validación de formulario de la UI es ayuda al usuario; la autoridad es el backend.
+4. **Ningún componente llama a `fetch`** ni conoce URLs, cabeceras o CSRF. Solo `adapters/out/http-api`.
+5. Los puertos hablan en **tipos de dominio**, nunca en DTOs de la API. El adaptador HTTP mapea en los dos sentidos. Si el backend renombra un campo, solo cambia el adaptador.
+6. **Errores:** el adaptador traduce `ProblemDetail` a errores de dominio por `code` (`SLOT_UNAVAILABLE`, `EMAIL_TAKEN`…). La UI decide el mensaje en español y la presentación; el dominio no lleva textos de interfaz.
+7. **El reloj y la zona horaria se pasan como dependencia** (`Clock`/función `now`); nada de `new Date()` suelto en dominio o aplicación. La conversión a zona del sitio se hace en `domain/shared/time.ts`, no en componentes. `architecture.test.ts` lo comprueba.
+8. Los **hooks de UI** son el adaptador: llaman a un caso de uso y gestionan carga, error y resultado. Las **consultas** son un hook por consulta (`useCalendar`, `useMyBookings`, `useAgenda`, `useCatalog`). Las **operaciones de escritura** (crear, cancelar, ampliar…) se invocan desde el manejador del evento con el caso de uso de `useUseCases()` (la pantalla ya gestiona su `busy`/error/mensaje). Nada de un hook por pantalla que lo haga todo.
+9. Componentes de presentación (`components/`) sin lógica de negocio ni acceso a casos de uso: reciben datos y callbacks por props.
+10. Privacidad: el tipo de dominio de las reservas ajenas (entrada de calendario) **no tiene** campos de correo ni motivo. Así la UI no puede mostrarlos por error.
+11. Los **contratos** son los de la API REST del backend. Los tipos de `dto.ts` reflejan exactamente la respuesta; no se inventan campos.
+
+### Estado actual y migración
+
+**La migración del frontend está completa.** Estado por agregado:
+
+| Pieza | Estado |
+|---|---|
+| `booking` (calendario, formulario, mis reservas, cancelar/finalizar/ampliar, reservas recurrentes) y catálogo | ✅ Migrado: `domain/booking`, `domain/location`, `application/*/usecase`, `adapters/out/http-api` (`HttpBookingAdapter`, `HttpCatalogAdapter`), `adapters/in/ui` y `bootstrap` |
+| `time.ts` (zona horaria, calendario) | ✅ En `domain/shared/time.ts` |
+| Administración: lugares, salas, horarios, cierres, usuarios y reservas próximas | ✅ Migrada: `domain/location`, `domain/space`, `domain/user`, puertos `LocationPort`, `OpeningHoursPort`, `ClosurePort`, `SpacePort`, `UserPort` (y `BookingPort.listUpcoming`), adaptadores `Http*Adapter` y pantallas en `adapters/in/ui/pages/admin` |
+| Sesión (`GetCurrentUser`, `AuthenticateUser`, `LogoutUser`, `RegisterUser`; `SessionPort`, `HttpSessionAdapter`, hook `useSession`) | ✅ Migrada |
+| Presentación compartida (`App.tsx`, `Auth`, `Privacy`, `components/`, `kit/`) | ✅ Dentro de `adapters/in/ui`. **`src/api.ts` ya no existe** |
+
+- Todo el código nuevo se escribe con esta estructura. **No crear un `api.ts` ni llamar a `fetch` desde la UI**: una operación nueva es puerto + caso de uso + método en el adaptador de su agregado + cableado en `bootstrap/container.ts`.
+- Alias `@/` = `src/` (configurado en `tsconfig.json` y `vite.config.ts`). Úsalo para cruzar de capa; dentro de una misma carpeta, importes relativos.
+
+### Pruebas del frontend
+
+- `npm test` (Vitest): reglas de `domain` (horarios, pasos de 15 min, zona horaria y cambio de hora), adaptadores HTTP con cliente simulado (rutas, cuerpos y mapeo exactos de la API, privacidad del calendario), composición y **`architecture.test.ts`**, que hace de ArchUnit: `domain` y `application` sin React/`fetch`/`window`/`new Date()`, y la UI sin importar adaptadores de salida.
+- `npm run test:e2e`: regresión de extremo a extremo con los casos de uso reales contra la API real. `session.e2e`: sin sesión, entrar (y contraseña incorrecta), usuario actual y salir. `booking.e2e`: crear, calendario, agenda, conflicto `SLOT_UNAVAILABLE`, cancelar y serie. `admin.e2e`: listados, horario idempotente y cierre añadido y eliminado (sin crear lugares ni salas). Solo corre con `SPABILA_E2E_URL`, `SPABILA_E2E_EMAIL` y `SPABILA_E2E_PASSWORD`; usa fechas lejanas y deshace lo que crea (las reservas canceladas quedan como `CANCELLED`). Solo contra una base de desarrollo.
+
+### Lint de capas
+
+`npm run lint` (ESLint 10 + `typescript-eslint`, configuración en `frontend/eslint.config.js`) hace cumplir las fronteras entre capas con `no-restricted-imports`, `no-restricted-globals` y `no-restricted-syntax`. No es un linter de estilo: solo comprueba arquitectura. Funciona con importes con alias (`@/…`) y relativos.
+
+| Capa | Prohibido |
+|---|---|
+| `domain` | `react`, `react-dom`, `lucide-react`; `adapters/`, `application/`, `bootstrap/`; `fetch`, `window`, `document`, `localStorage`, `sessionStorage`, `navigator`, `location`; `new Date()` sin argumentos y `Date.now()` |
+| `application` | React; `adapters/`, `bootstrap/`; las mismas globales y el mismo reloj implícito |
+| `adapters/out` | React; `adapters/in/`, `application/`, `bootstrap/` |
+| `adapters/in` (UI) | `adapters/out/`, `application/`, `bootstrap/container`; `fetch` |
+
+Los tests (`*.test.ts`) quedan fuera de estas reglas. `src/architecture.test.ts` repite las comprobaciones principales dentro de `npm test` como red de seguridad. Una violación se corrige moviendo el código a la capa que toca, **nunca** con `eslint-disable`. Si hay una excepción legítima, se discute y se cambia la configuración, no se silencia en el fichero.
+
+## Cómo añadir una funcionalidad (receta)
+
+1. **Dominio:** modelo o regla en `domain.<agregado>.model` (o `service`), comando/consulta como `record` en `.command`, `<Verbo><Objeto>UseCase` en `.port.in` y, si hace falta una capacidad nueva, `<Capacidad>Port` en `.port.out`. Test unitario del dominio, sin Spring.
+2. **Aplicación:** `<Verbo><Objeto>Service` en `application.<agregado>.usecase`. Test con Mockito de los puertos y `Clock` fijo.
+3. **Adaptadores de salida:** implementar el puerto en su módulo (`Postgres<Capacidad>Adapter`) con su mapper. Si el esquema cambia, actualizar `schema.sql`.
+4. **Adaptador de entrada:** endpoint en el controlador que corresponda; traducir las excepciones nuevas en `ApiExceptionHandler` si hay códigos nuevos.
+5. **Bootstrap:** `@Bean` del caso de uso en `<Agregado>UseCaseConfig`.
+6. **Frontend** (misma secuencia, ver «Estructura hexagonal del frontend»): modelo/regla y puertos en `domain/<agregado>`; caso de uso en `application/<agregado>/usecase`; método en el `Http<Capacidad>Adapter` con su mapeo DTO ↔ dominio; hook `use<Verbo><Objeto>` y pantalla en `adapters/in/ui`; cableado en `bootstrap/container.ts`.
+7. `cd backend && mvn verify` en verde y comprobar a mano contra PostgreSQL de `compose.dev.yaml`.
+
+## Buenas prácticas de desarrollo
+
+### Java
+
+- Java 17: `record`, `sealed`, bloques de texto, `switch` con expresiones y `instanceof` con patrón (de Java 16). Nada de preview ni de Java 21+.
+- Inmutabilidad por defecto: campos `final`, colecciones devueltas con `List.copyOf` / `toList()`.
+- `Optional` solo como retorno de métodos de búsqueda (`findById`); nunca como parámetro ni campo. No devolver `null` en colecciones.
+- Inyección por constructor, sin `@Autowired` en campos. Clases de adaptador y de configuración con visibilidad de paquete cuando sea posible.
+- Sin `catch` genéricos que oculten errores; sin `System.out`. Logs con SLF4J y sin datos personales (correo, contraseña, motivo de reserva).
+- Tiempos con `Instant` y `Clock`; zona horaria solo en los bordes (presentación y horario del sitio).
+
+### Tests
+
+- **Dominio:** JUnit 5 + AssertJ si ya está disponible, sin Spring ni mocks (los records se comparan por valor).
+- **Aplicación:** Mockito sobre los puertos de salida, `Clock.fixed(...)`. Se prueba el flujo y los errores, no los getters.
+- **`persistence-postgres`:** `@SpringBootTest` contra la PostgreSQL real de `compose.dev.yaml`, en una base **aparte** `spabila_test` que `TestDatabase` crea y recrea desde `deployment/db/schema.sql` en cada ejecución (se niega a tocar una base cuyo nombre no acabe en `_test`; configurable con `SPABILA_TEST_DB_URL/USER/PASSWORD`). Las pruebas no son transaccionales (una violación de `booking_no_overlap` aborta la transacción) y vacían las tablas antes de cada una. Cada clase concreta lleva `@RequiresPostgres`; **sin servidor PostgreSQL las pruebas se omiten**, no fallan. No sustituir PostgreSQL por H2.
+- **`api-rest`:** `@WebMvcTest` por controlador con los casos de uso simulados (`@MockitoBean`) y la **seguridad real** (`@SecurityImport` trae `SecurityConfig`): 401/403, CSRF, sesión, `ApiExceptionHandler` → `ProblemDetail` con su `code` y validación de peticiones. Las reglas de negocio no se prueban aquí, sino en el dominio.
+- Probar el backend sin pisar el JAR en marcha: `cd backend && mvn -o -pl persistence-postgres,api-rest -am test` (nunca `verify`/`package` de `bootstrap` mientras el backend de desarrollo corre desde `bootstrap/target/spabila.jar`).
+- Cada regla de negocio nueva lleva test en el dominio; cada bug corregido, un test que lo reproduzca.
+- No añadir Testcontainers sin pedirlo.
+
+### Frontend
+
+- Las reglas de arquitectura del frontend están en «Estructura hexagonal del frontend».
+- TypeScript estricto (`tsc -b` debe pasar), React 18 y Vite 6. Sin `any` salvo justificación; `unknown` más un estrechamiento de tipo en los bordes (respuestas HTTP).
+- Tipos inmutables en el dominio: `readonly`, `ReadonlyArray`, `as const`; los cambios devuelven un objeto nuevo, como en el backend.
+- Las llamadas HTTP solo salen de `adapters/out/http-api`; los componentes no usan `fetch` directamente.
+- Componentes funcionales con hooks. Estado local con `useState`/`useReducer`; no añadir librerías de estado, de rutas o de formularios sin pedirlo.
+- Efectos con limpieza (`AbortController` en las peticiones al desmontar o cambiar de parámetros); sin `useEffect` para derivar datos que se pueden calcular en el render.
+- Tests: Vitest (`npm test`) para `domain` y `application`, sin DOM y con reloj fijo (`now` como parámetro); los adaptadores HTTP con un `HttpClient` simulado. Misma disciplina que en el backend: cada regla nueva y cada bug llevan test.
+- **Accesibilidad WCAG 2.1 AA:** etiquetas en todos los campos, foco visible, enlace «Saltar al contenido», pestañas con flechas, foco y título al cambiar de pantalla, `role="alert"/"status"` en mensajes, contraste suficiente, sin scroll horizontal a 320 px, horas en pasos de 15 minutos. No empeorarlo.
+- Mobile-first. Textos de la interfaz en español.
+- Las reservas de otras personas muestran tramo y nombre, nunca correo ni motivo (también en la UI).
+
+### Seguridad y datos
+
+- Contraseñas solo con BCrypt a través de `PasswordHasherPort`; nunca en logs ni en respuestas.
+- Secretos y credenciales por variables de entorno (`SPABILA_*`); `deployment/.env` está en `.gitignore` y **no se versiona**. No poner valores reales en `.env.example`.
+- La base de datos no publica puertos en producción.
+- Las copias de seguridad (`deployment/backup/`) conservan 14 días: coincide con la política de privacidad (`frontend/src/adapters/in/ui/pages/Privacy.tsx`). Si cambia una, cambiar la otra.
+
+### Estilo y commits
+
+- Commits en español, en imperativo y descriptivos. Un commit por paso lógico.
+- El repositorio todavía no es un repositorio Git: el proyecto remoto aún no está creado. No ejecutar `git init` ni crear commits hasta que lo pida; entonces, configurar antes el autor de los commits.
+- **No hacer push sin permiso.** Nunca `--force` ni reescribir historial publicado sin confirmación explícita.
+- No dejar código muerto, `TODO` sin dueño ni código comentado.
+
+## Forma de trabajar
+
+- Antes de tocar nada, leer el módulo afectado y **seguir las convenciones que ya hay**: nombres, paquetes y estilo.
+- Cambios pequeños y verificables. Terminar cada tarea con `mvn verify` (backend) y/o `npm run build`, `npm run lint` y `npm test` (frontend) en verde, y decir qué se comprobó y qué no.
+- Si una petición obliga a romper una regla de arquitectura, **avisar y proponer la alternativa** antes de implementarla.
+- Si cambia la estructura, los comandos, las versiones o el alcance del MVP, actualizar este documento y el `README.md` en el mismo cambio.
+- No inventar versiones de dependencias: si no se resuelve, preguntar.
