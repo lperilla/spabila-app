@@ -18,6 +18,7 @@
         <!-- Adaptadores de salida -->
         <module>persistence-postgres</module>
         <module>password-bcrypt</module>
+        <module>mail-smtp</module>
         <!-- Composición y arranque -->
         <module>bootstrap</module>
     </modules>
@@ -61,6 +62,11 @@
             <dependency>
                 <groupId>com.spabila</groupId>
                 <artifactId>spabila-password-bcrypt</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.spabila</groupId>
+                <artifactId>spabila-mail-smtp</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

@@ -2,6 +2,11 @@ package com.spabila.application.booking.usecase;
 
 import com.spabila.domain.availability.model.LocationSchedule;
 import com.spabila.domain.availability.port.out.LocationSchedulePort;
+import com.spabila.domain.notification.model.CalendarInvite;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
+import static com.spabila.application.notification.NotificationFixtures.*;
+
 import com.spabila.domain.booking.command.CreateRecurringBookingCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.model.BookingStatus;
@@ -46,8 +51,10 @@ class CreateRecurringBookingServiceTest {
     private final LocationSchedulePort schedules = mock(LocationSchedulePort.class);
     private final BookingPort bookings = mock(BookingPort.class);
 
+    private final NotificationPort notifications = mock(NotificationPort.class);
     private final CreateRecurringBookingService service = new CreateRecurringBookingService(
-            users, spaces, locations, schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC));
+            users, spaces, locations, schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC),
+            directUnitOfWork(), bookingNotifier(users, spaces, locations, notifications, Clock.fixed(NOW, ZoneOffset.UTC)));
 
     @BeforeEach
     void setUp() {
@@ -139,5 +146,31 @@ class CreateRecurringBookingServiceTest {
                 service.execute(new CreateRecurringBookingCommand(8, 1, START, END, null, 2)));
 
         assertEquals("USER_NOT_ACTIVE", ex.code());
+    }
+
+    @Test
+    void aSeriesSendsOneNoticeWithOneEventPerBooking() {
+        when(bookings.createAllIfAvailable(anyList())).thenAnswer(inv -> {
+            List<Booking> given = inv.getArgument(0);
+            return java.util.stream.IntStream.range(0, given.size()).mapToObj(i -> {
+                Booking b = given.get(i);
+                return new Booking((long) (i + 1), b.userId(), b.spaceId(), b.interval(), b.status(), b.reason(), b.seriesId());
+            }).toList();
+        });
+
+        service.execute(command(3));
+
+        var sent = enqueued(notifications);
+        assertEquals(1, sent.size(), "un solo correo para toda la serie");
+        assertEquals(NotificationType.BOOKING_SERIES_CREATED, sent.get(0).type());
+        assertEquals(3, sent.get(0).invite().events().size());
+        assertEquals(CalendarInvite.Method.REQUEST, sent.get(0).invite().method());
+    }
+
+    @Test
+    void aRejectedSeriesSendsNothing() {
+        doThrow(new RuleViolationException("SLOT_UNAVAILABLE", "x")).when(bookings).createAllIfAvailable(anyList());
+        assertThrows(RuleViolationException.class, () -> service.execute(command(3)));
+        verifyNoInteractions(notifications);
     }
 }

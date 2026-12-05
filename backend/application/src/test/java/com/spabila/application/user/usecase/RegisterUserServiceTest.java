@@ -2,6 +2,10 @@ package com.spabila.application.user.usecase;
 
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.command.RegisterUserCommand;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
+import static com.spabila.application.notification.NotificationFixtures.*;
+
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
@@ -20,7 +24,9 @@ class RegisterUserServiceTest {
 
     private final UserPort users = mock(UserPort.class);
     private final PasswordHasherPort hasher = mock(PasswordHasherPort.class);
-    private final RegisterUserService service = new RegisterUserService(users, hasher);
+    private final NotificationPort notifications = mock(NotificationPort.class);
+    private final RegisterUserService service = new RegisterUserService(users, hasher, directUnitOfWork(),
+            accountNotifier(users, notifications, java.time.Clock.systemUTC()));
 
     @BeforeEach
     void setUp() {

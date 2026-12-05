@@ -1,5 +1,7 @@
 package com.spabila.application.user.usecase;
 
+import com.spabila.application.notification.AccountNotifier;
+import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.command.RegisterUserCommand;
 import com.spabila.domain.user.model.PasswordPolicy;
@@ -19,10 +21,15 @@ public class RegisterUserService implements RegisterUserUseCase {
 
     private final UserPort users;
     private final PasswordHasherPort hasher;
+    private final UnitOfWorkPort unitOfWork;
+    private final AccountNotifier notifier;
 
-    public RegisterUserService(UserPort users, PasswordHasherPort hasher) {
+    public RegisterUserService(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
+                               AccountNotifier notifier) {
         this.users = users;
         this.hasher = hasher;
+        this.unitOfWork = unitOfWork;
+        this.notifier = notifier;
     }
 
     @Override
@@ -40,6 +47,10 @@ public class RegisterUserService implements RegisterUserUseCase {
         if (users.existsByEmail(email)) {
             throw new RuleViolationException("EMAIL_TAKEN", "Ya existe una cuenta con ese correo");
         }
-        return users.create(new User(null, email, name, Role.USER, UserStatus.PENDING), hasher.hash(password));
+        return unitOfWork.execute(() -> {
+            User created = users.create(new User(null, email, name, Role.USER, UserStatus.PENDING), hasher.hash(password));
+            notifier.accountRequested(created);
+            return created;
+        });
     }
 }

@@ -2,6 +2,11 @@ package com.spabila.application.booking.usecase;
 
 import com.spabila.domain.availability.model.LocationSchedule;
 import com.spabila.domain.availability.port.out.LocationSchedulePort;
+import com.spabila.domain.notification.model.CalendarInvite;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
+import static com.spabila.application.notification.NotificationFixtures.*;
+
 import com.spabila.domain.booking.command.UpdateBookingCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.model.BookingStatus;
@@ -45,8 +50,10 @@ class UpdateBookingServiceTest {
     private final LocationSchedulePort schedules = mock(LocationSchedulePort.class);
     private final BookingPort bookings = mock(BookingPort.class);
 
+    private final NotificationPort notifications = mock(NotificationPort.class);
     private final UpdateBookingService service = new UpdateBookingService(
-            users, spaces, locations, schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC));
+            users, spaces, locations, schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC),
+            directUnitOfWork(), bookingNotifier(users, spaces, locations, notifications, Clock.fixed(NOW, ZoneOffset.UTC)));
 
     @BeforeEach
     void setUp() {
@@ -124,5 +131,33 @@ class UpdateBookingServiceTest {
         var ex = assertThrows(RuleViolationException.class, () -> service.execute(command(7, 2, NEW_START, NEW_END)));
 
         assertEquals("SLOT_UNAVAILABLE", ex.code());
+    }
+
+    @Test
+    void theOwnerGetsAnUpdatedInviteWithTheSameUid() {
+        service.execute(command(7, 2, NEW_START, NEW_END));
+
+        var notice = enqueued(notifications).get(0);
+        assertEquals(NotificationType.BOOKING_UPDATED, notice.type());
+        assertEquals("a@b.es", notice.recipientEmail());
+        assertEquals(CalendarInvite.Method.REQUEST, notice.invite().method());
+        assertEquals("booking-5@spabila", notice.invite().events().get(0).uid());
+        assertEquals("Sala 2 · Centro", notice.invite().events().get(0).summary());
+        assertNull(notice.data().get("actorName"));
+    }
+
+    @Test
+    void whenAnAdminMovesItTheOwnerIsToldWho() {
+        service.execute(command(1, 1, NEW_START, NEW_END));
+
+        var notice = enqueued(notifications).get(0);
+        assertEquals("a@b.es", notice.recipientEmail());
+        assertEquals("Admin", notice.data().get("actorName"));
+    }
+
+    @Test
+    void aRejectedChangeSendsNothing() {
+        assertThrows(RuleViolationException.class, () -> service.execute(command(8, 1, NEW_START, NEW_END)));
+        verifyNoInteractions(notifications);
     }
 }

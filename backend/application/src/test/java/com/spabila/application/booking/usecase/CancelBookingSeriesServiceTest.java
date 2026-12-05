@@ -4,7 +4,16 @@ import com.spabila.domain.booking.command.CancelBookingSeriesCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.model.BookingStatus;
 import com.spabila.domain.booking.port.out.BookingPort;
+import com.spabila.domain.location.model.Location;
+import com.spabila.domain.location.port.out.LocationPort;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.space.model.Space;
+import com.spabila.domain.space.port.out.SpacePort;
+import com.spabila.domain.notification.model.CalendarInvite;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
+import static com.spabila.application.notification.NotificationFixtures.*;
+
 import com.spabila.domain.shared.vo.TimeInterval;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
@@ -15,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +39,12 @@ class CancelBookingSeriesServiceTest {
 
     private final UserPort users = mock(UserPort.class);
     private final BookingPort bookings = mock(BookingPort.class);
-    private final CancelBookingSeriesService service =
-            new CancelBookingSeriesService(users, bookings, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final SpacePort spaces = mock(SpacePort.class);
+    private final LocationPort locations = mock(LocationPort.class);
+    private final NotificationPort notifications = mock(NotificationPort.class);
+    private final CancelBookingSeriesService service = new CancelBookingSeriesService(users, bookings,
+            Clock.fixed(NOW, ZoneOffset.UTC), directUnitOfWork(),
+            bookingNotifier(users, spaces, locations, notifications, Clock.fixed(NOW, ZoneOffset.UTC)));
 
     private static Booking occurrence(long id, String start, String seriesId) {
         Instant s = Instant.parse(start);
@@ -45,6 +59,9 @@ class CancelBookingSeriesServiceTest {
     void setUp() {
         when(users.findById(7L)).thenReturn(Optional.of(new User(7L, "a@b.es", "Ana", Role.USER, UserStatus.ACTIVE)));
         when(users.findById(8L)).thenReturn(Optional.of(new User(8L, "o@b.es", "Otro", Role.USER, UserStatus.ACTIVE)));
+        when(spaces.findById(1L)).thenReturn(Optional.of(new Space(1L, 1L, "Sala", null, 10, true, 15)));
+        when(locations.findById(1L)).thenReturn(Optional.of(
+                new Location(1L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true)));
         when(bookings.findConfirmedBySeries("s1")).thenReturn(List.of(first, second, third));
         when(bookings.updateAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -89,5 +106,26 @@ class CancelBookingSeriesServiceTest {
 
         assertEquals("ALREADY_STARTED", ex.code());
         verify(bookings, never()).updateAll(anyList());
+    }
+
+    @Test
+    void cancellingThisAndTheFollowingSendsOneNoticeWithOneCancelEach() {
+        when(bookings.findById(2L)).thenReturn(Optional.of(second));
+
+        service.execute(new CancelBookingSeriesCommand(7, 2));
+
+        var sent = enqueued(notifications);
+        assertEquals(1, sent.size(), "un solo correo aunque se cancelen varias");
+        assertEquals(NotificationType.BOOKING_CANCELLED, sent.get(0).type());
+        assertEquals(CalendarInvite.Method.CANCEL, sent.get(0).invite().method());
+        assertEquals(List.of("booking-2@spabila", "booking-3@spabila"),
+                sent.get(0).invite().events().stream().map(e -> e.uid()).toList());
+    }
+
+    @Test
+    void aRejectedCancellationSendsNothing() {
+        when(bookings.findById(1L)).thenReturn(Optional.of(first));
+        assertThrows(RuleViolationException.class, () -> service.execute(new CancelBookingSeriesCommand(8, 1)));
+        verifyNoInteractions(notifications);
     }
 }

@@ -62,7 +62,7 @@ final class TestDatabase {
     /** Vacía todas las tablas y reinicia los identificadores. */
     static void clean(Connection c) throws SQLException {
         try (Statement s = c.createStatement()) {
-            s.execute("TRUNCATE booking, space, location_closure, location_opening_hours, location, app_user "
+            s.execute("TRUNCATE booking, space, location_closure, location_opening_hours, location, app_user, notification_outbox "
                     + "RESTART IDENTITY CASCADE");
         }
     }

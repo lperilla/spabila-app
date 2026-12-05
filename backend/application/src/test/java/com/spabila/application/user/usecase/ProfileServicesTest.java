@@ -2,6 +2,8 @@ package com.spabila.application.user.usecase;
 
 import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
 import com.spabila.domain.user.command.*;
 import com.spabila.domain.user.model.ProfilePhoto;
 import com.spabila.domain.user.model.Role;
@@ -33,6 +35,13 @@ class ProfileServicesTest {
     private final User admin = new User(2L, "ad@a.es", "Admin", Role.ADMIN, UserStatus.ACTIVE);
     private final User otro = new User(3L, "ot@a.es", "Otro", Role.USER, UserStatus.ACTIVE);
 
+    private final NotificationPort notifications = mock(NotificationPort.class);
+
+    private UpdateProfileService updateProfile() {
+        return new UpdateProfileService(users, photos, com.spabila.application.notification.NotificationFixtures.directUnitOfWork(),
+                com.spabila.application.notification.NotificationFixtures.accountNotifier(users, notifications, clock));
+    }
+
     @BeforeEach
     void setUp() {
         when(users.findById(1L)).thenReturn(Optional.of(ana));
@@ -57,7 +66,7 @@ class ProfileServicesTest {
 
     @Test
     void updatesNamePhoneAndJobTitleButNotEmailRoleOrStatus() {
-        var profile = new UpdateProfileService(users, photos)
+        var profile = updateProfile()
                 .execute(new UpdateProfileCommand(1L, " Ana María ", "600 111 222", "Coordinadora"));
         assertEquals("Ana María", profile.user().fullName());
         assertEquals("600 111 222", profile.user().phone());
@@ -69,7 +78,7 @@ class ProfileServicesTest {
     @Test
     void rejectsBlankName() {
         assertThrows(IllegalArgumentException.class,
-                () -> new UpdateProfileService(users, photos).execute(new UpdateProfileCommand(1L, "  ", null, null)));
+                () -> updateProfile().execute(new UpdateProfileCommand(1L, "  ", null, null)));
         verify(users, never()).save(any());
     }
 
@@ -111,5 +120,24 @@ class ProfileServicesTest {
     void missingPhotoIsNotFound() {
         when(photos.find(1L)).thenReturn(Optional.empty());
         assertThrows(NotFoundException.class, () -> new GetProfilePhotoService(users, photos).execute(new GetProfilePhotoQuery(1L, 1L)));
+    }
+
+    @Test
+    void updatingTheProfileSendsOneNoticeAndNotingChangedSendsNone() {
+        updateProfile().execute(new UpdateProfileCommand(1L, "Ana María", "600", null));
+        var sent = com.spabila.application.notification.NotificationFixtures.enqueued(notifications);
+        assertEquals(1, sent.size());
+        assertEquals(NotificationType.PROFILE_UPDATED, sent.get(0).type());
+        assertEquals("ana@a.es", sent.get(0).recipientEmail());
+
+        reset(notifications);
+        updateProfile().execute(new UpdateProfileCommand(1L, "Ana", null, null)); // mismos datos que ya tenía
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
+    void anInvalidProfileSendsNothing() {
+        assertThrows(IllegalArgumentException.class, () -> updateProfile().execute(new UpdateProfileCommand(1L, " ", null, null)));
+        verifyNoInteractions(notifications);
     }
 }

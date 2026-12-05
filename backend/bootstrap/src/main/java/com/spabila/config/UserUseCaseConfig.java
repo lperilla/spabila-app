@@ -1,5 +1,6 @@
 package com.spabila.config;
 
+import com.spabila.application.notification.AccountNotifier;
 import com.spabila.application.user.usecase.AuthenticateUserService;
 import com.spabila.application.user.usecase.ChangePasswordService;
 import com.spabila.application.user.usecase.GetMyProfileService;
@@ -22,6 +23,7 @@ import com.spabila.domain.user.port.in.ChangeUserStatusUseCase;
 import com.spabila.domain.user.port.in.IsUserActiveUseCase;
 import com.spabila.domain.user.port.in.ListUsersUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
+import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPhotoPort;
 import com.spabila.domain.user.port.out.UserPort;
@@ -34,8 +36,9 @@ import java.time.Clock;
 class UserUseCaseConfig {
 
     @Bean
-    RegisterUserUseCase registerUser(UserPort users, PasswordHasherPort hasher) {
-        return new RegisterUserService(users, hasher);
+    RegisterUserUseCase registerUser(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
+                                     AccountNotifier notifier) {
+        return new RegisterUserService(users, hasher, unitOfWork, notifier);
     }
 
     @Bean
@@ -49,8 +52,8 @@ class UserUseCaseConfig {
     }
 
     @Bean
-    ChangeUserStatusUseCase changeUserStatus(UserPort users) {
-        return new ChangeUserStatusService(users);
+    ChangeUserStatusUseCase changeUserStatus(UserPort users, UnitOfWorkPort unitOfWork, AccountNotifier notifier) {
+        return new ChangeUserStatusService(users, unitOfWork, notifier);
     }
 
     @Bean
@@ -64,13 +67,15 @@ class UserUseCaseConfig {
     }
 
     @Bean
-    UpdateProfileUseCase updateProfile(UserPort users, UserPhotoPort photos) {
-        return new UpdateProfileService(users, photos);
+    UpdateProfileUseCase updateProfile(UserPort users, UserPhotoPort photos, UnitOfWorkPort unitOfWork,
+                                       AccountNotifier notifier) {
+        return new UpdateProfileService(users, photos, unitOfWork, notifier);
     }
 
     @Bean
-    ChangePasswordUseCase changePassword(UserPort users, PasswordHasherPort hasher) {
-        return new ChangePasswordService(users, hasher);
+    ChangePasswordUseCase changePassword(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
+                                         AccountNotifier notifier) {
+        return new ChangePasswordService(users, hasher, unitOfWork, notifier);
     }
 
     @Bean

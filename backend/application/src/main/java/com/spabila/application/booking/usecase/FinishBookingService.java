@@ -1,25 +1,33 @@
 package com.spabila.application.booking.usecase;
 
+import com.spabila.application.notification.BookingNotifier;
 import com.spabila.domain.booking.command.FinishBookingCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
+import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.port.out.UserPort;
 
 import java.time.Clock;
+import java.util.List;
 
 public class FinishBookingService implements FinishBookingUseCase {
 
     private final UserPort users;
     private final BookingPort bookings;
     private final Clock clock;
+    private final UnitOfWorkPort unitOfWork;
+    private final BookingNotifier notifier;
 
-    public FinishBookingService(UserPort users, BookingPort bookings, Clock clock) {
+    public FinishBookingService(UserPort users, BookingPort bookings, Clock clock, UnitOfWorkPort unitOfWork,
+                                BookingNotifier notifier) {
         this.users = users;
         this.bookings = bookings;
         this.clock = clock;
+        this.unitOfWork = unitOfWork;
+        this.notifier = notifier;
     }
 
     @Override
@@ -29,6 +37,11 @@ public class FinishBookingService implements FinishBookingUseCase {
         Booking booking = bookings.findById(command.bookingId())
                 .orElseThrow(() -> new NotFoundException("Booking", command.bookingId()));
         booking.requireManagedBy(actor);
-        return bookings.update(booking.finish(clock.instant()));
+        Booking finished = booking.finish(clock.instant());
+        return unitOfWork.execute(() -> {
+            Booking saved = bookings.update(finished);
+            notifier.changed(List.of(saved), actor);
+            return saved;
+        });
     }
 }

@@ -1,5 +1,7 @@
 package com.spabila.application.user.usecase;
 
+import com.spabila.application.notification.AccountNotifier;
+import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.command.ChangePasswordCommand;
@@ -12,10 +14,15 @@ public class ChangePasswordService implements ChangePasswordUseCase {
 
     private final UserPort users;
     private final PasswordHasherPort hasher;
+    private final UnitOfWorkPort unitOfWork;
+    private final AccountNotifier notifier;
 
-    public ChangePasswordService(UserPort users, PasswordHasherPort hasher) {
+    public ChangePasswordService(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
+                                 AccountNotifier notifier) {
         this.users = users;
         this.hasher = hasher;
+        this.unitOfWork = unitOfWork;
+        this.notifier = notifier;
     }
 
     @Override
@@ -32,6 +39,11 @@ public class ChangePasswordService implements ChangePasswordUseCase {
         if (next.equals(command.currentPassword())) {
             throw new RuleViolationException("SAME_PASSWORD", "La contraseña nueva debe ser distinta de la actual");
         }
-        users.updatePasswordHash(user.id(), hasher.hash(next));
+        String hash = hasher.hash(next);
+        unitOfWork.execute(() -> {
+            users.updatePasswordHash(user.id(), hash);
+            notifier.passwordChanged(user);
+            return null;
+        });
     }
 }

@@ -16,6 +16,15 @@ spring:
       max-request-size: 1MB
 
 spabila:
+  # Dirección pública de la aplicación (enlace de los correos). Opcional.
+  public-url: ${SPABILA_PUBLIC_URL:}
+  mail:
+    host: ${SPABILA_MAIL_HOST:}
+    port: ${SPABILA_MAIL_PORT:587}
+    username: ${SPABILA_MAIL_USER:}
+    password: ${SPABILA_MAIL_PASSWORD:}
+    from: ${SPABILA_MAIL_FROM:}
+    starttls: ${SPABILA_MAIL_STARTTLS:true}
   admin:
     email: ${SPABILA_ADMIN_EMAIL:}
     password: ${SPABILA_ADMIN_PASSWORD:}

@@ -34,6 +34,10 @@
             <groupId>com.spabila</groupId>
             <artifactId>spabila-password-bcrypt</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.spabila</groupId>
+            <artifactId>spabila-mail-smtp</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

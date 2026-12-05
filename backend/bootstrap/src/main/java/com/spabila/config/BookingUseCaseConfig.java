@@ -1,6 +1,8 @@
 package com.spabila.config;
 
 import com.spabila.application.booking.usecase.CancelBookingSeriesService;
+import com.spabila.application.notification.BookingNotifier;
+import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.application.booking.usecase.CancelBookingService;
 import com.spabila.application.booking.usecase.CreateBookingService;
 import com.spabila.application.booking.usecase.CreateRecurringBookingService;
@@ -39,27 +41,34 @@ class BookingUseCaseConfig {
     @Bean
     CreateBookingUseCase createBooking(UserPort users, SpacePort spaces, LocationPort locations,
                                        LocationSchedulePort schedules, BookingPort bookings,
-                                       BookingPolicy policy, Clock clock) {
-        return new CreateBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+                                       BookingPolicy policy, Clock clock, UnitOfWorkPort unitOfWork,
+                                       BookingNotifier notifier) {
+        return new CreateBookingService(users, spaces, locations, schedules, bookings, policy, clock, unitOfWork,
+                notifier);
     }
 
     @Bean
     CreateRecurringBookingUseCase createRecurringBooking(UserPort users, SpacePort spaces, LocationPort locations,
                                                          LocationSchedulePort schedules, BookingPort bookings,
-                                                         BookingPolicy policy, Clock clock) {
-        return new CreateRecurringBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+                                                         BookingPolicy policy, Clock clock,
+                                                         UnitOfWorkPort unitOfWork, BookingNotifier notifier) {
+        return new CreateRecurringBookingService(users, spaces, locations, schedules, bookings, policy, clock,
+                unitOfWork, notifier);
     }
 
     @Bean
-    CancelBookingSeriesUseCase cancelBookingSeries(UserPort users, BookingPort bookings, Clock clock) {
-        return new CancelBookingSeriesService(users, bookings, clock);
+    CancelBookingSeriesUseCase cancelBookingSeries(UserPort users, BookingPort bookings, Clock clock,
+                                                   UnitOfWorkPort unitOfWork, BookingNotifier notifier) {
+        return new CancelBookingSeriesService(users, bookings, clock, unitOfWork, notifier);
     }
 
     @Bean
     UpdateBookingUseCase updateBooking(UserPort users, SpacePort spaces, LocationPort locations,
                                        LocationSchedulePort schedules, BookingPort bookings,
-                                       BookingPolicy policy, Clock clock) {
-        return new UpdateBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+                                       BookingPolicy policy, Clock clock, UnitOfWorkPort unitOfWork,
+                                       BookingNotifier notifier) {
+        return new UpdateBookingService(users, spaces, locations, schedules, bookings, policy, clock, unitOfWork,
+                notifier);
     }
 
     @Bean
@@ -69,19 +78,22 @@ class BookingUseCaseConfig {
     }
 
     @Bean
-    CancelBookingUseCase cancelBooking(UserPort users, BookingPort bookings, Clock clock) {
-        return new CancelBookingService(users, bookings, clock);
+    CancelBookingUseCase cancelBooking(UserPort users, BookingPort bookings, Clock clock, UnitOfWorkPort unitOfWork,
+                                       BookingNotifier notifier) {
+        return new CancelBookingService(users, bookings, clock, unitOfWork, notifier);
     }
 
     @Bean
-    FinishBookingUseCase finishBooking(UserPort users, BookingPort bookings, Clock clock) {
-        return new FinishBookingService(users, bookings, clock);
+    FinishBookingUseCase finishBooking(UserPort users, BookingPort bookings, Clock clock, UnitOfWorkPort unitOfWork,
+                                       BookingNotifier notifier) {
+        return new FinishBookingService(users, bookings, clock, unitOfWork, notifier);
     }
 
     @Bean
     ExtendBookingUseCase extendBooking(UserPort users, SpacePort spaces, LocationSchedulePort schedules,
-                                       BookingPort bookings, Clock clock) {
-        return new ExtendBookingService(users, spaces, schedules, bookings, clock);
+                                       BookingPort bookings, Clock clock, UnitOfWorkPort unitOfWork,
+                                       BookingNotifier notifier) {
+        return new ExtendBookingService(users, spaces, schedules, bookings, clock, unitOfWork, notifier);
     }
 
     @Bean

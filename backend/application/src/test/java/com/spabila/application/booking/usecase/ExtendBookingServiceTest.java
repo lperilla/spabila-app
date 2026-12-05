@@ -6,7 +6,14 @@ import com.spabila.domain.booking.command.ExtendBookingCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.model.BookingStatus;
 import com.spabila.domain.booking.port.out.BookingPort;
+import com.spabila.domain.location.model.Location;
 import com.spabila.domain.location.model.OpeningSlot;
+import com.spabila.domain.location.port.out.LocationPort;
+import com.spabila.domain.notification.model.CalendarInvite;
+import com.spabila.domain.notification.model.NotificationType;
+import com.spabila.domain.notification.port.out.NotificationPort;
+import static com.spabila.application.notification.NotificationFixtures.*;
+
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.TimeInterval;
 import com.spabila.domain.space.model.Space;
@@ -34,12 +41,17 @@ class ExtendBookingServiceTest {
     private final SpacePort spaces = mock(SpacePort.class);
     private final LocationSchedulePort schedules = mock(LocationSchedulePort.class);
     private final BookingPort bookings = mock(BookingPort.class);
+    private final LocationPort locations = mock(LocationPort.class);
+    private final NotificationPort notifications = mock(NotificationPort.class);
     private final ExtendBookingService service = new ExtendBookingService(users, spaces, schedules, bookings,
-            Clock.fixed(now, ZoneOffset.UTC));
+            Clock.fixed(now, ZoneOffset.UTC), directUnitOfWork(),
+            bookingNotifier(users, spaces, locations, notifications, Clock.fixed(now, ZoneOffset.UTC)));
 
     @BeforeEach
     void setUp() {
         when(users.findById(10L)).thenReturn(Optional.of(new User(10L, "a@a.es", "A", Role.USER, UserStatus.ACTIVE)));
+        when(locations.findById(1L)).thenReturn(Optional.of(
+                new Location(1L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true)));
         when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 15)));
         var slots = Arrays.stream(DayOfWeek.values())
                 .map(d -> new OpeningSlot(d, LocalTime.of(8, 0), LocalTime.of(22, 0))).toList();
@@ -71,5 +83,22 @@ class ExtendBookingServiceTest {
         var ex = assertThrows(RuleViolationException.class,
                 () -> service.execute(new ExtendBookingCommand(11L, 1L, Instant.parse("2030-01-01T12:00:00Z"))));
         assertEquals("NOT_OWNER", ex.code());
+    }
+
+    @Test
+    void extendingSendsAnUpdatedInvite() {
+        service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T12:00:00Z")));
+
+        var notice = enqueued(notifications).get(0);
+        assertEquals(NotificationType.BOOKING_UPDATED, notice.type());
+        assertEquals("a@a.es", notice.recipientEmail());
+        assertEquals(CalendarInvite.Method.REQUEST, notice.invite().method());
+    }
+
+    @Test
+    void aRejectedExtensionSendsNothing() {
+        assertThrows(RuleViolationException.class,
+                () -> service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T21:15:00Z"))));
+        verifyNoInteractions(notifications);
     }
 }
