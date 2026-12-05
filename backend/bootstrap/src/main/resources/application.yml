@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: ${SPABILA_DB_URL:jdbc:postgresql://localhost:5432/spabila}
+    username: ${SPABILA_DB_USER:spabila}
+    password: ${SPABILA_DB_PASSWORD:spabila}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    default-property-inclusion: non_null
+
+spabila:
+  admin:
+    email: ${SPABILA_ADMIN_EMAIL:}
+    password: ${SPABILA_ADMIN_PASSWORD:}
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax

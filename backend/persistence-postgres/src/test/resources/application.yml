@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${SPABILA_TEST_DB_URL:jdbc:postgresql://localhost:5432/spabila_test}
+    username: ${SPABILA_TEST_DB_USER:spabila}
+    password: ${SPABILA_TEST_DB_PASSWORD:spabila}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate

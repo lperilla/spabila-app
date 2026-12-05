@@ -1,0 +1,102 @@
+package com.spabila.config;
+
+import com.spabila.application.booking.usecase.CancelBookingSeriesService;
+import com.spabila.application.booking.usecase.CancelBookingService;
+import com.spabila.application.booking.usecase.CreateBookingService;
+import com.spabila.application.booking.usecase.CreateRecurringBookingService;
+import com.spabila.application.booking.usecase.ExtendBookingService;
+import com.spabila.application.booking.usecase.FinishBookingService;
+import com.spabila.application.booking.usecase.ListCalendarService;
+import com.spabila.application.booking.usecase.ListMyBookingsService;
+import com.spabila.application.booking.usecase.ListSpaceAgendaService;
+import com.spabila.application.booking.usecase.ListUpcomingBookingsService;
+import com.spabila.application.booking.usecase.UpdateBookingService;
+import com.spabila.domain.availability.port.out.LocationSchedulePort;
+import com.spabila.domain.booking.port.in.CancelBookingSeriesUseCase;
+import com.spabila.domain.booking.port.in.CancelBookingUseCase;
+import com.spabila.domain.booking.port.in.CreateBookingUseCase;
+import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
+import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
+import com.spabila.domain.booking.port.in.FinishBookingUseCase;
+import com.spabila.domain.booking.port.in.ListCalendarUseCase;
+import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
+import com.spabila.domain.booking.port.in.ListUpcomingBookingsUseCase;
+import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
+import com.spabila.domain.booking.port.out.BookingPort;
+import com.spabila.domain.booking.service.BookingPolicy;
+import com.spabila.domain.location.port.out.LocationPort;
+import com.spabila.domain.space.port.out.SpacePort;
+import com.spabila.domain.user.port.out.UserPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+@Configuration
+class BookingUseCaseConfig {
+
+    @Bean
+    CreateBookingUseCase createBooking(UserPort users, SpacePort spaces, LocationPort locations,
+                                       LocationSchedulePort schedules, BookingPort bookings,
+                                       BookingPolicy policy, Clock clock) {
+        return new CreateBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+    }
+
+    @Bean
+    CreateRecurringBookingUseCase createRecurringBooking(UserPort users, SpacePort spaces, LocationPort locations,
+                                                         LocationSchedulePort schedules, BookingPort bookings,
+                                                         BookingPolicy policy, Clock clock) {
+        return new CreateRecurringBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+    }
+
+    @Bean
+    CancelBookingSeriesUseCase cancelBookingSeries(UserPort users, BookingPort bookings, Clock clock) {
+        return new CancelBookingSeriesService(users, bookings, clock);
+    }
+
+    @Bean
+    UpdateBookingUseCase updateBooking(UserPort users, SpacePort spaces, LocationPort locations,
+                                       LocationSchedulePort schedules, BookingPort bookings,
+                                       BookingPolicy policy, Clock clock) {
+        return new UpdateBookingService(users, spaces, locations, schedules, bookings, policy, clock);
+    }
+
+    @Bean
+    ListUpcomingBookingsUseCase listUpcomingBookings(BookingPort bookings, UserPort users, SpacePort spaces,
+                                                     LocationPort locations, Clock clock) {
+        return new ListUpcomingBookingsService(bookings, users, spaces, locations, clock);
+    }
+
+    @Bean
+    CancelBookingUseCase cancelBooking(UserPort users, BookingPort bookings, Clock clock) {
+        return new CancelBookingService(users, bookings, clock);
+    }
+
+    @Bean
+    FinishBookingUseCase finishBooking(UserPort users, BookingPort bookings, Clock clock) {
+        return new FinishBookingService(users, bookings, clock);
+    }
+
+    @Bean
+    ExtendBookingUseCase extendBooking(UserPort users, SpacePort spaces, LocationSchedulePort schedules,
+                                       BookingPort bookings, Clock clock) {
+        return new ExtendBookingService(users, spaces, schedules, bookings, clock);
+    }
+
+    @Bean
+    ListMyBookingsUseCase listMyBookings(BookingPort bookings, SpacePort spaces, LocationPort locations,
+                                         Clock clock) {
+        return new ListMyBookingsService(bookings, spaces, locations, clock);
+    }
+
+    @Bean
+    ListSpaceAgendaUseCase listSpaceAgenda(BookingPort bookings) {
+        return new ListSpaceAgendaService(bookings);
+    }
+
+    @Bean
+    ListCalendarUseCase listCalendar(BookingPort bookings, UserPort users) {
+        return new ListCalendarService(bookings, users);
+    }
+}

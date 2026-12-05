@@ -1,0 +1,200 @@
+package com.spabila.api.rest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.spabila.api.rest.security.SecurityImport;
+import com.spabila.domain.booking.command.CreateBookingCommand;
+import com.spabila.domain.booking.command.CreateRecurringBookingCommand;
+import com.spabila.domain.booking.command.ListCalendarQuery;
+import com.spabila.domain.booking.model.Booking;
+import com.spabila.domain.booking.model.CalendarEntry;
+import com.spabila.domain.booking.port.in.CancelBookingSeriesUseCase;
+import com.spabila.domain.booking.port.in.CancelBookingUseCase;
+import com.spabila.domain.booking.port.in.CreateBookingUseCase;
+import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
+import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
+import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
+import com.spabila.domain.booking.port.in.FinishBookingUseCase;
+import com.spabila.domain.booking.port.in.ListCalendarUseCase;
+import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
+import com.spabila.domain.shared.vo.TimeInterval;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.ResultActions;
+
+@WebMvcTest(BookingController.class)
+@SecurityImport
+class BookingControllerTest extends ApiTestSupport {
+
+    private static final Instant START = Instant.parse("2030-02-01T09:00:00Z");
+    private static final Instant END = Instant.parse("2030-02-01T10:00:00Z");
+
+    @MockitoBean CreateBookingUseCase createBooking;
+    @MockitoBean CreateRecurringBookingUseCase createRecurringBooking;
+    @MockitoBean CancelBookingSeriesUseCase cancelBookingSeries;
+    @MockitoBean CancelBookingUseCase cancelBooking;
+    @MockitoBean FinishBookingUseCase finishBooking;
+    @MockitoBean ExtendBookingUseCase extendBooking;
+    @MockitoBean UpdateBookingUseCase updateBooking;
+    @MockitoBean ListMyBookingsUseCase listMyBookings;
+    @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
+    @MockitoBean ListCalendarUseCase listCalendar;
+
+    private static Booking stored(long id) {
+        return new Booking(id, 7, 3, new TimeInterval(START, END), com.spabila.domain.booking.model.BookingStatus.CONFIRMED,
+                "reunión", null);
+    }
+
+    private ResultActions postJson(String url, String body) throws Exception {
+        return mvc.perform(post(url).with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void creaUnaReservaConElUsuarioDeLaSesion() throws Exception {
+        when(createBooking.execute(any())).thenReturn(stored(10));
+
+        postJson("/api/bookings", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z","reason":"reunión"}""")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.recurring").value(false));
+
+        var captor = ArgumentCaptor.forClass(CreateBookingCommand.class);
+        verify(createBooking).execute(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new CreateBookingCommand(7, 3, START, END, "reunión"));
+    }
+
+    @Test
+    void sinEspacioLaPeticionEsInvalida() throws Exception {
+        postJson("/api/bookings", "{\"start\":\"2030-02-01T09:00:00Z\",\"end\":\"2030-02-01T10:00:00Z\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+
+        verifyNoInteractions(createBooking);
+    }
+
+    @Test
+    void unMotivoDemasiadoLargoSeRechaza() throws Exception {
+        postJson("/api/bookings", "{\"spaceId\":3,\"start\":\"2030-02-01T09:00:00Z\",\"end\":\"2030-02-01T10:00:00Z\","
+                + "\"reason\":\"" + "x".repeat(256) + "\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void unaFechaMalFormadaDaInvalidInput() throws Exception {
+        postJson("/api/bookings", "{\"spaceId\":3,\"start\":\"mañana\",\"end\":\"2030-02-01T10:00:00Z\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    void laSerieAceptaPatronSemanalConDiasYFechaLimite() throws Exception {
+        when(createRecurringBooking.execute(any())).thenReturn(List.of(stored(1), stored(2)));
+
+        postJson("/api/bookings/recurring", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z",
+                 "intervalWeeks":2,"daysOfWeek":["MONDAY","FRIDAY"],"until":"2030-03-31"}""")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        var captor = ArgumentCaptor.forClass(CreateRecurringBookingCommand.class);
+        verify(createRecurringBooking).execute(captor.capture());
+        var pattern = captor.getValue().pattern();
+        assertThat(pattern.intervalWeeks()).isEqualTo(2);
+        assertThat(pattern.daysOfWeek()).isEqualTo(Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
+        assertThat(pattern.until()).isEqualTo(LocalDate.of(2030, 3, 31));
+        assertThat(pattern.occurrences()).isNull();
+    }
+
+    @Test
+    void laPeticionAntiguaSoloConOccurrencesSigueFuncionando() throws Exception {
+        when(createRecurringBooking.execute(any())).thenReturn(List.of(stored(1), stored(2), stored(3)));
+
+        postJson("/api/bookings/recurring", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z","occurrences":3}""")
+                .andExpect(status().isCreated());
+
+        var captor = ArgumentCaptor.forClass(CreateRecurringBookingCommand.class);
+        verify(createRecurringBooking).execute(captor.capture());
+        assertThat(captor.getValue().pattern().intervalWeeks()).isEqualTo(1);
+        assertThat(captor.getValue().pattern().occurrences()).isEqualTo(3);
+    }
+
+    @Test
+    void laSerieRechazaRepeticionesEIntervalosFueraDeRango() throws Exception {
+        String base = "\"spaceId\":3,\"start\":\"2030-02-01T09:00:00Z\",\"end\":\"2030-02-01T10:00:00Z\"";
+
+        postJson("/api/bookings/recurring", "{" + base + ",\"occurrences\":1}").andExpect(status().isBadRequest());
+        postJson("/api/bookings/recurring", "{" + base + ",\"occurrences\":53}").andExpect(status().isBadRequest());
+        postJson("/api/bookings/recurring", "{" + base + ",\"occurrences\":3,\"intervalWeeks\":0}")
+                .andExpect(status().isBadRequest());
+        postJson("/api/bookings/recurring", "{" + base + ",\"occurrences\":3,\"daysOfWeek\":[\"FUNDAY\"]}")
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(createRecurringBooking);
+    }
+
+    @Test
+    void sinFinNiRepeticionesElDominioRechazaElPatron() throws Exception {
+        postJson("/api/bookings/recurring", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z"}""")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_RECURRENCE"));
+    }
+
+    @Test
+    void elCalendarioDeOtrosNoExponeCorreoNiMotivo() throws Exception {
+        when(listCalendar.execute(any())).thenReturn(List.of(
+                new CalendarEntry(null, 3, new TimeInterval(START, END), false, "Ana Pérez", null, false)));
+
+        mvc.perform(get("/api/bookings/calendar").with(user())
+                        .param("locationId", "1").param("from", START.toString()).param("to", END.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].bookedBy").value("Ana Pérez"))
+                .andExpect(jsonPath("$[0].manageable").value(false))
+                .andExpect(jsonPath("$[0].reason").doesNotExist())
+                .andExpect(jsonPath("$[0].email").doesNotExist());
+
+        var captor = ArgumentCaptor.forClass(ListCalendarQuery.class);
+        verify(listCalendar).execute(captor.capture());
+        assertThat(captor.getValue().viewerId()).isEqualTo(7);
+        assertThat(captor.getValue().spaceId()).isNull();
+    }
+
+    @Test
+    void cancelarUsaElUsuarioDeLaSesionYElIdDeLaRuta() throws Exception {
+        when(cancelBooking.execute(any())).thenReturn(stored(10));
+
+        postJson("/api/bookings/10/cancel", "").andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.CancelBookingCommand.class);
+        verify(cancelBooking).execute(captor.capture());
+        assertThat(captor.getValue().actorId()).isEqualTo(7);
+        assertThat(captor.getValue().bookingId()).isEqualTo(10);
+    }
+
+    @Test
+    void sinSesionNoSePuedeReservar() throws Exception {
+        mvc.perform(post("/api/bookings").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+}
