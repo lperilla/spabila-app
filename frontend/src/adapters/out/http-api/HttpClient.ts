@@ -10,14 +10,16 @@ function csrfToken(): string | null {
 
 /** Cliente real sobre `fetch`: añade el CSRF y traduce el `ProblemDetail` de error a un `DomainError` con su `code`. */
 export const httpRequest: HttpClient = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> => {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  // Con FormData el navegador pone el Content-Type con su `boundary`: no se fija a mano.
+  const isForm = body instanceof FormData
+  const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' }
   const token = csrfToken()
   if (method !== 'GET' && token) headers['X-XSRF-TOKEN'] = token
 
   const res = await fetch(path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   })
   const text = await res.text()
   const data = text ? JSON.parse(text) : null

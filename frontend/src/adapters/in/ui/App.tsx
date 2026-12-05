@@ -6,14 +6,16 @@ import Auth from './pages/Auth'
 import Calendar from './pages/Calendar'
 import Landing from './pages/Landing'
 import MyBookings from './pages/MyBookings'
+import Profile from './pages/Profile'
 import Privacy from './pages/Privacy'
+import Avatar from './components/Avatar'
 import { Logo } from './components/Logo'
 import { Loading, Page } from './kit'
 
-type View = 'book' | 'mine' | 'admin' | 'privacy'
+type View = 'book' | 'mine' | 'admin' | 'privacy' | 'profile'
 
 export default function App() {
-  const { me, setMe, signOut: endSession } = useSession()
+  const { me, setMe, refresh, signOut: endSession } = useSession()
   // Sin sesión: portada → acceso (entrar o crear cuenta) o política de privacidad (se vuelve a donde se estaba).
   const [guest, setGuest] = useState<{ screen: 'landing' | 'auth' | 'privacy'; mode: 'login' | 'register'; from: 'landing' | 'auth' }>({
     screen: 'landing',
@@ -34,6 +36,7 @@ export default function App() {
       mine: 'Mis reservas',
       admin: 'Administración',
       privacy: 'Política de privacidad',
+      profile: 'Mi perfil',
     }
     document.title = `${titles[screen] ?? 'Spabila'} · Spabila`
     // No se roba el foco en la carga inicial: así el primer Tab sigue llegando al enlace de salto.
@@ -103,7 +106,19 @@ export default function App() {
             <NavItem icon={ShieldCheck} label="Privacidad" active={view === 'privacy'} onClick={() => setView('privacy')} />
             <NavItem icon={LogOut} label="Salir" onClick={signOut} />
           </nav>
-          <span className="max-w-[9rem] truncate text-sm font-medium text-slate-600">{me.fullName}</span>
+          <button
+            type="button"
+            aria-current={view === 'profile' ? 'page' : undefined}
+            onClick={() => setView('profile')}
+            className={`flex min-h-11 items-center gap-2 rounded-xl px-1.5 text-sm font-medium transition-colors md:px-2 ${
+              view === 'profile' ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Avatar name={me.fullName} src={me.photoUrl} size="sm" />
+            {/* El nombre accesible incluye siempre «Mi perfil» y el nombre, aunque en móvil solo se vea la foto. */}
+            <span className="sr-only">Mi perfil: </span>
+            <span className="sr-only sm:not-sr-only sm:max-w-[9rem] sm:truncate">{me.fullName}</span>
+          </button>
         </div>
       </header>
       {view === 'admin' && me.role === 'ADMIN' ? (
@@ -112,6 +127,8 @@ export default function App() {
         <MyBookings onGoToCalendar={() => setView('book')} />
       ) : view === 'privacy' ? (
         <Privacy />
+      ) : view === 'profile' ? (
+        <Profile onChanged={refresh} />
       ) : (
         <Calendar />
       )}

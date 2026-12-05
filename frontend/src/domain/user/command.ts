@@ -20,3 +20,19 @@ export interface RegisterUserCommand {
   readonly fullName: string
   readonly password: string
 }
+
+export interface UpdateProfileCommand {
+  readonly fullName: string
+  readonly phone?: string
+  readonly jobTitle?: string
+}
+
+export interface ChangePasswordCommand {
+  readonly currentPassword: string
+  readonly newPassword: string
+}
+
+export interface SetProfilePhotoCommand {
+  /** Imagen ya preparada (JPEG, PNG o WebP). El servidor la vuelve a comprobar. */
+  readonly photo: Blob
+}

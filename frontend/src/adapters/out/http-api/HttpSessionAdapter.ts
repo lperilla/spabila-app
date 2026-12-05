@@ -3,12 +3,14 @@ import type { CurrentUser } from '@/domain/user/model'
 import type { SessionPort } from '@/domain/user/port/out/SessionPort'
 import type { CurrentUserDto } from './dto'
 import type { HttpClient } from './HttpClient'
+import { photoUrl } from './photoUrl'
 
 const toCurrentUser = (d: CurrentUserDto): CurrentUser => ({
   id: d.id,
   email: d.email,
   fullName: d.fullName,
   role: d.role,
+  photoUrl: photoUrl(d.id, d.hasPhoto, d.photoVersion),
 })
 
 /** Adaptador de salida: implementa `SessionPort` contra `/api/auth`. */

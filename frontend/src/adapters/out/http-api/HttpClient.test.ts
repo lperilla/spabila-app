@@ -32,6 +32,18 @@ describe('httpRequest', () => {
     })
   })
 
+  it('FormData: se envía tal cual y sin Content-Type (lo pone el navegador con su boundary)', async () => {
+    const fetchMock = stubBrowser('XSRF-TOKEN=abc', { ok: true, body: '{}' })
+    const form = new FormData()
+    form.append('file', new Blob(['x']), 'foto')
+    await httpRequest('/api/profile/photo', 'PUT', form)
+    expect(fetchMock).toHaveBeenCalledWith('/api/profile/photo', {
+      method: 'PUT',
+      headers: { 'X-XSRF-TOKEN': 'abc' },
+      body: form,
+    })
+  })
+
   it('traduce el ProblemDetail a un DomainError con code y reservas afectadas', async () => {
     stubBrowser('', {
       ok: false,

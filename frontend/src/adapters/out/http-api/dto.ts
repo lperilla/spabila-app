@@ -112,6 +112,19 @@ export interface CurrentUserDto {
   email: string
   fullName: string
   role: 'ADMIN' | 'USER'
+  hasPhoto?: boolean
+  photoVersion?: number | null
+}
+
+export interface ProfileDto {
+  id: number
+  email: string
+  fullName: string
+  phone?: string | null
+  jobTitle?: string | null
+  role: 'ADMIN' | 'USER'
+  hasPhoto: boolean
+  photoVersion?: number | null
 }
 
 export interface RegistrationDto {

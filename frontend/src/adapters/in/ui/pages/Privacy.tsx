@@ -25,6 +25,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
         <Section title="Qué datos guardamos">
           <ul className="list-disc space-y-1 pl-5">
             <li>Tu nombre y apellidos y tu correo electrónico, que das al crear la cuenta.</li>
+            <li>Si quieres, tu teléfono, tu cargo y una foto de perfil, que puedes cambiar o quitar cuando quieras desde «Mi perfil».</li>
             <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
             <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
           </ul>
@@ -38,7 +39,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
         <Section title="Quién puede verlos">
           <p>
             Los administradores ven los datos de las cuentas y de las reservas para aprobar accesos y resolver
-            conflictos. El resto de usuarios ve en el calendario qué tramos horarios están ocupados y el nombre de quien
+            conflictos. Tu teléfono, tu cargo y tu foto solo los ven tú y los administradores. El resto de usuarios ve en el calendario qué tramos horarios están ocupados y el nombre de quien
             reservó, pero no su correo ni el motivo de la reserva.
           </p>
         </Section>
@@ -49,7 +50,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
           </p>
         </Section>
         <Section title="Cuánto tiempo los guardamos">
-          <p>Mientras tu cuenta exista. Las copias de seguridad se conservan un máximo de 14 días.</p>
+          <p>Mientras tu cuenta exista. Las copias de seguridad, que incluyen tu foto, se conservan un máximo de 14 días. Si quitas la foto, deja de estar en el servicio al momento y desaparece de las copias al cumplirse ese plazo.</p>
         </Section>
         <Section title="Tus derechos">
           <p>

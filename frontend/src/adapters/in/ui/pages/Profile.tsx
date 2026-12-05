@@ -1,0 +1,292 @@
+import { Camera, Trash2 } from 'lucide-react'
+import { FormEvent, useRef, useState } from 'react'
+import { PROFILE_LIMITS, type UserProfile } from '@/domain/user/model'
+import { useUseCases } from '@/bootstrap/UseCaseProvider'
+import Avatar from '../components/Avatar'
+import { ErrorMessage, OkMessage } from '../components/Message'
+import { useProfile } from '../hooks/useProfile'
+import { ACCEPT_PHOTOS, prepareAvatar } from '../imageResize'
+import { Button, Card, Field, Input, Loading, Muted, Page, PageTitle } from '../kit'
+
+/** Estado de aviso de cada tarjeta: así un error de la contraseña no se mezcla con el de los datos. */
+function useNotice() {
+  const [error, setError] = useState<unknown>(null)
+  const [ok, setOk] = useState<string | null>(null)
+  return {
+    error,
+    ok,
+    clear: () => {
+      setError(null)
+      setOk(null)
+    },
+    fail: setError,
+    done: setOk,
+  }
+}
+
+export default function Profile({ onChanged }: { onChanged: () => void }) {
+  const { profile, setProfile, error: loadError } = useProfile()
+
+  return (
+    <Page>
+      <PageTitle title="Mi perfil" />
+      {loadError ? (
+        <ErrorMessage error={loadError} />
+      ) : !profile ? (
+        <Loading label="Cargando tu perfil…" rows={3} />
+      ) : (
+        <div className="grid gap-4">
+          <PhotoCard
+            profile={profile}
+            onChange={(p) => {
+              setProfile(p)
+              onChanged()
+            }}
+          />
+          <DataCard
+            profile={profile}
+            onChange={(p) => {
+              setProfile(p)
+              onChanged()
+            }}
+          />
+          <PasswordCard />
+        </div>
+      )}
+    </Page>
+  )
+}
+
+function PhotoCard({ profile, onChange }: { profile: UserProfile; onChange: (p: UserProfile) => void }) {
+  const { setProfilePhoto, removeProfilePhoto } = useUseCases()
+  const notice = useNotice()
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  async function run(action: () => Promise<UserProfile>, message: string) {
+    notice.clear()
+    setBusy(true)
+    try {
+      onChange(await action())
+      notice.done(message)
+    } catch (err) {
+      notice.fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function pick(file: File | undefined) {
+    if (input.current) input.current.value = '' // permite elegir de nuevo el mismo fichero
+    if (file) void run(async () => setProfilePhoto.execute({ photo: await prepareAvatar(file) }), 'Foto actualizada.')
+  }
+
+  return (
+    <Card aria-labelledby="profile-photo">
+      <h2 id="profile-photo" className="mb-4 text-lg font-bold text-slate-900">
+        Foto de perfil
+      </h2>
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar name={profile.fullName} src={profile.photoUrl} size="xl" label="Tu foto de perfil" />
+        <div className="grid gap-2">
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={input}
+              type="file"
+              accept={ACCEPT_PHOTOS}
+              className="sr-only"
+              aria-label="Elegir foto de perfil"
+              tabIndex={-1}
+              onChange={(e) => pick(e.target.files?.[0])}
+            />
+            <Button
+              variant="secondary"
+              loading={busy}
+              icon={<Camera className="size-4" aria-hidden="true" />}
+              onClick={() => input.current?.click()}
+            >
+              {profile.photoUrl ? 'Cambiar foto' : 'Subir foto'}
+            </Button>
+            {profile.photoUrl && (
+              <Button
+                variant="danger"
+                disabled={busy}
+                icon={<Trash2 className="size-4" aria-hidden="true" />}
+                onClick={() => run(() => removeProfilePhoto.execute(), 'Foto eliminada.')}
+              >
+                Quitar foto
+              </Button>
+            )}
+          </div>
+          <Muted>JPEG, PNG o WebP. Se recorta a un cuadrado. Solo la ves tú y quien administra el servicio.</Muted>
+        </div>
+      </div>
+      <div className="mt-3 grid gap-3">
+        <ErrorMessage error={notice.error} />
+        <OkMessage text={notice.ok} />
+      </div>
+    </Card>
+  )
+}
+
+function DataCard({ profile, onChange }: { profile: UserProfile; onChange: (p: UserProfile) => void }) {
+  const { updateProfile } = useUseCases()
+  const notice = useNotice()
+  const [busy, setBusy] = useState(false)
+  const [fullName, setFullName] = useState(profile.fullName)
+  const [phone, setPhone] = useState(profile.phone ?? '')
+  const [jobTitle, setJobTitle] = useState(profile.jobTitle ?? '')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    notice.clear()
+    if (!fullName.trim()) {
+      notice.fail(new Error('El nombre es obligatorio.'))
+      return
+    }
+    setBusy(true)
+    try {
+      const saved = await updateProfile.execute({ fullName, phone, jobTitle })
+      onChange(saved)
+      setFullName(saved.fullName)
+      setPhone(saved.phone ?? '')
+      setJobTitle(saved.jobTitle ?? '')
+      notice.done('Datos guardados.')
+    } catch (err) {
+      notice.fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card aria-labelledby="profile-data">
+      <h2 id="profile-data" className="mb-4 text-lg font-bold text-slate-900">
+        Datos personales
+      </h2>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Correo electrónico">
+          <Input value={profile.email} readOnly aria-describedby="profile-email-help" />
+        </Field>
+        <Muted className="-mt-2">
+          <span id="profile-email-help">El correo es tu acceso y no se puede cambiar desde aquí.</span>
+        </Muted>
+        <Field label="Nombre y apellidos">
+          <Input
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            required
+            maxLength={PROFILE_LIMITS.fullName}
+            autoComplete="name"
+          />
+        </Field>
+        <Field label="Teléfono (opcional)">
+          <Input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            maxLength={PROFILE_LIMITS.phone}
+            autoComplete="tel"
+          />
+        </Field>
+        <Field label="Cargo (opcional)">
+          <Input
+            value={jobTitle}
+            onChange={(e) => setJobTitle(e.target.value)}
+            maxLength={PROFILE_LIMITS.jobTitle}
+            autoComplete="organization-title"
+          />
+        </Field>
+        <ErrorMessage error={notice.error} />
+        <OkMessage text={notice.ok} />
+        <Button type="submit" loading={busy} className="sm:justify-self-start">
+          Guardar cambios
+        </Button>
+      </form>
+    </Card>
+  )
+}
+
+function PasswordCard() {
+  const { changePassword } = useUseCases()
+  const notice = useNotice()
+  const [busy, setBusy] = useState(false)
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    notice.clear()
+    if (next !== repeat) {
+      notice.fail(new Error('Las dos contraseñas nuevas no coinciden.'))
+      return
+    }
+    setBusy(true)
+    try {
+      await changePassword.execute({ currentPassword: current, newPassword: next })
+      setCurrent('')
+      setNext('')
+      setRepeat('')
+      notice.done('Contraseña cambiada.')
+    } catch (err) {
+      notice.fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const { min, max } = PROFILE_LIMITS.password
+  return (
+    <Card aria-labelledby="profile-password">
+      <h2 id="profile-password" className="mb-4 text-lg font-bold text-slate-900">
+        Cambiar contraseña
+      </h2>
+      <form onSubmit={submit} className="grid gap-4">
+        <Field label="Contraseña actual">
+          <Input
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+            maxLength={max}
+            autoComplete="current-password"
+          />
+        </Field>
+        <Field
+          label={
+            <>
+              Contraseña nueva <small className="font-normal text-slate-500">(mínimo {min} caracteres)</small>
+            </>
+          }
+        >
+          <Input
+            type="password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            required
+            minLength={min}
+            maxLength={max}
+            autoComplete="new-password"
+          />
+        </Field>
+        <Field label="Repite la contraseña nueva">
+          <Input
+            type="password"
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+            required
+            minLength={min}
+            maxLength={max}
+            autoComplete="new-password"
+          />
+        </Field>
+        <ErrorMessage error={notice.error} />
+        <OkMessage text={notice.ok} />
+        <Button type="submit" loading={busy} className="sm:justify-self-start">
+          Cambiar contraseña
+        </Button>
+      </form>
+    </Card>
+  )
+}

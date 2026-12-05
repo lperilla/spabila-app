@@ -10,6 +10,10 @@ describe('HttpSessionAdapter: contrato con /api/auth', () => {
     expect(await new HttpSessionAdapter(h as never).current()).toEqual(dto)
     expect(h).toHaveBeenCalledWith('/api/auth/me')
   })
+  it('current: construye la dirección de la foto con su versión', async () => {
+    const h = vi.fn().mockResolvedValue({ ...dto, hasPhoto: true, photoVersion: 99 })
+    expect((await new HttpSessionAdapter(h as never).current()).photoUrl).toBe('/api/users/1/photo?v=99')
+  })
   it('login: POST con correo y contraseña', async () => {
     const h = vi.fn().mockResolvedValue({ ...dto, passwordHash: 'no debe pasar' })
     const me = await new HttpSessionAdapter(h as never).login({ email: 'a@b.c', password: 'secreta123' })

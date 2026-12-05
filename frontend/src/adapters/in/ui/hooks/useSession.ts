@@ -14,6 +14,11 @@ export function useSession() {
       .catch(() => setMe(null))
   }, [getCurrentUser])
 
+  /** Vuelve a leer a la persona (nombre y foto cambian al editar el perfil). */
+  const refresh = useCallback(() => {
+    getCurrentUser.execute().then(setMe).catch(() => undefined)
+  }, [getCurrentUser])
+
   const signOut = useCallback(async () => {
     try {
       await logoutUser.execute()
@@ -22,5 +27,5 @@ export function useSession() {
     }
   }, [logoutUser])
 
-  return { me, setMe, signOut }
+  return { me, setMe, refresh, signOut }
 }

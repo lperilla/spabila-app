@@ -8,7 +8,22 @@ export interface CurrentUser {
   readonly email: string
   readonly fullName: string
   readonly role: UserRole
+  /** Dirección de su foto, si la tiene (cambia al cambiarla, para no usar una antigua de la caché). */
+  readonly photoUrl?: string
 }
+
+/** Lo que la persona ve y edita de sí misma. Teléfono y cargo son opcionales. */
+export interface UserProfile {
+  readonly id: number
+  readonly email: string
+  readonly fullName: string
+  readonly phone?: string
+  readonly jobTitle?: string
+  readonly role: UserRole
+  readonly photoUrl?: string
+}
+
+export const PROFILE_LIMITS = { fullName: 150, phone: 30, jobTitle: 100, password: { min: 8, max: 72 } } as const
 
 /** Resultado de pedir acceso: la cuenta queda pendiente hasta que un administrador la apruebe. */
 export interface Registration {

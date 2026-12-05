@@ -23,6 +23,8 @@ Reservas recurrentes (series), al estilo del «Periódico» de Outlook:
 
 Modificar una reserva: el dueño (o un administrador) puede mover una reserva que **aún no ha empezado** a otra sala, día u hora, o cambiar su motivo (`PUT /api/bookings/{id}`, caso de uso `UpdateBooking`). Se aplican las mismas reglas que al crear (futuro, 15 minutos, duración mínima, horario, cierres) y la restricción `booking_no_overlap`. En una serie solo cambia esa ocurrencia y sigue en la serie. Una reserva en curso solo se finaliza o amplía.
 
+Perfil de usuario («Mi perfil», `ProfileController`): la persona edita su nombre, teléfono y cargo (opcionales los dos últimos; sin empresa mientras sea single-tenant), cambia su contraseña (pide la actual; 8 a 72 caracteres, distinta de la actual) y sube o quita su foto. Un caso de uso por operación (`GetMyProfile`, `UpdateProfile`, `ChangePassword`, `SetProfilePhoto`, `RemoveProfilePhoto`, `GetProfilePhoto`). La foto vive en PostgreSQL (`user_photo`, `bytea`, entra en las copias de 14 días); el dominio (`ProfilePhoto`) solo admite JPEG, PNG o WebP detectados por su contenido y hasta 512 KB; el navegador la recorta y reduce a 256 px antes de subirla (`imageResize.ts`). La foto la ven solo su dueño y los administradores (`GET /api/users/{id}/photo`); el calendario sigue sin mostrar fotos, correo ni motivo. `/api/auth/me` lee del dominio, no de la sesión, para que nombre y foto no queden desfasados. Si se muestra la foto a más gente, hay que actualizar `Privacy.tsx`.
+
 Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquier usuario (`GET /api/catalog/locations/{id}/closures`: solo tramo y motivo). El calendario los pinta (ámbar con rayas, distinto del horario habitual) y los formularios no ofrecen esas horas; la autoridad sigue siendo el servidor.
 
 ### Identidad visual
@@ -32,7 +34,7 @@ Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquie
 - Componente `Logo`/`LogoMark` (`adapters/in/ui/components/Logo.tsx`); el nombre va en texto «spabila» con la fuente `font-brand` (Montserrat/Poppins si el equipo las tiene; no se cargan de un CDN).
 - Antes del acceso hay una portada pública (`pages/Landing.tsx`) con el lema y los botones Entrar / Crear cuenta.
 
-Fuera del MVP: recurrencia diaria, mensual o anual, excepciones dentro de una serie (saltar un festivo), notificaciones, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la interfaz y multi-tenant. No implementarlo sin pedirlo.
+Fuera del MVP: recurrencia diaria, mensual o anual, excepciones dentro de una serie (saltar un festivo), notificaciones, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la interfaz, empresas u organizaciones por usuario y multi-tenant. No implementarlo sin pedirlo.
 
 ## Stack
 

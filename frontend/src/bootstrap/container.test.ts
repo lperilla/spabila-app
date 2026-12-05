@@ -36,6 +36,25 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     ])
   })
 
+  it('los casos de uso del perfil llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue({ id: 1, email: 'a@b.c', fullName: 'Ana', role: 'USER', hasPhoto: false })
+    const uc = createUseCases(http as never)
+
+    await uc.getMyProfile.execute()
+    await uc.updateProfile.execute({ fullName: 'Ana' })
+    await uc.changePassword.execute({ currentPassword: 'a', newPassword: 'b' })
+    await uc.setProfilePhoto.execute({ photo: new Blob(['x']) })
+    await uc.removeProfilePhoto.execute()
+
+    expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'GET /api/profile',
+      'PUT /api/profile',
+      'PUT /api/profile/password',
+      'PUT /api/profile/photo',
+      'DELETE /api/profile/photo',
+    ])
+  })
+
   it('los casos de uso de administración llegan a su endpoint', async () => {
     const http = vi.fn().mockResolvedValue([])
     const uc = createUseCases(http as never)
