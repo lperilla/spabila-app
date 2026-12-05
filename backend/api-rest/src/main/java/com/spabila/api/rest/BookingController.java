@@ -7,9 +7,12 @@ import com.spabila.domain.booking.command.CreateRecurringBookingCommand;
 import com.spabila.domain.booking.command.CreateBookingCommand;
 import com.spabila.domain.booking.command.ExtendBookingCommand;
 import com.spabila.domain.booking.command.FinishBookingCommand;
+import com.spabila.domain.booking.command.SearchMyBookingsQuery;
 import com.spabila.domain.booking.command.UpdateBookingCommand;
 import com.spabila.domain.booking.command.ListCalendarQuery;
 import com.spabila.domain.booking.command.ListSpaceAgendaQuery;
+import com.spabila.domain.booking.model.BookingSearchCriteria;
+import com.spabila.domain.booking.model.BookingStatusFilter;
 import com.spabila.domain.booking.model.CalendarEntry;
 import com.spabila.domain.booking.model.MyBooking;
 import com.spabila.domain.booking.model.RecurrencePattern;
@@ -18,7 +21,9 @@ import com.spabila.domain.booking.port.in.CancelBookingUseCase;
 import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
 import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
+import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
+import com.spabila.domain.shared.vo.PageResult;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
 import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
@@ -79,11 +84,21 @@ class BookingController {
     }
 
     record MyBookingResponse(long id, long spaceId, String spaceName, String locationName, String timezone,
-                             Instant start, Instant end, String reason, boolean recurring) {
+                             Instant start, Instant end, String reason, boolean recurring,
+                             long locationId, String status) {
 
         static MyBookingResponse from(MyBooking b) {
             return new MyBookingResponse(b.id(), b.spaceId(), b.spaceName(), b.locationName(),
-                    b.timezone().getId(), b.interval().start(), b.interval().end(), b.reason(), b.recurring());
+                    b.timezone().getId(), b.interval().start(), b.interval().end(), b.reason(), b.recurring(),
+                    b.locationId(), b.status().name());
+        }
+    }
+
+    record MyBookingsPageResponse(List<MyBookingResponse> items, int page, int size, long total) {
+
+        static MyBookingsPageResponse from(PageResult<MyBooking> result) {
+            return new MyBookingsPageResponse(result.items().stream().map(MyBookingResponse::from).toList(),
+                    result.page(), result.size(), result.total());
         }
     }
 
@@ -107,6 +122,7 @@ class BookingController {
     private final FinishBookingUseCase finishBooking;
     private final ExtendBookingUseCase extendBooking;
     private final ListMyBookingsUseCase listMyBookings;
+    private final SearchMyBookingsUseCase searchMyBookings;
     private final ListSpaceAgendaUseCase listSpaceAgenda;
     private final ListCalendarUseCase listCalendar;
 
@@ -114,7 +130,8 @@ class BookingController {
                       CancelBookingSeriesUseCase cancelBookingSeries, UpdateBookingUseCase updateBooking,
                       CancelBookingUseCase cancelBooking,
                       FinishBookingUseCase finishBooking, ExtendBookingUseCase extendBooking,
-                      ListMyBookingsUseCase listMyBookings, ListSpaceAgendaUseCase listSpaceAgenda,
+                      ListMyBookingsUseCase listMyBookings, SearchMyBookingsUseCase searchMyBookings,
+                      ListSpaceAgendaUseCase listSpaceAgenda,
                       ListCalendarUseCase listCalendar) {
         this.createBooking = createBooking;
         this.createRecurringBooking = createRecurringBooking;
@@ -124,6 +141,7 @@ class BookingController {
         this.finishBooking = finishBooking;
         this.extendBooking = extendBooking;
         this.listMyBookings = listMyBookings;
+        this.searchMyBookings = searchMyBookings;
         this.listSpaceAgenda = listSpaceAgenda;
         this.listCalendar = listCalendar;
     }
@@ -131,6 +149,28 @@ class BookingController {
     @GetMapping("/mine")
     List<MyBookingResponse> mine(@AuthenticationPrincipal AppPrincipal user) {
         return listMyBookings.execute(user.id()).stream().map(MyBookingResponse::from).toList();
+    }
+
+    /**
+     * Búsqueda paginada de las reservas propias, con histórico. {@code status}: UPCOMING (por defecto), PAST,
+     * CANCELLED o ALL. {@code from}/{@code to} acotan el inicio. {@code dir}: asc (por defecto) o desc.
+     */
+    @GetMapping("/mine/search")
+    MyBookingsPageResponse searchMine(@AuthenticationPrincipal AppPrincipal user,
+                                      @RequestParam(required = false) Set<Long> spaceId,
+                                      @RequestParam(required = false) Long locationId,
+                                      @RequestParam(required = false) Instant from,
+                                      @RequestParam(required = false) Instant to,
+                                      @RequestParam(required = false) BookingStatusFilter status,
+                                      @RequestParam(required = false) Boolean recurring,
+                                      @RequestParam(required = false) String q,
+                                      @RequestParam(defaultValue = "asc") String dir,
+                                      @RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "10") int size) {
+        var criteria = new BookingSearchCriteria(spaceId, from, to, status, recurring, q,
+                "desc".equalsIgnoreCase(dir), page, size);
+        return MyBookingsPageResponse.from(
+                searchMyBookings.execute(new SearchMyBookingsQuery(user.id(), locationId, criteria)));
     }
 
     /** Tramos ocupados de un espacio en un rango, para pintar la agenda del día. */

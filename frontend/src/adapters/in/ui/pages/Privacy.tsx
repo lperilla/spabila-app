@@ -28,6 +28,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             <li>Si quieres, tu teléfono, tu cargo y una foto de perfil, que puedes cambiar o quitar cuando quieras desde «Mi perfil».</li>
             <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
             <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
+            <li>El nombre y el logo de la compañía que administra el sitio, si los ha configurado: son públicos y los ve cualquiera, incluso sin cuenta.</li>
             <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo.</li>
           </ul>
         </Section>
@@ -57,7 +58,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
           </p>
         </Section>
         <Section title="Cuánto tiempo los guardamos">
-          <p>Mientras tu cuenta exista. Los avisos enviados se borran a los 14 días. Las copias de seguridad, que incluyen tu foto, se conservan un máximo de 14 días. Si quitas la foto, deja de estar en el servicio al momento y desaparece de las copias al cumplirse ese plazo.</p>
+          <p>Mientras tu cuenta exista. Los avisos enviados se borran a los 14 días. Las copias de seguridad, que incluyen tu foto y el logo del sitio, se conservan un máximo de 14 días. Si quitas la foto, deja de estar en el servicio al momento y desaparece de las copias al cumplirse ese plazo.</p>
         </Section>
         <Section title="Tus derechos">
           <p>

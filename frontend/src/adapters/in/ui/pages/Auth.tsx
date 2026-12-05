@@ -6,6 +6,7 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage, OkMessage } from '../components/Message'
 import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import Tabs from '../components/Tabs'
+import type { SiteInfo } from '@/domain/site/model'
 import { Logo } from '../components/Logo'
 import { Button, Card, Field, Input, Muted, Page } from '../kit'
 
@@ -15,11 +16,13 @@ const MODES = [
 ] as const
 
 export default function Auth({
+  site,
   onLoggedIn,
   onShowPrivacy,
   onBack,
   initialMode = 'login',
 }: {
+  site: SiteInfo
   onLoggedIn: (me: CurrentUser) => void
   onShowPrivacy: () => void
   onBack?: () => void
@@ -71,7 +74,7 @@ export default function Auth({
       )}
       <div className="mb-8 grid justify-items-center gap-3 text-center">
         <h1>
-          <Logo size="lg" />
+          <Logo size="lg" site={site} />
         </h1>
         <Muted>Tu espacio, tu momento.</Muted>
       </div>

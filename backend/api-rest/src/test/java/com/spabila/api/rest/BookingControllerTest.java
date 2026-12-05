@@ -26,6 +26,7 @@ import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
 import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
 import com.spabila.domain.shared.vo.TimeInterval;
 import java.time.DayOfWeek;
@@ -55,6 +56,7 @@ class BookingControllerTest extends ApiTestSupport {
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
+    @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
     @MockitoBean ListCalendarUseCase listCalendar;
 
@@ -65,6 +67,67 @@ class BookingControllerTest extends ApiTestSupport {
 
     private ResultActions postJson(String url, String body) throws Exception {
         return mvc.perform(post(url).with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void laBusquedaPaginadaTraduceLosFiltrosYDevuelveLaPagina() throws Exception {
+        var item = new com.spabila.domain.booking.model.MyBooking(5, 3, "Sala 1", 1, "Sede",
+                java.time.ZoneId.of("Europe/Madrid"), new TimeInterval(START, END), "reunión", true,
+                com.spabila.domain.booking.model.BookingStatus.CANCELLED);
+        when(searchMyBookings.execute(any())).thenReturn(
+                new com.spabila.domain.shared.vo.PageResult<>(java.util.List.of(item), 2, 25, 61));
+
+        mvc.perform(get("/api/bookings/mine/search").with(user())
+                        .param("spaceId", "3").param("locationId", "1").param("status", "CANCELLED")
+                        .param("recurring", "true").param("q", " reunión ").param("dir", "desc")
+                        .param("from", "2030-01-01T00:00:00Z").param("to", "2030-03-01T00:00:00Z")
+                        .param("page", "2").param("size", "25"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(61))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.size").value(25))
+                .andExpect(jsonPath("$.items[0].id").value(5))
+                .andExpect(jsonPath("$.items[0].status").value("CANCELLED"))
+                .andExpect(jsonPath("$.items[0].locationId").value(1))
+                .andExpect(jsonPath("$.items[0].recurring").value(true));
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.SearchMyBookingsQuery.class);
+        verify(searchMyBookings).execute(captor.capture());
+        var query = captor.getValue();
+        assertThat(query.userId()).isEqualTo(7);
+        assertThat(query.locationId()).isEqualTo(1L);
+        assertThat(query.criteria()).isEqualTo(new com.spabila.domain.booking.model.BookingSearchCriteria(
+                java.util.Set.of(3L), Instant.parse("2030-01-01T00:00:00Z"), Instant.parse("2030-03-01T00:00:00Z"),
+                com.spabila.domain.booking.model.BookingStatusFilter.CANCELLED, true, "reunión", true, 2, 25));
+    }
+
+    @Test
+    void laBusquedaSinParametrosUsaLosValoresPorDefecto() throws Exception {
+        when(searchMyBookings.execute(any())).thenReturn(
+                new com.spabila.domain.shared.vo.PageResult<>(java.util.List.of(), 0, 10, 0));
+
+        mvc.perform(get("/api/bookings/mine/search").with(user())).andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.SearchMyBookingsQuery.class);
+        verify(searchMyBookings).execute(captor.capture());
+        var c = captor.getValue().criteria();
+        assertThat(c.status()).isEqualTo(com.spabila.domain.booking.model.BookingStatusFilter.UPCOMING);
+        assertThat(c.page()).isZero();
+        assertThat(c.size()).isEqualTo(10);
+        assertThat(c.newestFirst()).isFalse();
+    }
+
+    @Test
+    void laBusquedaRequiereSesion() throws Exception {
+        mvc.perform(get("/api/bookings/mine/search")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(searchMyBookings);
+    }
+
+    @Test
+    void unTamanoDePaginaFueraDeRangoEsUnaRegla422() throws Exception {
+        mvc.perform(get("/api/bookings/mine/search").with(user()).param("size", "500"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_SEARCH"));
     }
 
     @Test

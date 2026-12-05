@@ -30,6 +30,8 @@ Notificaciones por correo (`domain.notification`): avisos de cuenta (solicitud, 
 
 Cierres puntuales (festivos, obras): los crea el administrador y los ve cualquier usuario (`GET /api/catalog/locations/{id}/closures`: solo tramo y motivo). El calendario los pinta (ámbar con rayas, distinto del horario habitual) y los formularios no ofrecen esas horas; la autoridad sigue siendo el servidor.
 
+Identidad del sitio («Administración → Sitio»): el administrador define el **nombre de la compañía** (opcional, hasta 100 caracteres, `SiteName`) y sube un **logo** (`SiteLogo`: JPEG, PNG o WebP detectados por contenido, hasta 512 KB; sin SVG; el navegador lo reduce a 512 px sin recortar, `prepareLogo`). Se muestran **junto** al logo de spabila (que nunca se sustituye) en la cabecera, la portada y el acceso (`Logo` con `site`). Un único sitio (single-tenant): tablas de una fila `site` (nombre) y `site_logo` (imagen aparte, `bytea`, entra en las copias de 14 días). Un caso de uso por operación (`GetSiteInfo`, `GetSiteLogo`, `UpdateSiteName`, `SetSiteLogo`, `RemoveSiteLogo`; dominio `domain.site`). **Lectura pública** sin sesión (`GET /api/site`, `GET /api/site/logo`, porque portada y acceso son anteriores al login); escritura solo en `/api/admin/site` y `/api/admin/site/logo`. Si cambia, actualizar `Privacy.tsx`.
+
 ### Identidad visual
 
 - Colores oficiales: azul profundo `#102D50`, turquesa `#16B8B5`, gris oscuro `#343D48` y blanco. En Tailwind: `brand-*` (escala del azul profundo; `brand-600` = `#102D50`) y `accent-*` (turquesa). El turquesa no lleva texto blanco encima (no llega a 4,5:1): va en el logo, en fondos suaves o con texto oscuro.

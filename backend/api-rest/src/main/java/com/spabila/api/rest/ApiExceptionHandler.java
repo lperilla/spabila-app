@@ -71,7 +71,7 @@ class ApiExceptionHandler {
         if (code.equals("BAD_CREDENTIALS")) {
             return HttpStatus.UNAUTHORIZED;
         }
-        if (code.equals("PHOTO_TOO_LARGE")) {
+        if (code.equals("PHOTO_TOO_LARGE") || code.equals("LOGO_TOO_LARGE")) {
             return HttpStatus.PAYLOAD_TOO_LARGE;
         }
         if (code.startsWith("ACCOUNT_") || code.equals("NOT_OWNER")) {

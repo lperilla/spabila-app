@@ -1,6 +1,8 @@
 package com.spabila.domain.booking.port.out;
 
 import com.spabila.domain.booking.model.Booking;
+import com.spabila.domain.booking.model.BookingSearchCriteria;
+import com.spabila.domain.shared.vo.PageResult;
 
 import java.time.Instant;
 import java.util.List;
@@ -46,6 +48,9 @@ public interface BookingPort {
 
     /** Reservas confirmadas del usuario que terminan después de {@code from}, por orden de inicio. */
     List<Booking> findConfirmedByUser(long userId, Instant from);
+
+    /** Una página de reservas del usuario que cumplen los filtros; {@code now} separa próximas de pasadas. */
+    PageResult<Booking> search(long userId, BookingSearchCriteria criteria, Instant now);
 
     /** Reservas confirmadas del espacio que se solapan con [from, to), por orden de inicio. */
     List<Booking> findConfirmedBySpaceBetween(long spaceId, Instant from, Instant to);

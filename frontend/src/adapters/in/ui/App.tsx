@@ -1,6 +1,7 @@
 import { CalendarDays, CalendarRange, LogOut, Settings, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSession } from './hooks/useSession'
+import { useSiteInfo } from './hooks/useSiteInfo'
 import Admin from './pages/admin/Admin'
 import Auth from './pages/Auth'
 import Calendar from './pages/Calendar'
@@ -16,6 +17,7 @@ type View = 'book' | 'mine' | 'admin' | 'privacy' | 'profile'
 
 export default function App() {
   const { me, setMe, refresh, signOut: endSession } = useSession()
+  const { site, setSite } = useSiteInfo()
   // Sin sesión: portada → acceso (entrar o crear cuenta) o política de privacidad (se vuelve a donde se estaba).
   const [guest, setGuest] = useState<{ screen: 'landing' | 'auth' | 'privacy'; mode: 'login' | 'register'; from: 'landing' | 'auth' }>({
     screen: 'landing',
@@ -70,6 +72,7 @@ export default function App() {
           <Privacy onBack={() => setGuest((g) => ({ ...g, screen: g.from }))} />
         ) : guest.screen === 'auth' ? (
           <Auth
+            site={site}
             key={guest.mode}
             initialMode={guest.mode}
             onLoggedIn={setMe}
@@ -78,6 +81,7 @@ export default function App() {
           />
         ) : (
           <Landing
+            site={site}
             onLogin={() => setGuest((g) => ({ ...g, screen: 'auth', mode: 'login' }))}
             onRegister={() => setGuest((g) => ({ ...g, screen: 'auth', mode: 'register' }))}
             onShowPrivacy={() => setGuest((g) => ({ ...g, screen: 'privacy', from: 'landing' }))}
@@ -92,7 +96,7 @@ export default function App() {
       <SkipLink />
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-          <Logo />
+          <Logo site={site} />
           {/* Una sola navegación: barra inferior fija en móvil, enlaces en la cabecera desde 768 px. */}
           <nav
             aria-label="Principal"
@@ -122,7 +126,7 @@ export default function App() {
         </div>
       </header>
       {view === 'admin' && me.role === 'ADMIN' ? (
-        <Admin />
+        <Admin site={site} onSiteChange={setSite} />
       ) : view === 'mine' ? (
         <MyBookings onGoToCalendar={() => setView('book')} />
       ) : view === 'privacy' ? (

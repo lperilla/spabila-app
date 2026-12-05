@@ -55,6 +55,23 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     ])
   })
 
+  it('los casos de uso del sitio llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue({ name: 'Acme', hasLogo: false })
+    const uc = createUseCases(http as never)
+
+    await uc.getSiteInfo.execute()
+    await uc.updateSiteName.execute({ name: 'Acme' })
+    await uc.setSiteLogo.execute({ logo: new Blob(['x']) })
+    await uc.removeSiteLogo.execute()
+
+    expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'GET /api/site',
+      'PUT /api/admin/site',
+      'PUT /api/admin/site/logo',
+      'DELETE /api/admin/site/logo',
+    ])
+  })
+
   it('los casos de uso de administración llegan a su endpoint', async () => {
     const http = vi.fn().mockResolvedValue([])
     const uc = createUseCases(http as never)

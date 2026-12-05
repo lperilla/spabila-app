@@ -10,6 +10,7 @@ import com.spabila.application.booking.usecase.ExtendBookingService;
 import com.spabila.application.booking.usecase.FinishBookingService;
 import com.spabila.application.booking.usecase.ListCalendarService;
 import com.spabila.application.booking.usecase.ListMyBookingsService;
+import com.spabila.application.booking.usecase.SearchMyBookingsService;
 import com.spabila.application.booking.usecase.ListSpaceAgendaService;
 import com.spabila.application.booking.usecase.ListUpcomingBookingsService;
 import com.spabila.application.booking.usecase.UpdateBookingService;
@@ -22,6 +23,7 @@ import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
 import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
 import com.spabila.domain.booking.port.in.ListUpcomingBookingsUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
@@ -100,6 +102,12 @@ class BookingUseCaseConfig {
     ListMyBookingsUseCase listMyBookings(BookingPort bookings, SpacePort spaces, LocationPort locations,
                                          Clock clock) {
         return new ListMyBookingsService(bookings, spaces, locations, clock);
+    }
+
+    @Bean
+    SearchMyBookingsUseCase searchMyBookings(BookingPort bookings, SpacePort spaces, LocationPort locations,
+                                             Clock clock) {
+        return new SearchMyBookingsService(bookings, spaces, locations, clock);
     }
 
     @Bean

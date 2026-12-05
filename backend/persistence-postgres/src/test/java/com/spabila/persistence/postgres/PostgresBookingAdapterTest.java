@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.spabila.domain.booking.model.Booking;
+import com.spabila.domain.booking.model.BookingSearchCriteria;
 import com.spabila.domain.booking.model.BookingStatus;
+import com.spabila.domain.booking.model.BookingStatusFilter;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.TimeInterval;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -196,5 +199,78 @@ class PostgresBookingAdapterTest extends PostgresTestSupport {
     @Test
     void unaReservaInexistenteNoSeEncuentra() {
         assertThat(bookings.findById(123456)).isEmpty();
+    }
+
+    private static final Instant NOW = T0.plusSeconds(10 * 3600L);
+
+    private BookingSearchCriteria search(BookingStatusFilter status, Set<Long> spaces, Instant from, Instant to,
+                                         Boolean recurring, String text, boolean newestFirst, int page, int size) {
+        return new BookingSearchCriteria(spaces, from, to, status, recurring, text, newestFirst, page, size);
+    }
+
+    private BookingSearchCriteria search(BookingStatusFilter status) {
+        return search(status, Set.of(), null, null, null, null, false, 0, 50);
+    }
+
+    @Test
+    void busquedaSeparaProximasPasadasYCanceladasSoloDelUsuario() {
+        Booking past = book(spaceId, hours(0, 1));
+        Booking inProgress = book(spaceId, hours(9, 11));
+        Booking upcoming = book(spaceId, hours(20, 21));
+        Booking cancelled = book(spaceId, hours(30, 31));
+        bookings.update(cancelled.cancel(T0));
+        bookings.createIfAvailable(Booking.newConfirmed(otherUserId, otherSpaceId, hours(20, 21), "ajena"));
+
+        assertThat(bookings.search(userId, search(BookingStatusFilter.UPCOMING), NOW).items())
+                .extracting(Booking::id).containsExactly(inProgress.id(), upcoming.id());
+        assertThat(bookings.search(userId, search(BookingStatusFilter.PAST), NOW).items())
+                .extracting(Booking::id).containsExactly(past.id());
+        assertThat(bookings.search(userId, search(BookingStatusFilter.CANCELLED), NOW).items())
+                .extracting(Booking::id).containsExactly(cancelled.id());
+        assertThat(bookings.search(userId, search(BookingStatusFilter.ALL), NOW).total()).isEqualTo(4);
+    }
+
+    @Test
+    void busquedaFiltraPorSalaRangoDeInicioSerieYTexto() {
+        Booking a = bookings.createIfAvailable(Booking.newConfirmed(userId, spaceId, hours(20, 21), "Ensayo del coro"));
+        Booking b = bookings.createIfAvailable(
+                Booking.newConfirmedInSeries(userId, otherSpaceId, hours(22, 23), "Yoga 100% zen", "s-1"));
+        Booking c = bookings.createIfAvailable(Booking.newConfirmed(userId, spaceId, hours(24, 25), null));
+        var all = BookingStatusFilter.ALL;
+
+        assertThat(ids(search(all, Set.of(otherSpaceId), null, null, null, null, false, 0, 50)))
+                .containsExactly(b.id());
+        assertThat(ids(search(all, Set.of(), T0.plusSeconds(22 * 3600L), T0.plusSeconds(24 * 3600L), null, null,
+                false, 0, 50))).containsExactly(b.id());
+        assertThat(ids(search(all, Set.of(), null, null, true, null, false, 0, 50))).containsExactly(b.id());
+        assertThat(ids(search(all, Set.of(), null, null, false, null, false, 0, 50)))
+                .containsExactly(a.id(), c.id());
+        assertThat(ids(search(all, Set.of(), null, null, null, "CORO", false, 0, 50))).containsExactly(a.id());
+        // % y _ se buscan literalmente, no como comodines
+        assertThat(ids(search(all, Set.of(), null, null, null, "100%", false, 0, 50))).containsExactly(b.id());
+        assertThat(ids(search(all, Set.of(), null, null, null, "%", false, 0, 50))).containsExactly(b.id());
+        assertThat(ids(search(all, Set.of(), null, null, null, "_", false, 0, 50))).isEmpty();
+    }
+
+    @Test
+    void busquedaOrdenaYPaginaConElTotalCompleto() {
+        Booking first = book(spaceId, hours(20, 21));
+        Booking second = book(spaceId, hours(22, 23));
+        Booking third = book(spaceId, hours(24, 25));
+        var all = BookingStatusFilter.ALL;
+
+        var page0 = bookings.search(userId, search(all, Set.of(), null, null, null, null, false, 0, 2), NOW);
+        var page1 = bookings.search(userId, search(all, Set.of(), null, null, null, null, false, 1, 2), NOW);
+        var newest = bookings.search(userId, search(all, Set.of(), null, null, null, null, true, 0, 2), NOW);
+
+        assertThat(page0.items()).extracting(Booking::id).containsExactly(first.id(), second.id());
+        assertThat(page1.items()).extracting(Booking::id).containsExactly(third.id());
+        assertThat(page0.total()).isEqualTo(3);
+        assertThat(page1.total()).isEqualTo(3);
+        assertThat(newest.items()).extracting(Booking::id).containsExactly(third.id(), second.id());
+    }
+
+    private List<Long> ids(BookingSearchCriteria criteria) {
+        return bookings.search(userId, criteria, NOW).items().stream().map(Booking::id).toList();
     }
 }

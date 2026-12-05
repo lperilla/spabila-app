@@ -6,25 +6,10 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import Avatar from '../components/Avatar'
 import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import { ErrorMessage, OkMessage } from '../components/Message'
+import { useNotice } from '../hooks/useNotice'
 import { useProfile } from '../hooks/useProfile'
 import { ACCEPT_PHOTOS, prepareAvatar } from '../imageResize'
 import { Button, Card, Field, Input, Loading, Muted, Page, PageTitle } from '../kit'
-
-/** Estado de aviso de cada tarjeta: así un error de la contraseña no se mezcla con el de los datos. */
-function useNotice() {
-  const [error, setError] = useState<unknown>(null)
-  const [ok, setOk] = useState<string | null>(null)
-  return {
-    error,
-    ok,
-    clear: () => {
-      setError(null)
-      setOk(null)
-    },
-    fail: setError,
-    done: setOk,
-  }
-}
 
 export default function Profile({ onChanged }: { onChanged: () => void }) {
   const { profile, setProfile, error: loadError } = useProfile()

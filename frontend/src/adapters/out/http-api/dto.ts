@@ -127,6 +127,12 @@ export interface ProfileDto {
   photoVersion?: number | null
 }
 
+export interface SiteDto {
+  name?: string | null
+  hasLogo: boolean
+  logoVersion?: number | null
+}
+
 export interface RegistrationDto {
   status: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
 }

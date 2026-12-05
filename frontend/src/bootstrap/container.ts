@@ -34,6 +34,10 @@ import { listUsersUseCase } from '@/application/user/usecase/listUsers'
 import { removeClosureUseCase } from '@/application/location/usecase/removeClosure'
 import { replaceOpeningHoursUseCase } from '@/application/location/usecase/replaceOpeningHours'
 import { listCatalogClosuresUseCase } from '@/application/location/usecase/listCatalogClosures'
+import { getSiteInfoUseCase } from '@/application/site/usecase/getSiteInfo'
+import { removeSiteLogoUseCase } from '@/application/site/usecase/removeSiteLogo'
+import { setSiteLogoUseCase } from '@/application/site/usecase/setSiteLogo'
+import { updateSiteNameUseCase } from '@/application/site/usecase/updateSiteName'
 import { updateBookingUseCase } from '@/application/booking/usecase/updateBooking'
 import { updateLocationUseCase } from '@/application/location/usecase/updateLocation'
 import { updateSpaceUseCase } from '@/application/space/usecase/updateSpace'
@@ -45,6 +49,7 @@ import { HttpLocationAdapter } from '@/adapters/out/http-api/HttpLocationAdapter
 import { HttpOpeningHoursAdapter } from '@/adapters/out/http-api/HttpOpeningHoursAdapter'
 import { HttpProfileAdapter } from '@/adapters/out/http-api/HttpProfileAdapter'
 import { HttpSessionAdapter } from '@/adapters/out/http-api/HttpSessionAdapter'
+import { HttpSiteAdapter } from '@/adapters/out/http-api/HttpSiteAdapter'
 import { HttpSpaceAdapter } from '@/adapters/out/http-api/HttpSpaceAdapter'
 import { HttpUserAdapter } from '@/adapters/out/http-api/HttpUserAdapter'
 
@@ -59,6 +64,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
   const users = new HttpUserAdapter(http)
   const session = new HttpSessionAdapter(http)
   const profile = new HttpProfileAdapter(http)
+  const site = new HttpSiteAdapter(http)
   return {
     authenticateUser: authenticateUserUseCase(session),
     getCurrentUser: getCurrentUserUseCase(session),
@@ -80,6 +86,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     extendBooking: extendBookingUseCase(bookings),
     finishBooking: finishBookingUseCase(bookings),
     getMyProfile: getMyProfileUseCase(profile),
+    getSiteInfo: getSiteInfoUseCase(site),
     getOpeningHours: getOpeningHoursUseCase(hours),
     listAgenda: listAgendaUseCase(bookings),
     listCalendar: listCalendarUseCase(bookings),
@@ -91,13 +98,16 @@ export function createUseCases(http: HttpClient = httpRequest) {
     listSpaces: listSpacesUseCase(spaces),
     listUpcomingBookings: listUpcomingBookingsUseCase(bookings),
     listUsers: listUsersUseCase(users),
+    removeSiteLogo: removeSiteLogoUseCase(site),
     removeProfilePhoto: removeProfilePhotoUseCase(profile),
     removeClosure: removeClosureUseCase(closures),
     replaceOpeningHours: replaceOpeningHoursUseCase(hours),
+    setSiteLogo: setSiteLogoUseCase(site),
     setProfilePhoto: setProfilePhotoUseCase(profile),
     updateBooking: updateBookingUseCase(bookings),
     updateLocation: updateLocationUseCase(locations),
     updateProfile: updateProfileUseCase(profile),
+    updateSiteName: updateSiteNameUseCase(site),
     updateSpace: updateSpaceUseCase(spaces),
   }
 }

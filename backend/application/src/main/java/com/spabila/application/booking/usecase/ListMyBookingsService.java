@@ -41,8 +41,8 @@ public class ListMyBookingsService implements ListMyBookingsUseCase {
         return mine.stream().map(b -> {
             Space space = spaceById.get(b.spaceId());
             Location location = locationById.get(space.locationId());
-            return new MyBooking(b.id(), space.id(), space.name(), location.name(), location.timezone(),
-                    b.interval(), b.reason(), b.recurring());
+            return new MyBooking(b.id(), space.id(), space.name(), location.id(), location.name(),
+                    location.timezone(), b.interval(), b.reason(), b.recurring(), b.status());
         }).toList();
     }
 }

@@ -17,6 +17,7 @@ import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
 import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
 import com.spabila.domain.shared.error.AffectsBookingsException;
 import com.spabila.domain.shared.error.NotFoundException;
@@ -45,6 +46,7 @@ class ApiExceptionHandlerTest extends ApiTestSupport {
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
+    @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
     @MockitoBean ListCalendarUseCase listCalendar;
 

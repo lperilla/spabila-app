@@ -1,4 +1,5 @@
 import { CircleCheck, DoorOpen, Users, type LucideIcon } from 'lucide-react'
+import type { SiteInfo } from '@/domain/site/model'
 import { Logo } from '../components/Logo'
 import { Button } from '../kit'
 
@@ -10,10 +11,12 @@ const POINTS: { icon: LucideIcon; title: string; text: string }[] = [
 
 /** Pantalla de inicio pública: qué es spabila y cómo entrar. Solo presentación. */
 export default function Landing({
+  site,
   onLogin,
   onRegister,
   onShowPrivacy,
 }: {
+  site: SiteInfo
   onLogin: () => void
   onRegister: () => void
   onShowPrivacy: () => void
@@ -22,7 +25,7 @@ export default function Landing({
     <main id="main" tabIndex={-1} className="min-h-screen bg-slate-50">
       <section className="bg-brand-600 text-white">
         <div className="mx-auto grid max-w-3xl justify-items-center gap-6 px-4 pb-14 pt-12 text-center md:pb-20 md:pt-20">
-          <Logo tone="light" size="lg" />
+          <Logo tone="light" size="lg" site={site} />
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Tu espacio, tu momento.</h1>
           <p className="max-w-xl text-lg leading-relaxed text-brand-100">
             Reserva las salas y espacios compartidos de tu comunidad en pocos pasos, desde el móvil o el ordenador.

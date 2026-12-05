@@ -1,10 +1,15 @@
 package com.spabila.persistence.postgres;
 
 import com.spabila.domain.booking.model.Booking;
+import com.spabila.domain.booking.model.BookingSearchCriteria;
 import com.spabila.domain.booking.model.BookingStatus;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.shared.vo.PageResult;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,6 +85,17 @@ class PostgresBookingAdapter implements BookingPort {
     public List<Booking> findConfirmedByUser(long userId, Instant from) {
         return jpa.findByUserIdAndStatusAndEndTimeAfterOrderByStartTime(userId, BookingStatus.CONFIRMED, from)
                 .stream().map(BookingEntity::toDomain).toList();
+    }
+
+    @Override
+    public PageResult<Booking> search(long userId, BookingSearchCriteria criteria, Instant now) {
+        Sort sort = criteria.newestFirst()
+                ? Sort.by(Sort.Order.desc("startTime"), Sort.Order.desc("id"))
+                : Sort.by(Sort.Order.asc("startTime"), Sort.Order.asc("id"));
+        Page<BookingEntity> page = jpa.findAll(BookingSpecifications.of(userId, criteria, now),
+                PageRequest.of(criteria.page(), criteria.size(), sort));
+        return new PageResult<>(page.getContent().stream().map(BookingEntity::toDomain).toList(),
+                criteria.page(), criteria.size(), page.getTotalElements());
     }
 
     @Override
