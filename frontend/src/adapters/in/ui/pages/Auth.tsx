@@ -1,8 +1,10 @@
 import { ArrowLeft } from 'lucide-react'
 import { FormEvent, useState } from 'react'
 import type { CurrentUser } from '@/domain/user/model'
+import { checkPassword } from '@/domain/user/passwordPolicy'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage, OkMessage } from '../components/Message'
+import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import Tabs from '../components/Tabs'
 import { Logo } from '../components/Logo'
 import { Button, Card, Field, Input, Muted, Page } from '../kit'
@@ -36,6 +38,13 @@ export default function Auth({
     e.preventDefault()
     setError(null)
     setDone(null)
+    if (mode === 'register') {
+      const issues = checkPassword(password, { email, fullName })
+      if (issues.length > 0) {
+        setError(new Error(passwordIssueText(issues)))
+        return
+      }
+    }
     setBusy(true)
     try {
       if (mode === 'login') {
@@ -92,7 +101,7 @@ export default function Auth({
             <Field
               label={
                 <>
-                  Contraseña {mode === 'register' && <small className="font-normal text-slate-500">(mínimo 8 caracteres)</small>}
+                  Contraseña
                 </>
               }
             >
@@ -101,11 +110,12 @@ export default function Auth({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={mode === 'register' ? 8 : undefined}
                 maxLength={72}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                aria-describedby={mode === 'register' ? 'auth-password-requirements' : undefined}
               />
             </Field>
+            {mode === 'register' && <PasswordRequirements id="auth-password-requirements" password={password} />}
             <ErrorMessage error={error} />
             <OkMessage text={done} />
             <Button type="submit" loading={busy} className="w-full">

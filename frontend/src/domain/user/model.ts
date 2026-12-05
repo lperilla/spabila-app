@@ -1,3 +1,5 @@
+import { PASSWORD_LIMITS } from './passwordPolicy'
+
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
 
 export type UserRole = 'ADMIN' | 'USER'
@@ -23,7 +25,7 @@ export interface UserProfile {
   readonly photoUrl?: string
 }
 
-export const PROFILE_LIMITS = { fullName: 150, phone: 30, jobTitle: 100, password: { min: 8, max: 72 } } as const
+export const PROFILE_LIMITS = { fullName: 150, phone: 30, jobTitle: 100, password: { min: PASSWORD_LIMITS.min, max: 72 } } as const
 
 /** Resultado de pedir acceso: la cuenta queda pendiente hasta que un administrador la apruebe. */
 export interface Registration {

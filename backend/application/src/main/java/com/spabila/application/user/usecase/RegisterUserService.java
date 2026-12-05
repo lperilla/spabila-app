@@ -2,6 +2,7 @@ package com.spabila.application.user.usecase;
 
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.command.RegisterUserCommand;
+import com.spabila.domain.user.model.PasswordPolicy;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
@@ -15,8 +16,6 @@ import java.util.regex.Pattern;
 public class RegisterUserService implements RegisterUserUseCase {
 
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final int MIN_PASSWORD = 8;
-    private static final int MAX_PASSWORD = 72; // límite de bcrypt
 
     private final UserPort users;
     private final PasswordHasherPort hasher;
@@ -37,10 +36,7 @@ public class RegisterUserService implements RegisterUserUseCase {
             throw new IllegalArgumentException("El nombre es obligatorio (máximo 150 caracteres)");
         }
         String password = command.password();
-        if (password == null || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
-            throw new IllegalArgumentException(
-                    "La contraseña debe tener entre " + MIN_PASSWORD + " y " + MAX_PASSWORD + " caracteres");
-        }
+        PasswordPolicy.validate(password, email, name);
         if (users.existsByEmail(email)) {
             throw new RuleViolationException("EMAIL_TAKEN", "Ya existe una cuenta con ese correo");
         }

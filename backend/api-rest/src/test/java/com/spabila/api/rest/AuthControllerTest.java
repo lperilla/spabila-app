@@ -46,7 +46,7 @@ class AuthControllerTest extends ApiTestSupport {
         when(registerUser.execute(any())).thenReturn(new User(1L, "ana@example.com", "Ana", Role.USER, UserStatus.PENDING));
 
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"secreta123\"}"))
+                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"Secreta-123!x\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"));
     }
@@ -65,7 +65,7 @@ class AuthControllerTest extends ApiTestSupport {
         when(registerUser.execute(any())).thenThrow(new RuleViolationException("EMAIL_TAKEN", "Ya existe"));
 
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"secreta123\"}"))
+                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"Secreta-123!x\"}"))
                 .andExpect(status().isConflict());
     }
 

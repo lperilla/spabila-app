@@ -1,8 +1,10 @@
 import { Camera, Trash2 } from 'lucide-react'
 import { FormEvent, useRef, useState } from 'react'
 import { PROFILE_LIMITS, type UserProfile } from '@/domain/user/model'
+import { checkPassword } from '@/domain/user/passwordPolicy'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import Avatar from '../components/Avatar'
+import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import { ErrorMessage, OkMessage } from '../components/Message'
 import { useProfile } from '../hooks/useProfile'
 import { ACCEPT_PHOTOS, prepareAvatar } from '../imageResize'
@@ -50,7 +52,7 @@ export default function Profile({ onChanged }: { onChanged: () => void }) {
               onChanged()
             }}
           />
-          <PasswordCard />
+          <PasswordCard profile={profile} />
         </div>
       )}
     </Page>
@@ -207,7 +209,7 @@ function DataCard({ profile, onChange }: { profile: UserProfile; onChange: (p: U
   )
 }
 
-function PasswordCard() {
+function PasswordCard({ profile }: { profile: UserProfile }) {
   const { changePassword } = useUseCases()
   const notice = useNotice()
   const [busy, setBusy] = useState(false)
@@ -220,6 +222,11 @@ function PasswordCard() {
     notice.clear()
     if (next !== repeat) {
       notice.fail(new Error('Las dos contraseñas nuevas no coinciden.'))
+      return
+    }
+    const issues = checkPassword(next, { email: profile.email, fullName: profile.fullName })
+    if (issues.length > 0) {
+      notice.fail(new Error(passwordIssueText(issues)))
       return
     }
     setBusy(true)
@@ -236,7 +243,7 @@ function PasswordCard() {
     }
   }
 
-  const { min, max } = PROFILE_LIMITS.password
+  const { max } = PROFILE_LIMITS.password
   return (
     <Card aria-labelledby="profile-password">
       <h2 id="profile-password" className="mb-4 text-lg font-bold text-slate-900">
@@ -253,30 +260,24 @@ function PasswordCard() {
             autoComplete="current-password"
           />
         </Field>
-        <Field
-          label={
-            <>
-              Contraseña nueva <small className="font-normal text-slate-500">(mínimo {min} caracteres)</small>
-            </>
-          }
-        >
+        <Field label="Contraseña nueva">
           <Input
             type="password"
             value={next}
             onChange={(e) => setNext(e.target.value)}
             required
-            minLength={min}
             maxLength={max}
             autoComplete="new-password"
+            aria-describedby="profile-password-requirements"
           />
         </Field>
+        <PasswordRequirements id="profile-password-requirements" password={next} />
         <Field label="Repite la contraseña nueva">
           <Input
             type="password"
             value={repeat}
             onChange={(e) => setRepeat(e.target.value)}
             required
-            minLength={min}
             maxLength={max}
             autoComplete="new-password"
           />

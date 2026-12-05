@@ -118,7 +118,7 @@ class ProfileControllerTest extends ApiTestSupport {
     @Test
     void cambiaLaContrasenaYNoDevuelveCuerpo() throws Exception {
         mvc.perform(put("/api/profile/password").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"currentPassword\":\"actual-123\",\"newPassword\":\"nueva-1234\"}"))
+                        .content("{\"currentPassword\":\"Actual-1234!\",\"newPassword\":\"Nueva-1234!x\"}"))
                 .andExpect(status().isNoContent());
 
         var captor = ArgumentCaptor.forClass(ChangePasswordCommand.class);
@@ -132,7 +132,7 @@ class ProfileControllerTest extends ApiTestSupport {
                 .when(changePassword).execute(any());
 
         mvc.perform(put("/api/profile/password").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"currentPassword\":\"mala\",\"newPassword\":\"nueva-1234\"}"))
+                        .content("{\"currentPassword\":\"mala\",\"newPassword\":\"Nueva-1234!x\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("WRONG_PASSWORD"));
     }

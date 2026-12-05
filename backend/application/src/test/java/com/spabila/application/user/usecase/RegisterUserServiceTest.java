@@ -30,7 +30,7 @@ class RegisterUserServiceTest {
 
     @Test
     void createsPendingUserWithNormalizedEmailAndHashedPassword() {
-        service.execute(new RegisterUserCommand("  Ana@Correo.ES ", " Ana López ", "secreto123"));
+        service.execute(new RegisterUserCommand("  Ana@Correo.ES ", " Ana López ", "Secreto-123!x"));
 
         var user = ArgumentCaptor.forClass(User.class);
         verify(users).create(user.capture(), eq("HASH"));
@@ -44,20 +44,31 @@ class RegisterUserServiceTest {
     void rejectsDuplicatedEmail() {
         when(users.existsByEmail("ana@correo.es")).thenReturn(true);
         var ex = assertThrows(RuleViolationException.class,
-                () -> service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "secreto123")));
+                () -> service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x")));
         assertEquals("EMAIL_TAKEN", ex.code());
     }
 
     @Test
     void rejectsInvalidInput() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("sin-arroba", "Ana", "secreto123")));
+                () -> service.execute(new RegisterUserCommand("sin-arroba", "Ana", "Secreto-123!x")));
         assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("a@b.es", " ", "secreto123")));
-        assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("a@b.es", "Ana", "corta")));
-        assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("a@b.es", "Ana", "x".repeat(73))));
+                () -> service.execute(new RegisterUserCommand("a@b.es", " ", "Secreto-123!x")));
         verify(users, never()).create(any(), anyString());
+    }
+
+    @Test
+    void rejectsPasswordsThatBreakThePolicy() {
+        assertEquals("PASSWORD_TOO_SHORT", codeOf("a@b.es", "Corta-1!"));
+        assertEquals("PASSWORD_TOO_LONG", codeOf("a@b.es", "Aa1!" + "x".repeat(69)));
+        assertEquals("PASSWORD_WEAK", codeOf("a@b.es", "sin-mayusculas-1!"));
+        assertEquals("PASSWORD_TOO_COMMON", codeOf("a@b.es", "Password1!"));
+        assertEquals("PASSWORD_CONTAINS_PERSONAL_DATA", codeOf("ana.lopez@b.es", "Ana.Lopez-2024!"));
+        verify(users, never()).create(any(), anyString());
+    }
+
+    private String codeOf(String email, String password) {
+        return assertThrows(RuleViolationException.class,
+                () -> service.execute(new RegisterUserCommand(email, "Ana", password))).code();
     }
 }

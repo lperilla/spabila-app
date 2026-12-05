@@ -1,5 +1,7 @@
 package com.spabila.config;
 
+import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.user.model.PasswordPolicy;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
@@ -14,11 +16,15 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 
-/** Crea el primer administrador a partir de variables de entorno, si no existe ya. */
+/**
+ * Crea el primer administrador a partir de variables de entorno, si no existe ya. Su contraseña cumple la misma
+ * {@link PasswordPolicy} que las demás: si no la cumple, el arranque falla con el motivo (nunca se escribe la contraseña).
+ */
 @Component
 class AdminSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminSeeder.class);
+    private static final String NAME = "Administrador";
 
     private final UserPort users;
     private final PasswordHasherPort hasher;
@@ -39,7 +45,12 @@ class AdminSeeder implements ApplicationRunner {
         if (email.isEmpty() || password.isEmpty() || users.existsByEmail(email)) {
             return;
         }
-        users.create(new User(null, email, "Administrador", Role.ADMIN, UserStatus.ACTIVE), hasher.hash(password));
+        try {
+            PasswordPolicy.validate(password, email, NAME);
+        } catch (RuleViolationException e) {
+            throw new IllegalStateException("SPABILA_ADMIN_PASSWORD no es válida: " + e.getMessage(), e);
+        }
+        users.create(new User(null, email, NAME, Role.ADMIN, UserStatus.ACTIVE), hasher.hash(password));
         log.info("Administrador inicial creado: {}", email);
     }
 }
