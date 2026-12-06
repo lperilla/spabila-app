@@ -54,8 +54,8 @@ Los centros y espacios reales se cargan con `deployment/db/seed.sql` (Templo nue
 
 ## Script de desarrollo (`spabila.sh`)
 
-Una sola orden instala y arranca el entorno de desarrollo: PostgreSQL y Mailpit en Docker, el backend (jar) y el frontend (Vite).
-Requisitos: Docker con Compose v2, JDK 17 o superior, Maven y Node.js con npm. El script los comprueba.
+Una sola orden instala y arranca el entorno de desarrollo: PostgreSQL y Mailpit en contenedores, el backend (jar) y el frontend (Vite).
+Requisitos: Docker con Compose v2 **o Podman** con Compose (`podman compose`, que usa `docker-compose` o `podman-compose`), JDK 17 o superior, Maven y Node.js con npm. El script los comprueba.
 
 ```bash
 ./spabila.sh setup --start     # primera vez: instala, compila y arranca todo
@@ -92,9 +92,54 @@ Por defecto el frontend solo es accesible desde el propio PC; `start --lan` lo a
 Los registros y los PID quedan en `.run/` (ignorado por git). Si algún puerto (8080, 5173, 5432, 1025, 8025) ya está en uso, el script avisa y no arranca.
 Recompilar con `build` mientras el backend corre no lo para: usa `restart` para cargar el jar nuevo. El script es solo para desarrollo; la producción usa `deployment/compose.yaml`.
 
+## Podman en lugar de Docker
+
+El script usa Docker si está instalado y, si no, Podman; se fuerza con `SPABILA_ENGINE`:
+
+```bash
+SPABILA_ENGINE=podman ./spabila.sh setup --start
+SPABILA_ENGINE=podman ./spabila.sh prod install --domain reservas.miiglesia.org
+```
+
+Los ficheros Compose y Dockerfiles valen para los dos (imágenes con nombre completo `docker.io/...`, montajes con `z` para SELinux). Notas para Podman sin root:
+- Puertos 80/443 de producción: `sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80` (y persistirlo en `/etc/sysctl.d/`).
+- Para que `restart: unless-stopped` funcione tras reiniciar: `systemctl --user enable --now podman-restart.service` (y `loginctl enable-linger $USER` para que sigan sin sesión abierta).
+- Comprobar que responde: `systemctl --user enable --now podman.socket`.
+
+## Windows (WSL2)
+
+`spabila.sh` es Bash y usa utilidades de Linux (`setsid`, `ss`, `/proc`…): **no funciona en PowerShell ni en Git Bash**. En Windows se ejecuta dentro de WSL2, y la forma recomendada es que **todo viva en la misma distro de WSL2** (script, JDK, Maven, Node y Podman):
+
+1. En PowerShell como administrador: `wsl --install -d Ubuntu` y reiniciar. Pide usuario y contraseña de Linux.
+2. Activar systemd en la distro (necesario para Podman sin root, `podman.socket` y el reinicio automático). En Ubuntu, `/etc/wsl.conf`:
+   ```ini
+   [boot]
+   systemd=true
+   ```
+   y en PowerShell `wsl --shutdown`; después volver a abrir Ubuntu.
+3. Dentro de Ubuntu instalar los requisitos:
+   ```bash
+   sudo apt update
+   sudo apt install -y podman docker-compose openjdk-17-jdk maven git curl
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
+   ```
+4. Clonar **dentro** del sistema de ficheros de Linux (`~/spabila-app`), nunca en `/mnt/c/...`: allí es muy lento y rompe permisos y finales de línea.
+5. Arrancar con Podman:
+   ```bash
+   cd ~/spabila-app
+   SPABILA_ENGINE=podman ./spabila.sh setup --start
+   ```
+6. Abrir en el navegador de Windows `http://localhost:5173`: WSL2 reenvía `localhost` a Windows. Mailpit: `http://localhost:8025`.
+
+Notas:
+- **Máquina de Podman (Podman Desktop / `podman machine`):** en Windows crea su propia distro WSL2 (`podman-machine-default`), gestionada por Podman y sin JDK, Maven ni Node. No hace falta para este flujo: instalar Podman dentro de la distro Ubuntu (paso 3) la sustituye, y `spabila.sh` y los contenedores quedan en la misma máquina. Si ya usas Podman Desktop, puedes dejarlo; son independientes.
+- Si ya usas **Docker Desktop**, activa *Settings → Resources → WSL integration* para tu distro y el script lo detecta (`docker`) sin `SPABILA_ENGINE`.
+- WSL2 se suspende si no hay ningún terminal abierto ni procesos en marcha: sirve para desarrollo y pruebas, no como servidor de producción. Para producción, un servidor Linux.
+- Si publicas 80/443 (producción de prueba), ver las notas de Podman sin root de arriba. Para que otros PCs accedan a WSL2 hay que reenviar puertos con `netsh interface portproxy` o usar `networkingMode=mirrored` en `%UserProfile%\.wslconfig`.
+
 ## Producción
 
-Con el script (todo en Docker: PostgreSQL, backend, Caddy con HTTPS y copias de seguridad):
+Con el script (todo en contenedores: PostgreSQL, backend, Caddy con HTTPS y copias de seguridad):
 
 ```bash
 ./spabila.sh prod install --domain reservas.miiglesia.org --admin-email admin@miiglesia.org

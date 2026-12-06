@@ -2,7 +2,7 @@
 #   docker compose -f deployment/compose.yaml --env-file deployment/.env up -d --build
 services:
   db:
-    image: postgres:17-alpine
+    image: docker.io/library/postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: spabila
@@ -10,14 +10,14 @@ services:
       POSTGRES_PASSWORD: ${SPABILA_DB_PASSWORD:?define SPABILA_DB_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro,z
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro,z
     # Sin "ports": la base de datos solo es accesible desde la red interna de Compose.
 
   # Copia diaria de la BD a ./backups (o SPABILA_BACKUP_DIR). Conservar fuera del servidor además de aquí.
   # Restaurar: ver README ("Copias de seguridad").
   backup:
-    image: postgres:17-alpine
+    image: docker.io/library/postgres:17-alpine
     restart: unless-stopped
     depends_on:
       - db
@@ -30,8 +30,8 @@ services:
       BACKUP_KEEP_DAYS: ${SPABILA_BACKUP_KEEP_DAYS:-14}
       BACKUP_INTERVAL_HOURS: ${SPABILA_BACKUP_INTERVAL_HOURS:-24}
     volumes:
-      - ./backup:/scripts:ro
-      - ${SPABILA_BACKUP_DIR:-./backups}:/backups
+      - ./backup:/scripts:ro,z
+      - ${SPABILA_BACKUP_DIR:-./backups}:/backups:z
 
   backend:
     build:

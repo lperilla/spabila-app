@@ -4,7 +4,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMPOSE=(docker compose -f "$ROOT/deployment/compose.dev.yaml")
 RUN_DIR="$ROOT/.run"
 JAR="$ROOT/backend/bootstrap/target/spabila.jar"
 
@@ -19,25 +18,41 @@ info() { printf '%s==>%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '%saviso:%s %s\n' "$Y" "$N" "$*" >&2; }
 die()  { printf '%serror:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
 
+# Motor de contenedores: Docker o Podman. Por defecto Docker si está instalado y, si no, Podman.
+# Se fuerza con SPABILA_ENGINE=podman (o docker).
+ENGINE="${SPABILA_ENGINE:-}"
+if [ -z "$ENGINE" ]; then
+  if command -v docker >/dev/null 2>&1; then ENGINE=docker
+  elif command -v podman >/dev/null 2>&1; then ENGINE=podman
+  else ENGINE=docker; fi
+fi
+case "$ENGINE" in
+  docker) CE=(docker compose);;
+  podman) if ! podman compose version >/dev/null 2>&1 && command -v podman-compose >/dev/null 2>&1; then CE=(podman-compose); else CE=(podman compose); fi;;
+  *) die "SPABILA_ENGINE debe ser 'docker' o 'podman' (valor: $ENGINE).";;
+esac
+ENGINE_NAME="$(printf '%s' "${ENGINE:0:1}" | tr a-z A-Z)${ENGINE:1}"
+COMPOSE=("${CE[@]}" -f "$ROOT/deployment/compose.dev.yaml")
+
 usage() {
   cat <<EOF
-${B}spabila.sh${N}: entorno de desarrollo de spabila (PostgreSQL + Mailpit en Docker, backend Java y frontend Vite).
+${B}spabila.sh${N}: entorno de desarrollo de spabila (PostgreSQL + Mailpit en Docker o Podman, backend Java y frontend Vite).
 
 ${B}Uso:${N}  ./spabila.sh <comando> [opciones]
 
 ${B}Comandos${N}
-  setup       Instala todo desde cero: comprueba requisitos, descarga las imágenes de Docker,
+  setup       Instala todo desde cero: comprueba requisitos, descarga las imágenes de contenedores,
               instala las dependencias del frontend, compila el backend y arranca la base de datos.
                 --skip-tests   compila sin pasar los tests
                 --start        arranca todo al terminar
   build       Recompila el backend (jar) y el frontend.   --skip-tests   sin tests
-  start       Arranca todo: Docker (PostgreSQL, Mailpit), backend y frontend.
+  start       Arranca todo: contenedores (PostgreSQL, Mailpit), backend y frontend.
                 --no-frontend  no arranca el frontend
-                --no-backend   no arranca el backend (solo Docker y, si procede, frontend)
+                --no-backend   no arranca el backend (solo contenedores y, si procede, frontend)
                 --lan          el frontend acepta conexiones de otros PCs de la red (http://IP:5173); por defecto solo este PC
                 --no-mail      no arranca Mailpit (los correos no se envían salvo que definas SPABILA_MAIL_HOST)
   stop        Para todo (la base de datos conserva sus datos).
-                --apps         para solo backend y frontend y deja Docker en marcha
+                --apps         para solo backend y frontend y deja los contenedores en marcha
                 --down         además elimina los contenedores (los datos se conservan)
   restart     stop + start (acepta las opciones de start).
   status      Muestra qué está en marcha y las direcciones.
@@ -45,7 +60,7 @@ ${B}Comandos${N}
   reset       BORRA la base de datos y la recrea con el esquema y los datos iniciales; rearranca todo.
                 -y, --yes      no pide confirmación
   test        Pasa los tests del backend (sin tocar el jar en marcha) y los del frontend (lint, tests, build).
-  prod        PRODUCCIÓN (todo en Docker: PostgreSQL, backend, Caddy con HTTPS y copias). Subcomandos:
+  prod        PRODUCCIÓN (todo en contenedores: PostgreSQL, backend, Caddy con HTTPS y copias). Subcomandos:
                 install        crea deployment/.env si falta (genera contraseñas) y levanta todo
                   --domain D       dominio o IP con la que se accederá (por defecto localhost)
                   --admin-email E  correo del administrador inicial
@@ -66,6 +81,7 @@ ${B}Comandos${N}
   help        Muestra esta ayuda.
 
 ${B}Variables de entorno${N} (opcionales)
+  SPABILA_ENGINE         motor de contenedores: docker o podman (por defecto docker si está instalado; si no, podman)
   SPABILA_ADMIN_EMAIL / SPABILA_ADMIN_PASSWORD   administrador inicial (por defecto admin@test.local / admin1234; solo desarrollo)
   SPABILA_BACKEND_PORT   puerto del backend (por defecto 8080)
   SPABILA_FRONTEND_PORT  puerto del frontend (por defecto 5173)
@@ -80,6 +96,7 @@ ${B}Ejemplos${N}
   ./spabila.sh reset -y             # base de datos limpia
   ./spabila.sh prod install --domain reservas.miiglesia.org --admin-email admin@miiglesia.org
   ./spabila.sh prod status
+  SPABILA_ENGINE=podman ./spabila.sh setup --start   # con Podman en lugar de Docker
   SPABILA_MAIL_HOST=smtp.gmail.com SPABILA_MAIL_PORT=587 SPABILA_MAIL_USER=yo@gmail.com \\
     SPABILA_MAIL_PASSWORD=clave SPABILA_MAIL_FROM=yo@gmail.com ./spabila.sh restart --no-mail
 
@@ -87,13 +104,17 @@ Registros y PIDs en .run/ (no se versiona).
 EOF
 }
 
+check_engine() {
+  need "$ENGINE" "Instala $ENGINE_NAME (o define SPABILA_ENGINE=docker|podman)."
+  "${CE[@]}" version >/dev/null 2>&1 || die "falta Compose para $ENGINE_NAME: ${CE[*]} no funciona (Podman: instala 'docker-compose' o 'podman-compose')."
+  "$ENGINE" info >/dev/null 2>&1 || die "$ENGINE_NAME no responde: arranca el servicio (Docker: añade tu usuario al grupo 'docker'; Podman: 'systemctl --user enable --now podman.socket')."
+}
+
 need() { command -v "$1" >/dev/null 2>&1 || die "falta '$1'. $2"; }
 
 check_requirements() {
   info "Comprobando requisitos"
-  need docker "Instala Docker: https://docs.docker.com/engine/install/"
-  docker compose version >/dev/null 2>&1 || die "falta el plugin 'docker compose' (Compose v2)."
-  docker info >/dev/null 2>&1 || die "Docker no responde: arranca el servicio o añade tu usuario al grupo 'docker'."
+  check_engine
   need java "Instala un JDK 17 o superior."
   need mvn "Instala Maven 3.9 o similar."
   need node "Instala Node.js 20 o superior."
@@ -131,7 +152,7 @@ wait_for() { # wait_for descripción intentos comando...
 db_ready() { "${COMPOSE[@]}" exec -T db pg_isready -U spabila -d spabila; }
 
 docker_up() { # docker_up con_mail
-  info "Arrancando Docker (PostgreSQL${1:+, Mailpit})"
+  info "Arrancando $ENGINE_NAME (PostgreSQL${1:+, Mailpit})"
   if [ -n "$1" ]; then "${COMPOSE[@]}" up -d; else "${COMPOSE[@]}" up -d db; fi
   wait_for "PostgreSQL" 60 db_ready
 }
@@ -189,7 +210,7 @@ cmd_setup() {
   local skip='' go=''
   for a in "$@"; do case $a in --skip-tests) skip=1;; --start) go=1;; *) die "opción desconocida: $a";; esac; done
   check_requirements
-  info "Descargando las imágenes de Docker"
+  info "Descargando las imágenes de contenedores"
   "${COMPOSE[@]}" pull
   info "Instalando las dependencias del frontend"
   (cd "$ROOT/frontend" && npm install)
@@ -212,7 +233,7 @@ cmd_start() {
   for a in "$@"; do case $a in
     --no-frontend) fe='';; --no-backend) be='';; --no-mail) mail='';; --lan) LAN=1;;
     *) die "opción desconocida: $a";; esac; done
-  need docker "Instala Docker."
+  check_engine
   docker_up "$mail"
   [ -n "$be" ] && start_backend "$mail"
   [ -n "$fe" ] && start_frontend
@@ -226,7 +247,7 @@ cmd_stop() {
   stop_app backend
   if [ -z "$apps" ]; then
     if [ -n "$down" ]; then info "Eliminando contenedores (los datos se conservan)"; "${COMPOSE[@]}" down
-    else info "Parando Docker"; "${COMPOSE[@]}" stop; fi
+    else info "Parando $ENGINE_NAME"; "${COMPOSE[@]}" stop; fi
   fi
   info "Parado."
 }
@@ -278,7 +299,7 @@ cmd_test() {
 
 # ---------------------------------------------------------------- producción
 ENV_FILE="${SPABILA_ENV_FILE:-$ROOT/deployment/.env}"
-prod_compose() { docker compose -f "$ROOT/deployment/compose.yaml" --env-file "$ENV_FILE" "$@"; }
+prod_compose() { "${CE[@]}" -f "$ROOT/deployment/compose.yaml" --env-file "$ENV_FILE" "$@"; }
 
 rand_alnum() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1" || true; }
 
@@ -334,12 +355,13 @@ prod_up() {
 }
 
 cmd_prod() {
-  need docker "Instala Docker."
-  docker compose version >/dev/null 2>&1 || die "falta Docker Compose v2."
+  check_engine
   local sub="${1:-}"; [ $# -gt 0 ] && shift
   case "$sub" in
     install)
-      docker info >/dev/null 2>&1 || die "Docker no responde: arranca el servicio o añade tu usuario al grupo 'docker'."
+      if [ "$ENGINE" = podman ] && [ "$(id -u)" -ne 0 ] && [ "$(cat /proc/sys/net/ipv4/ip_unprivileged_port_start 2>/dev/null || echo 1024)" -gt 80 ]; then
+        warn "Podman sin root no puede publicar los puertos 80/443. Ejecuta: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80 (y persístelo en /etc/sysctl.d/)."
+      fi
       if { port_in_use 80 || port_in_use 443; } && ! prod_compose ps -q web 2>/dev/null | grep -q .; then
         warn "ya hay algo escuchando en el puerto 80 o 443: Caddy no podrá publicarlo."
       fi

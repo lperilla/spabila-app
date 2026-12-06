@@ -98,7 +98,7 @@ spabila-app/
 
 ### Comandos
 
-`./spabila.sh` (raíz) instala, arranca y para todo el entorno de desarrollo: `setup`, `build`, `start`, `stop`, `restart`, `status`, `logs`, `reset`, `test` y `prod install|up|stop|down|restart|status|logs|update|backup` para producción en Docker (opciones en el `README.md`). Los comandos de abajo son los de cada pieza.
+`./spabila.sh` (raíz) funciona con **Docker o Podman** (`SPABILA_ENGINE=podman`; por defecto Docker si está instalado): los Compose y Dockerfiles usan imágenes `docker.io/...` completas y montajes `:z`, y deben seguir valiendo para ambos. Instala, arranca y para todo el entorno de desarrollo: `setup`, `build`, `start`, `stop`, `restart`, `status`, `logs`, `reset`, `test` y `prod install|up|stop|down|restart|status|logs|update|backup` para producción en Docker (opciones en el `README.md`). Los comandos de abajo son los de cada pieza.
 
 ```bash
 docker compose -f deployment/compose.dev.yaml up -d     # PostgreSQL de desarrollo con el esquema
