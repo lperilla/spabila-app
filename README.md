@@ -64,7 +64,7 @@ Requisitos: Docker con Compose v2 **o Podman** con Compose (`podman compose`, qu
 ```
 
 Al terminar, la web está en http://localhost:5173, la API en :8080 y los correos de prueba en http://localhost:8025.
-Acceso inicial: `admin@test.local` / `admin1234` (solo desarrollo).
+Acceso inicial: `admin@test.local` / `Dev-Spabila-2026!` (solo desarrollo).
 
 | Comando | Qué hace | Opciones |
 |---|---|---|

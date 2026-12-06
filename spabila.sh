@@ -11,7 +11,7 @@ JAR="$ROOT/backend/bootstrap/target/spabila.jar"
 BACKEND_PORT="${SPABILA_BACKEND_PORT:-8080}"
 FRONTEND_PORT="${SPABILA_FRONTEND_PORT:-5173}"
 ADMIN_EMAIL="${SPABILA_ADMIN_EMAIL:-admin@test.local}"
-ADMIN_PASSWORD="${SPABILA_ADMIN_PASSWORD:-admin1234}"
+ADMIN_PASSWORD="${SPABILA_ADMIN_PASSWORD:-Dev-Spabila-2026!}"
 
 if [ -t 1 ]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; N=$'\e[0m'; else B=''; G=''; Y=''; R=''; N=''; fi
 info() { printf '%s==>%s %s\n' "$G" "$N" "$*"; }
@@ -82,7 +82,7 @@ ${B}Comandos${N}
 
 ${B}Variables de entorno${N} (opcionales)
   SPABILA_ENGINE         motor de contenedores: docker o podman (por defecto docker si está instalado; si no, podman)
-  SPABILA_ADMIN_EMAIL / SPABILA_ADMIN_PASSWORD   administrador inicial (por defecto admin@test.local / admin1234; solo desarrollo)
+  SPABILA_ADMIN_EMAIL / SPABILA_ADMIN_PASSWORD   administrador inicial (por defecto admin@test.local / Dev-Spabila-2026!; solo desarrollo)
   SPABILA_BACKEND_PORT   puerto del backend (por defecto 8080)
   SPABILA_FRONTEND_PORT  puerto del frontend (por defecto 5173)
   SPABILA_MAIL_HOST, _PORT, _USER, _PASSWORD, _FROM, _STARTTLS, SPABILA_PUBLIC_URL
