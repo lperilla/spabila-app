@@ -119,7 +119,7 @@ check_requirements() {
   need mvn "Instala Maven 3.9 o similar."
   need node "Instala Node.js 20 o superior."
   need npm "Viene con Node.js."
-  local jv; jv="$(java -version 2>&1 | sed -n '1s/.*"\([0-9]*\).*/\1/p')"
+  local jv; jv="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
   [ "${jv:-0}" -ge 17 ] || die "se necesita Java 17 o superior (encontrado: ${jv:-desconocido})."
 }
 
