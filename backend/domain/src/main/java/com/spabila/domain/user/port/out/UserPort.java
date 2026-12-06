@@ -4,6 +4,7 @@ import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserCredentials;
 import com.spabila.domain.user.model.UserStatus;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -25,8 +26,14 @@ public interface UserPort {
     /** Actualiza los datos del usuario sin tocar la contraseña. */
     User save(User user);
 
-    /** Cambia solo el hash de la contraseña. */
+    /** Cambia solo el hash de la contraseña: es la contraseña propia de la persona, así que quita la marca de temporal. */
     void updatePasswordHash(long userId, String passwordHash);
+
+    /** Fija una contraseña temporal: la persona deberá cambiarla y las sesiones anteriores a {@code at} caducan. */
+    void resetPassword(long userId, String passwordHash, Instant at);
+
+    /** Borra la cuenta y su foto. Las reservas se borran antes con {@code BookingPort.deleteByUser}. */
+    void delete(long userId);
 
     /** @param status filtro opcional (null = todos) */
     List<User> findAll(UserStatus status);

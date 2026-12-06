@@ -123,6 +123,11 @@ export interface CurrentUserDto {
   role: 'ADMIN' | 'USER'
   hasPhoto?: boolean
   photoVersion?: number | null
+  mustChangePassword?: boolean
+}
+
+export interface TemporaryPasswordDto {
+  temporaryPassword: string
 }
 
 export interface ProfileDto {

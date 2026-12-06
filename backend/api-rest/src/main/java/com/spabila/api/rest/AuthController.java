@@ -1,6 +1,7 @@
 package com.spabila.api.rest;
 
 import com.spabila.api.rest.security.AppPrincipal;
+import com.spabila.api.rest.security.SessionKeys;
 import com.spabila.domain.user.command.AuthenticateUserCommand;
 import com.spabila.domain.user.command.RegisterUserCommand;
 import com.spabila.domain.user.command.GetMyProfileQuery;
@@ -23,6 +24,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -37,12 +39,14 @@ class AuthController {
     record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
 
-    record MeResponse(long id, String email, String fullName, String role, boolean hasPhoto, Long photoVersion) {
+    record MeResponse(long id, String email, String fullName, String role, boolean hasPhoto, Long photoVersion,
+                      boolean mustChangePassword) {
 
         static MeResponse from(UserProfile profile) {
             var user = profile.user();
             return new MeResponse(user.id(), user.email(), user.fullName(), user.role().name(), profile.hasPhoto(),
-                    profile.hasPhoto() ? profile.photoUpdatedAt().toEpochMilli() : null);
+                    profile.hasPhoto() ? profile.photoUpdatedAt().toEpochMilli() : null,
+                    user.mustChangePassword());
         }
     }
 
@@ -82,6 +86,8 @@ class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, httpRequest, httpResponse);
+        // Cuándo empezó la sesión: un restablecimiento posterior de la contraseña la cierra (ActiveUserFilter).
+        httpRequest.getSession().setAttribute(SessionKeys.LOGIN_AT, Instant.now());
         return MeResponse.from(getMyProfile.execute(new GetMyProfileQuery(user.id())));
     }
 

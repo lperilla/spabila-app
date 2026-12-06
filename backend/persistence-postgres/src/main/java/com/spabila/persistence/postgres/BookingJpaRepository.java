@@ -3,6 +3,7 @@ package com.spabila.persistence.postgres;
 import com.spabila.domain.booking.model.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -10,6 +11,10 @@ import java.time.Instant;
 import java.util.List;
 
 interface BookingJpaRepository extends JpaRepository<BookingEntity, Long>, JpaSpecificationExecutor<BookingEntity> {
+
+    @Modifying
+    @Query("delete from BookingEntity b where b.userId = :userId")
+    void deleteAllByUser(@Param("userId") long userId);
 
     List<BookingEntity> findBySpaceIdAndStatusAndEndTimeAfter(long spaceId, BookingStatus status, Instant from);
 

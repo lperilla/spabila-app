@@ -9,6 +9,7 @@ import com.spabila.domain.user.port.out.UserPort;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +63,23 @@ class PostgresUserAdapter implements UserPort {
     public void updatePasswordHash(long userId, String passwordHash) {
         UserEntity entity = jpa.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
         entity.passwordHash = passwordHash;
+        entity.mustChangePassword = false;
         jpa.save(entity);
+    }
+
+    @Override
+    public void resetPassword(long userId, String passwordHash, Instant at) {
+        UserEntity entity = jpa.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
+        entity.passwordHash = passwordHash;
+        entity.mustChangePassword = true;
+        entity.credentialsResetAt = at;
+        jpa.save(entity);
+    }
+
+    @Override
+    public void delete(long userId) {
+        jpa.deleteById(userId);
+        jpa.flush();
     }
 
     @Override

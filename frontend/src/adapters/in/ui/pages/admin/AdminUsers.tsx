@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { allowedStatusChanges, type ManagedUser, type UserStatus } from '@/domain/user/model'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { useUsers } from '../../hooks/useUsers'
-import { ErrorMessage } from '@/adapters/in/ui/components/Message'
+import { ErrorMessage, OkMessage } from '@/adapters/in/ui/components/Message'
 import { Badge, Button, type ButtonVariant, EmptyState, Field, Loading, Select } from '@/adapters/in/ui/kit'
 
 const STATUS_LABEL: Record<UserStatus, string> = {
@@ -32,20 +33,57 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join('')
 
+/** Lo que se muestra bajo una persona: confirmar una acción destructiva o la contraseña temporal recién creada. */
+type Panel =
+  | { kind: 'delete' | 'reset'; userId: number }
+  | { kind: 'temporary'; userId: number; password: string }
+
 export default function AdminUsers() {
   const [filter, setFilter] = useState<UserStatus>('PENDING')
-  const { changeUserStatus } = useUseCases()
+  const { changeUserStatus, deleteUser, resetUserPassword } = useUseCases()
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const { users, error: loadError, reload } = useUsers(filter)
   const [actionError, setError] = useState<unknown>(null)
   const error = actionError ?? loadError
 
   async function change(user: ManagedUser, to: UserStatus) {
     setError(null)
+    setNotice(null)
     try {
       await changeUserStatus.execute({ userId: user.id, status: to })
       reload()
     } catch (err) {
       setError(err)
+    }
+  }
+
+  async function remove(user: ManagedUser) {
+    setError(null)
+    setBusy(true)
+    try {
+      await deleteUser.execute({ userId: user.id })
+      setPanel(null)
+      setNotice(`Se ha eliminado la cuenta de ${user.fullName} y todas sus reservas.`)
+      reload()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function reset(user: ManagedUser) {
+    setError(null)
+    setBusy(true)
+    try {
+      const password = await resetUserPassword.execute({ userId: user.id })
+      setPanel({ kind: 'temporary', userId: user.id, password })
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -61,6 +99,7 @@ export default function AdminUsers() {
         </Select>
       </Field>
       <ErrorMessage error={error} />
+      <OkMessage text={notice} />
       {users === null && !error && <Loading />}
       {users?.length === 0 && <EmptyState title="No hay usuarios en este estado." />}
       <ul className="grid gap-3">
@@ -85,16 +124,112 @@ export default function AdminUsers() {
               {u.role === 'ADMIN' ? (
                 <Badge tone="accent">Administrador</Badge>
               ) : (
-                allowedStatusChanges(u.status).map((to) => (
-                  <Button key={to} variant={actionFor(u.status, to).variant} onClick={() => change(u, to)}>
-                    {actionFor(u.status, to).label}
+                <>
+                  {allowedStatusChanges(u.status).map((to) => (
+                    <Button key={to} variant={actionFor(u.status, to).variant} onClick={() => change(u, to)}>
+                      {actionFor(u.status, to).label}
+                    </Button>
+                  ))}
+                  {u.status === 'ACTIVE' && (
+                    <Button variant="secondary" onClick={() => setPanel({ kind: 'reset', userId: u.id })}>
+                      Restablecer contraseña
+                    </Button>
+                  )}
+                  <Button variant="danger" onClick={() => setPanel({ kind: 'delete', userId: u.id })}>
+                    Eliminar
                   </Button>
-                ))
+                </>
               )}
             </div>
+            {panel?.userId === u.id && (
+              <UserPanel
+                panel={panel}
+                user={u}
+                busy={busy}
+                onCancel={() => setPanel(null)}
+                onDelete={() => remove(u)}
+                onReset={() => reset(u)}
+              />
+            )}
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+function UserPanel({
+  panel,
+  user,
+  busy,
+  onCancel,
+  onDelete,
+  onReset,
+}: {
+  panel: Panel
+  user: ManagedUser
+  busy: boolean
+  onCancel: () => void
+  onDelete: () => void
+  onReset: () => void
+}) {
+  const [copied, setCopied] = useState(false)
+
+  if (panel.kind === 'temporary') {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(panel.password)
+        setCopied(true)
+      } catch {
+        setCopied(false) // sin permiso del navegador: la persona puede seleccionarla y copiarla a mano
+      }
+    }
+    return (
+      <div role="status" className="w-full rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <p>
+          Contraseña temporal de <strong>{user.fullName}</strong>. Solo se muestra ahora: entrégasela por un canal
+          seguro. Tendrá que cambiarla al entrar y sus sesiones abiertas se han cerrado.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <code className="select-all rounded-lg bg-white px-3 py-2 font-mono text-base font-bold tracking-wide">
+            {panel.password}
+          </code>
+          <Button variant="secondary" onClick={copy}>
+            {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+            {copied ? 'Copiada' : 'Copiar'}
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
+            Ya la he anotado
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const isDelete = panel.kind === 'delete'
+  return (
+    <div role="group" aria-label={isDelete ? 'Confirmar eliminación' : 'Confirmar restablecimiento'} className="w-full rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+      <p>
+        {isDelete ? (
+          <>
+            ¿Eliminar la cuenta de <strong>{user.fullName}</strong>? Se borrarán también <strong>todas sus
+            reservas</strong> (pasadas y futuras) y no se puede deshacer.
+          </>
+        ) : (
+          <>
+            ¿Restablecer la contraseña de <strong>{user.fullName}</strong>? Se generará una contraseña temporal, se
+            cerrarán sus sesiones abiertas y tendrá que cambiarla al entrar.
+          </>
+        )}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button variant="danger" loading={busy} onClick={isDelete ? onDelete : onReset}>
+          {isDelete ? 'Sí, eliminar' : 'Sí, restablecer'}
+        </Button>
+        <Button variant="secondary" onClick={onCancel} disabled={busy}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
   )
 }

@@ -13,6 +13,8 @@ import { registerUserUseCase } from '@/application/user/usecase/registerUser'
 import { cancelBookingUseCase } from '@/application/booking/usecase/cancelBooking'
 import { cancelBookingSeriesUseCase } from '@/application/booking/usecase/cancelBookingSeries'
 import { changeUserStatusUseCase } from '@/application/user/usecase/changeUserStatus'
+import { deleteUserUseCase } from '@/application/user/usecase/deleteUser'
+import { resetUserPasswordUseCase } from '@/application/user/usecase/resetUserPassword'
 import { createBookingUseCase } from '@/application/booking/usecase/createBooking'
 import { createLocationUseCase } from '@/application/location/usecase/createLocation'
 import { createRecurringBookingUseCase } from '@/application/booking/usecase/createRecurringBooking'
@@ -78,6 +80,8 @@ export function createUseCases(http: HttpClient = httpRequest) {
     cancelBookingSeries: cancelBookingSeriesUseCase(bookings),
     changePassword: changePasswordUseCase(profile),
     changeUserStatus: changeUserStatusUseCase(users),
+    deleteUser: deleteUserUseCase(users),
+    resetUserPassword: resetUserPasswordUseCase(users),
     createBooking: createBookingUseCase(bookings),
     createLocation: createLocationUseCase(locations),
     createRecurringBooking: createRecurringBookingUseCase(bookings),

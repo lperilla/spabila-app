@@ -92,6 +92,8 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     await uc.activateLocation.execute(2)
     await uc.deactivateLocation.execute(2)
     await uc.changeUserStatus.execute({ userId: 4, status: 'ACTIVE' })
+    await uc.resetUserPassword.execute({ userId: 4 })
+    await uc.deleteUser.execute({ userId: 4 })
     await uc.removeClosure.execute({ locationId: 2, closureId: 8 })
     await uc.addClosure.execute({ locationId: 2, start, end: start })
 
@@ -108,6 +110,8 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
       'POST /api/admin/locations/2/active true',
       'POST /api/admin/locations/2/active false',
       'POST /api/admin/users/4/status',
+      'POST /api/admin/users/4/password-reset',
+      'DELETE /api/admin/users/4',
       'DELETE /api/admin/locations/2/closures/8',
       'POST /api/admin/locations/2/closures',
     ])

@@ -8,7 +8,7 @@ import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
 import com.spabila.domain.user.port.out.UserPort;
 
-/** Avisos de la cuenta: alta, estado, contraseña y perfil. Se llama dentro de la unidad de trabajo de la operación. */
+/** Avisos de la cuenta: alta, estado, contraseña, borrado y perfil. Se llama dentro de la unidad de trabajo de la operación. */
 public class AccountNotifier {
 
     private final UserPort users;
@@ -38,6 +38,15 @@ public class AccountNotifier {
 
     public void passwordChanged(User user) {
         notifications.enqueue(factory.passwordChanged(user));
+    }
+
+    public void passwordResetByAdmin(User user) {
+        notifications.enqueue(factory.passwordResetByAdmin(user));
+    }
+
+    /** Se llama antes de borrar la cuenta: el aviso lleva ya los datos del correo y no depende del usuario. */
+    public void accountDeleted(User user) {
+        notifications.enqueue(factory.accountDeleted(user));
     }
 
     public void profileUpdated(User user) {

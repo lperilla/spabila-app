@@ -5,7 +5,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
 import com.spabila.api.rest.security.AppPrincipal;
-import com.spabila.domain.user.port.in.IsUserActiveUseCase;
+import com.spabila.domain.user.model.UserAccess;
+import com.spabila.domain.user.port.in.GetUserAccessUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,11 +21,11 @@ abstract class ApiTestSupport {
     MockMvc mvc;
 
     @MockitoBean
-    IsUserActiveUseCase isUserActive;
+    GetUserAccessUseCase getUserAccess;
 
     @BeforeEach
     void usersAreActive() {
-        when(isUserActive.execute(anyLong())).thenReturn(true);
+        when(getUserAccess.execute(anyLong())).thenReturn(new UserAccess(true, false, null));
     }
 
     static RequestPostProcessor loggedAs(long id, String role) {

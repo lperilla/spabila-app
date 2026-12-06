@@ -194,7 +194,8 @@ function DataCard({ profile, onChange }: { profile: UserProfile; onChange: (p: U
   )
 }
 
-function PasswordCard({ profile }: { profile: UserProfile }) {
+/** Cambio de contraseña propia. También lo usa la pantalla del cambio obligatorio de una contraseña temporal. */
+export function PasswordCard({ profile, onChanged }: { profile: Pick<UserProfile, 'email' | 'fullName'>; onChanged?: () => void }) {
   const { changePassword } = useUseCases()
   const notice = useNotice()
   const [busy, setBusy] = useState(false)
@@ -221,6 +222,7 @@ function PasswordCard({ profile }: { profile: UserProfile }) {
       setNext('')
       setRepeat('')
       notice.done('Contraseña cambiada.')
+      onChanged?.()
     } catch (err) {
       notice.fail(err)
     } finally {

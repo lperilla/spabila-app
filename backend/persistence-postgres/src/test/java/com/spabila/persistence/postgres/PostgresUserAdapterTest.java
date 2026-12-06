@@ -81,6 +81,37 @@ class PostgresUserAdapterTest extends PostgresTestSupport {
     }
 
     @Test
+    void restablecerMarcaLaContrasenaTemporalYCambiarlaLaQuita() {
+        User created = newUser("ana@example.com");
+        Instant at = Instant.parse("2026-12-06T10:00:00Z");
+
+        users.resetPassword(created.id(), "temporal", at);
+
+        User reset = users.findById(created.id()).orElseThrow();
+        assertThat(reset.mustChangePassword()).isTrue();
+        assertThat(reset.credentialsResetAt()).isEqualTo(at);
+        assertThat(users.findCredentialsByEmail("ana@example.com").orElseThrow().passwordHash()).isEqualTo("temporal");
+
+        users.updatePasswordHash(created.id(), "propia");
+
+        User changed = users.findById(created.id()).orElseThrow();
+        assertThat(changed.mustChangePassword()).isFalse();
+        assertThat(changed.credentialsResetAt()).isEqualTo(at);
+    }
+
+    @Test
+    void borrarElUsuarioQuitaTambienLaFoto() {
+        User created = newUser("ana@example.com");
+        photos.save(created.id(), ProfilePhoto.of(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 2},
+                Instant.parse("2026-12-05T10:00:00Z")));
+
+        users.delete(created.id());
+
+        assertThat(users.findById(created.id())).isEmpty();
+        assertThat(photos.find(created.id())).isEmpty();
+    }
+
+    @Test
     void laFotoSeGuardaSeReemplazaYSeBorra() {
         User created = newUser("ana@example.com");
         long id = created.id();

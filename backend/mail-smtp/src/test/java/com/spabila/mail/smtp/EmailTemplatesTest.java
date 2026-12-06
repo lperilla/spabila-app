@@ -90,6 +90,17 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void theAdminResetAndDeletionNoticesAreRendered() {
+        var reset = templates.render(new Notification(NotificationType.PASSWORD_RESET_BY_ADMIN, "ana@a.es", "Ana", Map.of(), null));
+        var deleted = templates.render(new Notification(NotificationType.ACCOUNT_DELETED, "ana@a.es", "Ana", Map.of(), null));
+
+        assertTrue(reset.subject().contains("restablecido"));
+        assertTrue(reset.text().contains("contraseña temporal"));
+        assertTrue(deleted.subject().contains("eliminada"));
+        assertTrue(deleted.text().contains("todas tus reservas"));
+    }
+
+    @Test
     void thePasswordNoticeNeverMentionsAPassword() {
         var email = templates.render(new Notification(NotificationType.PASSWORD_CHANGED, "ana@a.es", "Ana", Map.of(), null));
         assertTrue(email.text().contains("Si no has sido tú"));

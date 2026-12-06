@@ -12,6 +12,8 @@ export interface CurrentUser {
   readonly role: UserRole
   /** Dirección de su foto, si la tiene (cambia al cambiarla, para no usar una antigua de la caché). */
   readonly photoUrl?: string
+  /** Su contraseña es temporal (la fijó un administrador): debe cambiarla antes de seguir. */
+  readonly mustChangePassword?: boolean
 }
 
 /** Lo que la persona ve y edita de sí misma. Teléfono y cargo son opcionales. */

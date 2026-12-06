@@ -40,6 +40,11 @@ Una base ya creada antes del logo y el nombre del sitio necesita sus dos tablas:
 Una base ya creada antes de las notificaciones necesita la bandeja de salida:
 `CREATE TABLE notification_outbox (...)` y su índice, tal como están en `deployment/db/schema.sql`.
 
+Una base ya creada antes de la contraseña temporal y los cierres recurrentes necesita dos columnas y una tabla:
+`ALTER TABLE app_user ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE; ALTER TABLE app_user ADD COLUMN IF NOT EXISTS credentials_reset_at TIMESTAMPTZ;`
+y `CREATE TABLE location_recurring_closure (...)` con su índice `recurring_closure_location_idx`, tal como están en `deployment/db/schema.sql`.
+Sin ellas el backend no arranca (`Schema-validation: missing column`).
+
 Los avisos por correo se ven en desarrollo con Mailpit (`compose.dev.yaml`, bandeja en http://localhost:8025). Arranca el backend con
 `SPABILA_MAIL_HOST=localhost SPABILA_MAIL_PORT=1025 SPABILA_MAIL_FROM=spabila@localhost SPABILA_PUBLIC_URL=http://localhost:5173`.
 
@@ -158,8 +163,7 @@ genérico: la organización que despliegue el servicio debe revisarlo y, si proc
 ## Estado del MVP
 
 Los cuatro hitos están hechos: reservas con validaciones de dominio y restricción de exclusión en PostgreSQL;
-registro y aprobación de usuarios; lugares, espacios, horarios y cierres con panel de administración; cancelar,
+registro y aprobación de usuarios, con eliminación de cuentas (y sus reservas) y contraseña temporal con cambio obligatorio por el administrador; lugares, espacios, horarios y cierres con panel de administración; cancelar,
 finalizar y ampliar reservas, "Mis reservas" (tabla paginada con histórico y filtros por estado, sala, fechas, serie y motivo) y calendario semanal como pantalla principal (por sitio, filtrable por sala, con cambio de semana, reserva pulsando un hueco libre y gestión desde el propio calendario; las de otras personas muestran el tramo y el nombre de quien reservó, nunca su correo ni el motivo; el formulario solo ofrece horas dentro del horario del sitio, y lo abierto, cerrado y pasado se distinguen por color y rayado); vista de día con las salas en filas y las horas en columnas (elegir día y sala o todas); reservas recurrentes al estilo Outlook (cada N semanas, en uno o varios días de la semana, hasta una fecha o un número de reservas, de 2 a 52 en total, a la misma hora local del lugar, con vista previa de las fechas; todo o nada: si una fecha está ocupada o cae fuera de horario no se crea ninguna; se puede cancelar solo una ocurrencia o esa y las siguientes); modificar una reserva futura (otra sala, día u hora; en una serie solo cambia esa ocurrencia); cierres puntuales (festivos, obras) visibles en el calendario y sin horas ofrecidas en los formularios; perfil de usuario (nombre, teléfono, cargo, contraseña y foto, que solo ven su dueño y los administradores); política de contraseñas (10 caracteres como mínimo, con mayúscula, minúscula, número y carácter especial); avisos por correo con invitación de calendario (`.ics`) que se cancela sola al cancelar la reserva; nombre y logo de la compañía del sitio, que sube el administrador y se ven junto al de spabila (también en la portada y el acceso); identidad visual oficial de spabila (logo, paleta azul profundo y turquesa) y portada pública; accesibilidad, privacidad y copias de seguridad.
 
-Fuera del MVP: recurrencia diaria, mensual o anual y excepciones dentro de una serie, recordatorios y preferencias de notificación, informes, vista mensual, recuperación de contraseña, borrado de cuentas desde la
-interfaz y multi-tenant.
+Fuera del MVP: recurrencia diaria, mensual o anual y excepciones dentro de una serie, recordatorios y preferencias de notificación, informes, vista mensual, recuperación de contraseña por autoservicio y multi-tenant.

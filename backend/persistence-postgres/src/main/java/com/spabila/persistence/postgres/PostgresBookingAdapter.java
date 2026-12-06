@@ -53,6 +53,12 @@ class PostgresBookingAdapter implements BookingPort {
     }
 
     @Override
+    @Transactional
+    public void deleteByUser(long userId) {
+        jpa.deleteAllByUser(userId);
+    }
+
+    @Override
     public List<Booking> findConfirmedBySeries(String seriesId) {
         return jpa.findBySeriesIdAndStatusOrderByStartTime(seriesId, BookingStatus.CONFIRMED)
                 .stream().map(BookingEntity::toDomain).toList();

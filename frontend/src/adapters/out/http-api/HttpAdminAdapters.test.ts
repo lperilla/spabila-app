@@ -110,6 +110,16 @@ describe('HttpUserAdapter', () => {
     await new HttpUserAdapter(h as never).changeStatus({ userId: 4, status: 'ACTIVE' })
     expect(h).toHaveBeenCalledWith('/api/admin/users/4/status', 'POST', { status: 'ACTIVE' })
   })
+  it('delete: DELETE /api/admin/users/{id}', async () => {
+    const h = http(null)
+    await new HttpUserAdapter(h as never).delete({ userId: 4 })
+    expect(h).toHaveBeenCalledWith('/api/admin/users/4', 'DELETE')
+  })
+  it('resetPassword: POST /password-reset y devuelve la contraseña temporal', async () => {
+    const h = http({ temporaryPassword: 'Temporal-123' })
+    expect(await new HttpUserAdapter(h as never).resetPassword({ userId: 4 })).toBe('Temporal-123')
+    expect(h).toHaveBeenCalledWith('/api/admin/users/4/password-reset', 'POST')
+  })
 })
 
 describe('HttpBookingAdapter.listUpcoming', () => {

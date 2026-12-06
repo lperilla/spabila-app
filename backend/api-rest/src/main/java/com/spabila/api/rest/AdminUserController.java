@@ -2,12 +2,19 @@ package com.spabila.api.rest;
 
 import com.spabila.api.rest.security.AppPrincipal;
 import com.spabila.domain.user.command.ChangeUserStatusCommand;
+import com.spabila.domain.user.command.DeleteUserCommand;
+import com.spabila.domain.user.command.ResetUserPasswordCommand;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
 import com.spabila.domain.user.port.in.ChangeUserStatusUseCase;
+import com.spabila.domain.user.port.in.DeleteUserUseCase;
 import com.spabila.domain.user.port.in.ListUsersUseCase;
+import com.spabila.domain.user.port.in.ResetUserPasswordUseCase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,12 +34,20 @@ class AdminUserController {
     record StatusRequest(@NotNull UserStatus status) {
     }
 
+    record TemporaryPasswordDto(String temporaryPassword) {
+    }
+
     private final ListUsersUseCase listUsers;
     private final ChangeUserStatusUseCase changeUserStatus;
+    private final DeleteUserUseCase deleteUser;
+    private final ResetUserPasswordUseCase resetUserPassword;
 
-    AdminUserController(ListUsersUseCase listUsers, ChangeUserStatusUseCase changeUserStatus) {
+    AdminUserController(ListUsersUseCase listUsers, ChangeUserStatusUseCase changeUserStatus,
+                        DeleteUserUseCase deleteUser, ResetUserPasswordUseCase resetUserPassword) {
         this.listUsers = listUsers;
         this.changeUserStatus = changeUserStatus;
+        this.deleteUser = deleteUser;
+        this.resetUserPassword = resetUserPassword;
     }
 
     @GetMapping
@@ -44,5 +59,19 @@ class AdminUserController {
     UserDto changeStatus(@AuthenticationPrincipal AppPrincipal actor, @PathVariable long id,
                          @Valid @RequestBody StatusRequest request) {
         return UserDto.from(changeUserStatus.execute(new ChangeUserStatusCommand(actor.id(), id, request.status())));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal AppPrincipal actor, @PathVariable long id) {
+        deleteUser.execute(new DeleteUserCommand(actor.id(), id));
+    }
+
+    /** La contraseña temporal solo viaja en esta respuesta: no se guarda ni se envía por correo. */
+    @PostMapping("/{id}/password-reset")
+    ResponseEntity<TemporaryPasswordDto> resetPassword(@AuthenticationPrincipal AppPrincipal actor,
+                                                       @PathVariable long id) {
+        String temporary = resetUserPassword.execute(new ResetUserPasswordCommand(actor.id(), id));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new TemporaryPasswordDto(temporary));
     }
 }

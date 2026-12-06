@@ -10,6 +10,14 @@ export interface ChangeUserStatusCommand {
   readonly status: UserStatus
 }
 
+export interface DeleteUserCommand {
+  readonly userId: number
+}
+
+export interface ResetUserPasswordCommand {
+  readonly userId: number
+}
+
 export interface AuthenticateUserCommand {
   readonly email: string
   readonly password: string

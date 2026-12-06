@@ -9,9 +9,11 @@ import com.spabila.application.user.usecase.RemoveProfilePhotoService;
 import com.spabila.application.user.usecase.SetProfilePhotoService;
 import com.spabila.application.user.usecase.UpdateProfileService;
 import com.spabila.application.user.usecase.ChangeUserStatusService;
-import com.spabila.application.user.usecase.IsUserActiveService;
+import com.spabila.application.user.usecase.DeleteUserService;
+import com.spabila.application.user.usecase.GetUserAccessService;
 import com.spabila.application.user.usecase.ListUsersService;
 import com.spabila.application.user.usecase.RegisterUserService;
+import com.spabila.application.user.usecase.ResetUserPasswordService;
 import com.spabila.domain.user.port.in.AuthenticateUserUseCase;
 import com.spabila.domain.user.port.in.ChangePasswordUseCase;
 import com.spabila.domain.user.port.in.GetMyProfileUseCase;
@@ -20,9 +22,12 @@ import com.spabila.domain.user.port.in.RemoveProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.SetProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.UpdateProfileUseCase;
 import com.spabila.domain.user.port.in.ChangeUserStatusUseCase;
-import com.spabila.domain.user.port.in.IsUserActiveUseCase;
+import com.spabila.domain.user.port.in.DeleteUserUseCase;
+import com.spabila.domain.user.port.in.GetUserAccessUseCase;
 import com.spabila.domain.user.port.in.ListUsersUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
+import com.spabila.domain.user.port.in.ResetUserPasswordUseCase;
+import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.notification.port.out.UnitOfWorkPort;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPhotoPort;
@@ -30,6 +35,7 @@ import com.spabila.domain.user.port.out.UserPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.security.SecureRandom;
 import java.time.Clock;
 
 @Configuration
@@ -57,8 +63,20 @@ class UserUseCaseConfig {
     }
 
     @Bean
-    IsUserActiveUseCase isUserActive(UserPort users) {
-        return new IsUserActiveService(users);
+    DeleteUserUseCase deleteUser(UserPort users, BookingPort bookings, UnitOfWorkPort unitOfWork,
+                                 AccountNotifier notifier) {
+        return new DeleteUserService(users, bookings, unitOfWork, notifier);
+    }
+
+    @Bean
+    ResetUserPasswordUseCase resetUserPassword(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
+                                               AccountNotifier notifier, Clock clock) {
+        return new ResetUserPasswordService(users, hasher, unitOfWork, notifier, clock, new SecureRandom());
+    }
+
+    @Bean
+    GetUserAccessUseCase getUserAccess(UserPort users) {
+        return new GetUserAccessService(users);
     }
 
     @Bean

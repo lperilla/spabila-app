@@ -51,6 +51,15 @@ public class NotificationFactory {
         return to(NotificationType.PASSWORD_CHANGED, user, Map.of());
     }
 
+    /** Aviso de que un administrador fijó una contraseña temporal. Nunca lleva la contraseña. */
+    public Notification passwordResetByAdmin(User user) {
+        return to(NotificationType.PASSWORD_RESET_BY_ADMIN, user, Map.of());
+    }
+
+    public Notification accountDeleted(User user) {
+        return to(NotificationType.ACCOUNT_DELETED, user, Map.of());
+    }
+
     public Notification profileUpdated(User user) {
         return to(NotificationType.PROFILE_UPDATED, user, Map.of());
     }

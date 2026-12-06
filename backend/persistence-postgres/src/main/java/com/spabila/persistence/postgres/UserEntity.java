@@ -6,6 +6,8 @@ import com.spabila.domain.user.model.UserCredentials;
 import com.spabila.domain.user.model.UserStatus;
 import jakarta.persistence.*;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "app_user")
 class UserEntity {
@@ -34,6 +36,12 @@ class UserEntity {
     @Column(name = "job_title")
     String jobTitle;
 
+    @Column(name = "must_change_password", nullable = false)
+    boolean mustChangePassword;
+
+    @Column(name = "credentials_reset_at")
+    Instant credentialsResetAt;
+
     static UserEntity fromDomain(User user, String passwordHash) {
         var entity = new UserEntity();
         entity.email = user.email();
@@ -47,7 +55,8 @@ class UserEntity {
     }
 
     User toDomain() {
-        return new User(id, email, fullName, Role.valueOf(role), UserStatus.valueOf(status), phone, jobTitle);
+        return new User(id, email, fullName, Role.valueOf(role), UserStatus.valueOf(status), phone, jobTitle,
+                mustChangePassword, credentialsResetAt);
     }
 
     UserCredentials toCredentials() {

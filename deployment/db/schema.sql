@@ -12,6 +12,10 @@ CREATE TABLE app_user (
     status        VARCHAR(10)  NOT NULL CHECK (status IN ('PENDING', 'ACTIVE', 'REJECTED', 'BLOCKED')),
     phone         VARCHAR(30),
     job_title     VARCHAR(100),
+    -- Contraseña temporal fijada por un administrador: hay que cambiarla al entrar. credentials_reset_at cierra
+    -- las sesiones anteriores.
+    must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+    credentials_reset_at TIMESTAMPTZ,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 

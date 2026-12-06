@@ -65,6 +65,17 @@ final class EmailTemplates {
                 intro = "Hola" + name + ", la contraseña de tu cuenta se ha cambiado hace un momento. Si no has sido "
                         + "tú, avisa cuanto antes a quien administra el servicio.";
             }
+            case PASSWORD_RESET_BY_ADMIN -> {
+                subject = "Un administrador ha restablecido tu contraseña de spabila";
+                intro = "Hola" + name + ", un administrador ha restablecido la contraseña de tu cuenta con una "
+                        + "contraseña temporal, que te entregará por otro medio. Al entrar tendrás que elegir una "
+                        + "contraseña nueva. Si no esperabas este cambio, avisa cuanto antes a quien administra el servicio.";
+            }
+            case ACCOUNT_DELETED -> {
+                subject = "Tu cuenta de spabila ha sido eliminada";
+                intro = "Hola" + name + ", un administrador ha eliminado tu cuenta de spabila y todas tus reservas. "
+                        + "Ya no podrás entrar. Si crees que es un error, contacta con quien administra el servicio.";
+            }
             case PROFILE_UPDATED -> {
                 subject = "Se han actualizado tus datos en spabila";
                 intro = "Hola" + name + ", se han actualizado los datos de tu perfil. Si no has sido tú, avisa "

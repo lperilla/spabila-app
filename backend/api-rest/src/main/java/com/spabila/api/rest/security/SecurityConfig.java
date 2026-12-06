@@ -1,6 +1,6 @@
 package com.spabila.api.rest.security;
 
-import com.spabila.domain.user.port.in.IsUserActiveUseCase;
+import com.spabila.domain.user.port.in.GetUserAccessUseCase;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,7 +35,7 @@ class SecurityConfig {
      */
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contextRepository,
-                                    IsUserActiveUseCase isUserActive) throws Exception {
+                                    GetUserAccessUseCase getUserAccess) throws Exception {
         return http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -56,7 +56,7 @@ class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-                .addFilterBefore(new ActiveUserFilter(isUserActive), AuthorizationFilter.class)
+                .addFilterBefore(new ActiveUserFilter(getUserAccess), AuthorizationFilter.class)
                 .build();
     }
 }

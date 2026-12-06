@@ -11,6 +11,7 @@ const toCurrentUser = (d: CurrentUserDto): CurrentUser => ({
   fullName: d.fullName,
   role: d.role,
   photoUrl: photoUrl(d.id, d.hasPhoto, d.photoVersion),
+  mustChangePassword: d.mustChangePassword ?? false,
 })
 
 /** Adaptador de salida: implementa `SessionPort` contra `/api/auth`. */

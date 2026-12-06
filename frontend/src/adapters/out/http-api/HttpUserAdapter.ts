@@ -1,7 +1,13 @@
-import type { ChangeUserStatusCommand, ListUsersQuery, RegisterUserCommand } from '@/domain/user/command'
+import type {
+  ChangeUserStatusCommand,
+  DeleteUserCommand,
+  ListUsersQuery,
+  RegisterUserCommand,
+  ResetUserPasswordCommand,
+} from '@/domain/user/command'
 import type { ManagedUser, Registration } from '@/domain/user/model'
 import type { UserPort } from '@/domain/user/port/out/UserPort'
-import type { ManagedUserDto, RegistrationDto } from './dto'
+import type { ManagedUserDto, RegistrationDto, TemporaryPasswordDto } from './dto'
 import type { HttpClient } from './HttpClient'
 
 const toUser = (d: ManagedUserDto): ManagedUser => ({
@@ -34,5 +40,14 @@ export class HttpUserAdapter implements UserPort {
     return toUser(
       await this.http<ManagedUserDto>(`/api/admin/users/${command.userId}/status`, 'POST', { status: command.status }),
     )
+  }
+
+  async delete(command: DeleteUserCommand): Promise<void> {
+    await this.http<null>(`/api/admin/users/${command.userId}`, 'DELETE')
+  }
+
+  async resetPassword(command: ResetUserPasswordCommand): Promise<string> {
+    const reset = await this.http<TemporaryPasswordDto>(`/api/admin/users/${command.userId}/password-reset`, 'POST')
+    return reset.temporaryPassword
   }
 }

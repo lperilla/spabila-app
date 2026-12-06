@@ -38,8 +38,8 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             ceden a terceros.
           </p>
           <p>
-            Te enviamos correos técnicos, nunca publicidad: solicitud, aprobación o bloqueo de tu cuenta, cambio de
-            contraseña o de datos de perfil, y confirmación, cambio o cancelación de tus reservas, con una invitación de
+            Te enviamos correos técnicos, nunca publicidad: solicitud, aprobación, bloqueo o eliminación de tu cuenta, cambio o
+            restablecimiento de contraseña por un administrador, cambio de datos de perfil, y confirmación, cambio o cancelación de tus reservas, con una invitación de
             calendario adjunta. Nunca incluyen tu contraseña. Los administradores reciben un aviso de cada solicitud
             de acceso nueva.
           </p>
@@ -64,7 +64,9 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
           <p>
             Puedes pedir acceso a tus datos, que los corrijan o que los supriman, o que bloqueen tu cuenta, contactando
             con la persona que administra este servicio en tu comunidad u organización, que es quien responde del
-            tratamiento.
+            tratamiento. Si un administrador elimina tu cuenta, se borran también tu foto y todas tus reservas. Si
+            restablece tu contraseña, te entrega una temporal que tendrás que cambiar al entrar; nunca te la envía por
+            correo.
           </p>
         </Section>
       </Card>

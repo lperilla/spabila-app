@@ -5,6 +5,7 @@ import { useSiteInfo } from './hooks/useSiteInfo'
 import Admin from './pages/admin/Admin'
 import Auth from './pages/Auth'
 import Calendar from './pages/Calendar'
+import ChangeTemporaryPassword from './pages/ChangeTemporaryPassword'
 import Landing from './pages/Landing'
 import MyBookings from './pages/MyBookings'
 import Profile from './pages/Profile'
@@ -28,7 +29,7 @@ export default function App() {
 
   // Al cambiar de pantalla: título propio y foco al contenido, para que lectores de pantalla y teclado
   // se enteren del cambio (no hay recarga de página).
-  const screen = me === undefined ? 'loading' : me === null ? guest.screen : view
+  const screen = me === undefined ? 'loading' : me === null ? guest.screen : me.mustChangePassword ? 'password' : view
   const previousScreen = useRef('loading')
   useEffect(() => {
     const titles: Record<string, string> = {
@@ -39,6 +40,7 @@ export default function App() {
       admin: 'Administración',
       privacy: 'Política de privacidad',
       profile: 'Mi perfil',
+      password: 'Elige tu contraseña',
     }
     document.title = `${titles[screen] ?? 'Spabila'} · Spabila`
     // No se roba el foco en la carga inicial: así el primer Tab sigue llegando al enlace de salto.
@@ -87,6 +89,28 @@ export default function App() {
             onShowPrivacy={() => setGuest((g) => ({ ...g, screen: 'privacy', from: 'landing' }))}
           />
         )}
+      </>
+    )
+  }
+
+  if (me.mustChangePassword) {
+    return (
+      <>
+        <SkipLink />
+        <header className="border-b border-slate-200/80 bg-white">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+            <Logo site={site} />
+            <button
+              type="button"
+              onClick={signOut}
+              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+            >
+              <LogOut className="size-5" aria-hidden="true" />
+              Salir
+            </button>
+          </div>
+        </header>
+        <ChangeTemporaryPassword me={me} onChanged={refresh} />
       </>
     )
   }

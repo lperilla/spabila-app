@@ -62,4 +62,7 @@ public interface BookingPort {
      *         si el nuevo intervalo solapa con otra reserva confirmada del mismo espacio
      */
     Booking update(Booking booking);
+
+    /** Borra todas las reservas del usuario (pasadas, futuras y de series). */
+    void deleteByUser(long userId);
 }

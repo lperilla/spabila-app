@@ -36,6 +36,18 @@ class NotificationFactoryTest {
     }
 
     @Test
+    void elAvisoDeRestablecimientoYDeBorradoVanAlUsuarioSinDatosExtra() {
+        var reset = factory.passwordResetByAdmin(ana);
+        var deleted = factory.accountDeleted(ana);
+
+        assertEquals(NotificationType.PASSWORD_RESET_BY_ADMIN, reset.type());
+        assertEquals(NotificationType.ACCOUNT_DELETED, deleted.type());
+        assertEquals("ana@a.es", reset.recipientEmail());
+        assertTrue(reset.data().isEmpty());
+        assertNull(deleted.invite());
+    }
+
+    @Test
     void anAccountNoticeHasNoInvite() {
         var n = factory.accountRequested(ana);
         assertEquals(NotificationType.ACCOUNT_REQUESTED, n.type());

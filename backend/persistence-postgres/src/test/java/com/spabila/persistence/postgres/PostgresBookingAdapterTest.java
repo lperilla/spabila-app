@@ -48,6 +48,21 @@ class PostgresBookingAdapterTest extends PostgresTestSupport {
     }
 
     @Test
+    void borrarLasReservasDeUnUsuarioNoTocaLasDeOtrosYPermiteBorrarlo() {
+        Booking mine = book(spaceId, hours(0, 1));
+        Booking series = bookings.createIfAvailable(Booking.newConfirmed(userId, spaceId, hours(5, 6), "otra"));
+        Booking theirs = bookings.createIfAvailable(Booking.newConfirmed(otherUserId, spaceId, hours(2, 3), "suya"));
+
+        bookings.deleteByUser(userId);
+        users.delete(userId);
+
+        assertThat(bookings.findById(mine.id())).isEmpty();
+        assertThat(bookings.findById(series.id())).isEmpty();
+        assertThat(bookings.findById(theirs.id())).contains(theirs);
+        assertThat(users.findById(userId)).isEmpty();
+    }
+
+    @Test
     void guardaYDevuelveElIdentificador() {
         Booking saved = book(spaceId, hours(0, 1));
 
