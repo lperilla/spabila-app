@@ -1,5 +1,8 @@
 # Sistema de notificaciones por correo (con invitación de calendario)
 
+> **Estado: implementado.** Este documento es el plan de diseño aprobado; la descripción vigente del funcionamiento está en `CLAUDE.md` («Notificaciones por correo») y la configuración en `README.md`.
+> Cambios respecto al plan: la bandeja guarda los datos y la invitación en una sola columna `payload` (JSON, sin columna `invite`); se añadieron los avisos `PASSWORD_RESET_BY_ADMIN` y `ACCOUNT_DELETED` (el de restablecimiento no incluye la contraseña temporal); la invitación de las series lleva un evento por reserva. Pendiente de comprobar con Gmail y Outlook reales: la tarjeta de invitación de las series y la cancelación.
+
 ## Context
 Hoy spabila no avisa de nada: quien pide acceso no sabe cuándo se aprueba, y una reserva no deja rastro fuera de la app. Se añade el envío de correos para los hechos importantes y, en las reservas, una invitación de calendario (`.ics`) que la persona puede añadir a Gmail, Outlook o Apple Calendar, y que se **cancela** sola del calendario cuando se cancela la reserva.
 
