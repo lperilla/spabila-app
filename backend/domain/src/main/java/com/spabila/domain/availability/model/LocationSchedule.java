@@ -2,10 +2,12 @@ package com.spabila.domain.availability.model;
 
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.location.model.OpeningSlot;
+import com.spabila.domain.location.model.RecurringClosure;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.TimeInterval;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -15,10 +17,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Horario efectivo de un lugar: tramos semanales en hora local más cierres excepcionales.
- * Un lugar sin tramos está cerrado siempre.
+ * Horario efectivo de un lugar: tramos semanales en hora local más cierres excepcionales (un intervalo concreto)
+ * y cierres repetidos (una franja horaria que se repite cada semana). Un lugar sin tramos está cerrado siempre.
  */
-public record LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeInterval> closures) {
+public record LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeInterval> closures,
+                               List<RecurringClosure> recurringClosures) {
 
     public static final String OUTSIDE_HOURS = "OUTSIDE_OPENING_HOURS";
     public static final String CLOSED = "LOCATION_CLOSED";
@@ -26,6 +29,12 @@ public record LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeIn
     public LocationSchedule {
         slots = normalize(slots);
         closures = List.copyOf(closures);
+        recurringClosures = List.copyOf(recurringClosures);
+    }
+
+    /** Horario sin cierres repetidos. */
+    public LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeInterval> closures) {
+        this(zone, slots, closures, List.of());
     }
 
     /**
@@ -55,13 +64,19 @@ public record LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeIn
     }
 
     public LocationSchedule withSlots(List<OpeningSlot> newSlots) {
-        return new LocationSchedule(zone, newSlots, closures);
+        return new LocationSchedule(zone, newSlots, closures, recurringClosures);
     }
 
     public LocationSchedule withClosure(TimeInterval closure) {
         var all = new ArrayList<>(closures);
         all.add(closure);
-        return new LocationSchedule(zone, slots, all);
+        return new LocationSchedule(zone, slots, all, recurringClosures);
+    }
+
+    public LocationSchedule withRecurringClosure(RecurringClosure closure) {
+        var all = new ArrayList<>(recurringClosures);
+        all.add(closure);
+        return new LocationSchedule(zone, slots, closures, all);
     }
 
     /** Código de la regla incumplida, o vacío si el intervalo es reservable según este horario. */
@@ -79,7 +94,9 @@ public record LocationSchedule(ZoneId zone, List<OpeningSlot> slots, List<TimeIn
         if (!insideSlot) {
             return Optional.of(OUTSIDE_HOURS);
         }
-        if (closures.stream().anyMatch(interval::overlaps)) {
+        LocalDate date = start.toLocalDate();
+        if (closures.stream().anyMatch(interval::overlaps)
+                || recurringClosures.stream().anyMatch(c -> c.overlaps(date, from, to))) {
             return Optional.of(CLOSED);
         }
         return Optional.empty();

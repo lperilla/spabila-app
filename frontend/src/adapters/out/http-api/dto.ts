@@ -87,6 +87,19 @@ export interface ClosureDto {
   reason?: string
 }
 
+export interface CatalogRecurringClosureDto {
+  days: string[]
+  start: string
+  end: string
+  validFrom?: string | null
+  validUntil?: string | null
+  reason?: string | null
+}
+
+export interface RecurringClosureDto extends CatalogRecurringClosureDto {
+  id: number
+}
+
 export interface ManagedSpaceDto {
   id: number
   locationId: number

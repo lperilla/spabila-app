@@ -7,6 +7,7 @@ import com.spabila.domain.shared.vo.TimeInterval;
 import org.springframework.stereotype.Repository;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.ZoneId;
 
 @Repository
@@ -15,13 +16,16 @@ class PostgresLocationScheduleAdapter implements LocationSchedulePort {
     private final LocationJpaRepository locations;
     private final OpeningHourJpaRepository hours;
     private final ClosureJpaRepository closures;
+    private final RecurringClosureJpaRepository recurringClosures;
     private final Clock clock;
 
     PostgresLocationScheduleAdapter(LocationJpaRepository locations, OpeningHourJpaRepository hours,
-                                       ClosureJpaRepository closures, Clock clock) {
+                                       ClosureJpaRepository closures,
+                                    RecurringClosureJpaRepository recurringClosures, Clock clock) {
         this.locations = locations;
         this.hours = hours;
         this.closures = closures;
+        this.recurringClosures = recurringClosures;
         this.clock = clock;
     }
 
@@ -33,6 +37,10 @@ class PostgresLocationScheduleAdapter implements LocationSchedulePort {
         // Los cierres ya terminados no pueden afectar a ninguna reserva futura.
         var activeClosures = closures.findByLocationIdAndEndTimeAfter(locationId, clock.instant()).stream()
                 .map(c -> new TimeInterval(c.startTime, c.endTime)).toList();
-        return new LocationSchedule(ZoneId.of(location.timezone), slots, activeClosures);
+        ZoneId zone = ZoneId.of(location.timezone);
+        LocalDate today = clock.instant().atZone(zone).toLocalDate();
+        var activeRecurring = recurringClosures.findByLocationIdOrderByIdDesc(locationId).stream()
+                .map(RecurringClosureEntity::toDomain).filter(c -> !c.endedBefore(today)).toList();
+        return new LocationSchedule(zone, slots, activeClosures, activeRecurring);
     }
 }

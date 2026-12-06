@@ -1,10 +1,8 @@
 import { formatDate } from '@/domain/shared/time'
 import type { RecurrenceDraft } from '../hooks/useRecurrenceDraft'
 import { Field, Input, Muted } from '../kit'
+import WeekdayPicker from './WeekdayPicker'
 
-const LETTER = { MONDAY: 'L', TUESDAY: 'M', WEDNESDAY: 'X', THURSDAY: 'J', FRIDAY: 'V', SATURDAY: 'S', SUNDAY: 'D' } as const
-const LONG = { MONDAY: 'lunes', TUESDAY: 'martes', WEDNESDAY: 'miércoles', THURSDAY: 'jueves', FRIDAY: 'viernes', SATURDAY: 'sábado', SUNDAY: 'domingo' } as const
-const ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
 
 const short = (date: string) => formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' })
 const PREVIEW = 6
@@ -38,31 +36,7 @@ export default function RecurrenceFields({ draft }: { draft: RecurrenceDraft }) 
             />
           </Field>
 
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium text-slate-700">Se repite los</legend>
-            <div className="flex flex-wrap gap-2">
-              {ORDER.map((day) => {
-                const on = draft.days.includes(day)
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={LONG[day]}
-                    title={LONG[day]}
-                    onClick={() => draft.toggleDay(day)}
-                    className={`grid size-11 place-items-center rounded-full border text-sm font-semibold transition-colors ${
-                      on
-                        ? 'border-brand-600 bg-brand-600 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {LETTER[day]}
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
+          <WeekdayPicker legend="Se repite los" days={draft.days} onToggle={draft.toggleDay} />
 
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-sm font-medium text-slate-700">Termina</legend>

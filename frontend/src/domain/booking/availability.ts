@@ -1,9 +1,10 @@
-import type { CatalogClosure, CatalogLocation, CatalogSpace } from '../location/model'
+import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure, CatalogSpace } from '../location/model'
 import { addDays, DAYS, hhmm, minutesOf, nextSlotStart, weekdayIndex, zonedInstant, zonedParts } from '../shared/time'
 
 /** Cierres puntuales del lugar (festivos, obras). Sin ellos, solo cuenta el horario semanal. */
 interface WithClosures {
   readonly closures?: readonly CatalogClosure[]
+  readonly recurringClosures?: readonly CatalogRecurringClosure[]
 }
 type OpeningHours = Pick<CatalogLocation, 'openingHours'> & WithClosures & { readonly timezone?: string }
 type Place = Pick<CatalogLocation, 'openingHours' | 'timezone'> & WithClosures
@@ -30,6 +31,30 @@ export function closureRanges(closures: readonly CatalogClosure[], date: string,
     ranges.push({ start, end, reason: closure.reason })
   }
   return ranges.sort((a, b) => a.start - b.start)
+}
+
+/** Franjas de cierre semanal que se aplican en esa fecha del lugar, en minutos desde las 00:00. */
+export function recurringClosureRanges(closures: readonly CatalogRecurringClosure[], date: string): ClosureRange[] {
+  const day = DAYS[weekdayIndex(date)].day
+  return closures
+    .filter(
+      (c) =>
+        c.days.includes(day) && (!c.validFrom || date >= c.validFrom) && (!c.validUntil || date <= c.validUntil),
+    )
+    .map((c) => ({ start: minutesOf(c.start), end: minutesOf(c.end), reason: c.reason }))
+    .sort((a, b) => a.start - b.start)
+}
+
+/** Todos los cierres (puntuales y semanales) que tocan esa fecha, ordenados por hora de inicio. */
+export function closuresOn(
+  closures: readonly CatalogClosure[],
+  recurringClosures: readonly CatalogRecurringClosure[],
+  date: string,
+  timeZone: string,
+): ClosureRange[] {
+  return [...closureRanges(closures, date, timeZone), ...recurringClosureRanges(recurringClosures, date)].sort(
+    (a, b) => a.start - b.start,
+  )
 }
 
 function subtract(slots: [number, number][], cuts: readonly ClosureRange[]): [number, number][] {
@@ -62,8 +87,11 @@ export function openSlots(location: OpeningHours, date: string): [number, number
     if (last && o <= last[1]) last[1] = Math.max(last[1], c)
     else merged.push([o, c])
   }
-  if (!location.closures?.length || !location.timezone) return merged
-  return subtract(merged, closureRanges(location.closures, date, location.timezone))
+  const cuts = [
+    ...(location.closures?.length && location.timezone ? closureRanges(location.closures, date, location.timezone) : []),
+    ...recurringClosureRanges(location.recurringClosures ?? [], date),
+  ]
+  return cuts.length === 0 ? merged : subtract(merged, cuts)
 }
 
 /** Horas de inicio posibles: dentro del horario del sitio, que quepa la duración mínima y no pasadas si es hoy. */

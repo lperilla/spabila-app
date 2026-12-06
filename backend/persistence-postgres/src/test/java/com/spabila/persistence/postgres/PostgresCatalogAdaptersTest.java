@@ -29,6 +29,9 @@ class PostgresCatalogAdaptersTest extends PostgresTestSupport {
     PostgresClosureAdapter closures;
 
     @Autowired
+    PostgresRecurringClosureAdapter recurringClosures;
+
+    @Autowired
     PostgresLocationScheduleAdapter schedules;
 
     @Test
@@ -120,6 +123,29 @@ class PostgresCatalogAdaptersTest extends PostgresTestSupport {
         assertThat(schedule.zone()).isEqualTo(ZoneId.of("Europe/Madrid"));
         assertThat(schedule.slots()).hasSize(1);
         assertThat(schedule.closures()).containsExactly(future);
+    }
+
+    @Test
+    void guardaYRecuperaUnCierreRepetidoYElHorarioSoloCargaLosVigentes() {
+        long locationId = newLocation().id();
+        var weekend = new com.spabila.domain.location.model.RecurringClosure(null, locationId,
+                java.util.Set.of(java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SATURDAY),
+                java.time.LocalTime.of(13, 30), java.time.LocalTime.of(15, 30), null, null, "Comida");
+        var ended = new com.spabila.domain.location.model.RecurringClosure(null, locationId,
+                java.util.Set.of(java.time.DayOfWeek.MONDAY), java.time.LocalTime.of(9, 0),
+                java.time.LocalTime.of(10, 0), null, java.time.LocalDate.parse("2000-01-01"), "antiguo");
+
+        var saved = recurringClosures.add(weekend);
+        recurringClosures.add(ended);
+
+        assertThat(saved.id()).isNotNull();
+        assertThat(recurringClosures.findById(saved.id())).contains(saved);
+        assertThat(recurringClosures.findByLocation(locationId)).hasSize(2);
+        assertThat(schedules.load(locationId).recurringClosures()).containsExactly(saved);
+
+        recurringClosures.delete(saved.id());
+
+        assertThat(recurringClosures.findById(saved.id())).isEmpty();
     }
 
     @Test

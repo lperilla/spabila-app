@@ -1,4 +1,4 @@
-import type { Slot } from '../shared/time'
+import type { Day, Slot } from '../shared/time'
 
 export interface CatalogSpace {
   readonly id: number
@@ -25,6 +25,17 @@ export interface CatalogClosure {
   readonly reason?: string
 }
 
+/** Cierre semanal en una franja horaria, visible para quien reserva. Horas "HH:MM" y fechas AAAA-MM-DD en la hora local del lugar. */
+export interface CatalogRecurringClosure {
+  readonly days: readonly Day[]
+  readonly start: string
+  readonly end: string
+  /** Primer y último día (incluidos) en que se aplica; sin límite si falta. */
+  readonly validFrom?: string
+  readonly validUntil?: string
+  readonly reason?: string
+}
+
 /** Lugar tal y como lo gestiona un administrador (incluye si está activo). */
 export interface ManagedLocation {
   readonly id: number
@@ -41,4 +52,9 @@ export interface Closure {
   readonly start: string
   readonly end: string
   readonly reason?: string
+}
+
+/** Cierre semanal en una franja horaria (hora de comida, fines de semana…) tal y como lo gestiona un administrador. */
+export interface RecurringClosure extends CatalogRecurringClosure {
+  readonly id: number
 }

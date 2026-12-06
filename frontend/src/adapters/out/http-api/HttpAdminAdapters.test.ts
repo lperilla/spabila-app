@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { HttpCatalogAdapter } from './HttpCatalogAdapter'
 import { HttpClosureAdapter } from './HttpClosureAdapter'
 import { HttpLocationAdapter } from './HttpLocationAdapter'
 import { HttpOpeningHoursAdapter } from './HttpOpeningHoursAdapter'
@@ -128,5 +129,37 @@ describe('HttpBookingAdapter.listUpcoming', () => {
     const h = http([dto])
     expect(await new HttpBookingAdapter(h as never).listUpcoming()).toEqual([dto])
     expect(h).toHaveBeenCalledWith('/api/admin/bookings')
+  })
+})
+
+describe('cierres semanales (HttpClosureAdapter y HttpCatalogAdapter)', () => {
+  const dto = { id: 3, days: ['SATURDAY', 'SUNDAY'], start: '13:30', end: '15:30', validFrom: null, validUntil: '2027-12-31', reason: 'Comida' }
+  it('listRecurring: GET y mapeo de campos opcionales', async () => {
+    const h = http([dto])
+    expect(await new HttpClosureAdapter(h as never).listRecurring(2)).toEqual([
+      { id: 3, days: ['SATURDAY', 'SUNDAY'], start: '13:30', end: '15:30', validFrom: undefined, validUntil: '2027-12-31', reason: 'Comida' },
+    ])
+    expect(h).toHaveBeenCalledWith('/api/admin/locations/2/recurring-closures')
+  })
+  it('addRecurring: POST con días, franja y fechas vacías como ausentes', async () => {
+    const h = http(dto)
+    await new HttpClosureAdapter(h as never).addRecurring({
+      locationId: 2, days: ['SATURDAY', 'SUNDAY'], start: '13:30', end: '15:30', validFrom: '', validUntil: '2027-12-31', reason: '',
+    })
+    expect(h).toHaveBeenCalledWith('/api/admin/locations/2/recurring-closures', 'POST', {
+      days: ['SATURDAY', 'SUNDAY'], start: '13:30', end: '15:30', validFrom: undefined, validUntil: '2027-12-31', reason: undefined,
+    })
+  })
+  it('removeRecurring: DELETE', async () => {
+    const h = http(null)
+    await new HttpClosureAdapter(h as never).removeRecurring({ locationId: 2, closureId: 3 })
+    expect(h).toHaveBeenCalledWith('/api/admin/locations/2/recurring-closures/3', 'DELETE')
+  })
+  it('catálogo: GET /api/catalog/locations/{id}/recurring-closures', async () => {
+    const h = http([{ days: ['SUNDAY'], start: '13:30', end: '15:30' }])
+    expect(await new HttpCatalogAdapter(h as never).listRecurringClosures(2)).toEqual([
+      { days: ['SUNDAY'], start: '13:30', end: '15:30', validFrom: undefined, validUntil: undefined, reason: undefined },
+    ])
+    expect(h).toHaveBeenCalledWith('/api/catalog/locations/2/recurring-closures')
   })
 })

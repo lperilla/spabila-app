@@ -1,7 +1,7 @@
-import type { CatalogClosure, CatalogLocation } from '@/domain/location/model'
+import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure } from '@/domain/location/model'
 import type { CatalogPort } from '@/domain/location/port/out/CatalogPort'
 import type { Day } from '@/domain/shared/time'
-import type { CatalogClosureDto, CatalogLocationDto } from './dto'
+import type { CatalogClosureDto, CatalogLocationDto, CatalogRecurringClosureDto } from './dto'
 import type { HttpClient } from './HttpClient'
 
 const toLocation = (d: CatalogLocationDto): CatalogLocation => ({
@@ -22,6 +22,15 @@ const toLocation = (d: CatalogLocationDto): CatalogLocation => ({
 
 const toClosure = (d: CatalogClosureDto): CatalogClosure => ({ start: d.start, end: d.end, reason: d.reason ?? undefined })
 
+export const toRecurringClosure = (d: CatalogRecurringClosureDto): CatalogRecurringClosure => ({
+  days: d.days as Day[],
+  start: d.start,
+  end: d.end,
+  validFrom: d.validFrom ?? undefined,
+  validUntil: d.validUntil ?? undefined,
+  reason: d.reason ?? undefined,
+})
+
 /** Adaptador de salida: implementa `CatalogPort` contra `/api/catalog`. */
 export class HttpCatalogAdapter implements CatalogPort {
   constructor(private readonly http: HttpClient) {}
@@ -32,5 +41,11 @@ export class HttpCatalogAdapter implements CatalogPort {
 
   async listClosures(locationId: number): Promise<readonly CatalogClosure[]> {
     return (await this.http<CatalogClosureDto[]>(`/api/catalog/locations/${locationId}/closures`)).map(toClosure)
+  }
+
+  async listRecurringClosures(locationId: number): Promise<readonly CatalogRecurringClosure[]> {
+    return (await this.http<CatalogRecurringClosureDto[]>(`/api/catalog/locations/${locationId}/recurring-closures`)).map(
+      toRecurringClosure,
+    )
   }
 }

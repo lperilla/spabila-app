@@ -1,6 +1,10 @@
 import { activateLocationUseCase } from '@/application/location/usecase/activateLocation'
 import { activateSpaceUseCase } from '@/application/space/usecase/activateSpace'
 import { addClosureUseCase } from '@/application/location/usecase/addClosure'
+import { addRecurringClosureUseCase } from '@/application/location/usecase/addRecurringClosure'
+import { listCatalogRecurringClosuresUseCase } from '@/application/location/usecase/listCatalogRecurringClosures'
+import { listRecurringClosuresUseCase } from '@/application/location/usecase/listRecurringClosures'
+import { removeRecurringClosureUseCase } from '@/application/location/usecase/removeRecurringClosure'
 import { authenticateUserUseCase } from '@/application/user/usecase/authenticateUser'
 import { changePasswordUseCase } from '@/application/user/usecase/changePassword'
 import { getMyProfileUseCase } from '@/application/user/usecase/getMyProfile'
@@ -76,6 +80,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     activateLocation: activateLocationUseCase(locations),
     activateSpace: activateSpaceUseCase(spaces),
     addClosure: addClosureUseCase(closures),
+    addRecurringClosure: addRecurringClosureUseCase(closures),
     cancelBooking: cancelBookingUseCase(bookings),
     cancelBookingSeries: cancelBookingSeriesUseCase(bookings),
     changePassword: changePasswordUseCase(profile),
@@ -97,7 +102,9 @@ export function createUseCases(http: HttpClient = httpRequest) {
     listCalendar: listCalendarUseCase(bookings),
     listCatalog: listCatalogUseCase(catalog),
     listCatalogClosures: listCatalogClosuresUseCase(catalog),
+    listCatalogRecurringClosures: listCatalogRecurringClosuresUseCase(catalog),
     listClosures: listClosuresUseCase(closures),
+    listRecurringClosures: listRecurringClosuresUseCase(closures),
     listLocations: listLocationsUseCase(locations),
     listMyBookings: listMyBookingsUseCase(bookings),
     listSpaces: listSpacesUseCase(spaces),
@@ -106,6 +113,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     removeSiteLogo: removeSiteLogoUseCase(site),
     removeProfilePhoto: removeProfilePhotoUseCase(profile),
     removeClosure: removeClosureUseCase(closures),
+    removeRecurringClosure: removeRecurringClosureUseCase(closures),
     searchMyBookings: searchMyBookingsUseCase(bookings),
     replaceOpeningHours: replaceOpeningHoursUseCase(hours),
     setSiteLogo: setSiteLogoUseCase(site),

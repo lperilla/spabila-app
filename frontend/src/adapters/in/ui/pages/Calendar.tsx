@@ -1,6 +1,6 @@
 import { MouseEvent, useEffect, useCallback, useMemo, useRef, useState } from 'react'
 import { CalendarOff, ChevronLeft, ChevronRight, Clock, Info, Plus, User } from 'lucide-react'
-import { closedRanges, closureRanges } from '@/domain/booking/availability'
+import { closedRanges, closuresOn } from '@/domain/booking/availability'
 import type { CalendarEntry } from '@/domain/booking/model'
 import {
   addDays,
@@ -21,6 +21,7 @@ import DayTimeline, { type TimelineEntry } from '../components/DayTimeline'
 import { useCalendar } from '../hooks/useCalendar'
 import { useCatalog } from '../hooks/useCatalog'
 import { useCatalogClosures } from '../hooks/useCatalogClosures'
+import { useCatalogRecurringClosures } from '../hooks/useCatalogRecurringClosures'
 import BookingForm, { type BookingDraft } from './BookingForm'
 
 const HOUR_PX = 48
@@ -112,6 +113,7 @@ export default function Calendar() {
   const weekDates = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)), [monday])
 
   const closures = useCatalogClosures(location?.id ?? null)
+  const recurringClosures = useCatalogRecurringClosures(location?.id ?? null)
   const { entries, error: calendarError } = useCalendar({
     locationId: location?.id ?? null,
     timezone: timeZone,
@@ -200,7 +202,7 @@ export default function Calendar() {
   /** Aviso si a esa hora el sitio no abre (horario habitual o cierre puntual); null si se puede reservar. */
   function closedMessage(date: string, minute: number, hoursClosed: [number, number][]): string | null {
     if (hoursClosed.some(([a, b]) => minute >= a && minute < b)) return `El sitio está cerrado a las ${hhmm(minute)} ese día.`
-    const closure = closureRanges(closures, date, timeZone).find((c) => minute >= c.start && minute < c.end)
+    const closure = closuresOn(closures, recurringClosures, date, timeZone).find((c) => minute >= c.start && minute < c.end)
     if (!closure) return null
     return `El sitio está cerrado a las ${hhmm(minute)} ese día${closure.reason ? ` (${closure.reason})` : ' por un cierre'}.`
   }
@@ -428,6 +430,7 @@ export default function Calendar() {
             key={draft.n}
             location={location}
             closures={closures}
+            recurringClosures={recurringClosures}
             draft={draft}
             onClose={() => setDraft(null)}
             onBooked={(count) => {
@@ -495,7 +498,7 @@ export default function Calendar() {
           gridStart={dayClosedBounds.start}
           gridEnd={dayClosedBounds.end}
           closed={closedRanges(location, dayIndex, dayClosedBounds.start, dayClosedBounds.end)}
-          closures={closureRanges(closures, day, timeZone)}
+          closures={closuresOn(closures, recurringClosures, day, timeZone)}
           pastUntil={
             day < today
               ? dayClosedBounds.end
@@ -567,7 +570,7 @@ export default function Calendar() {
                       style={{ top: ((a - gridStart) / 60) * HOUR_PX, height: ((b - a) / 60) * HOUR_PX }}
                     />
                   ))}
-                  {closureRanges(closures, d, timeZone)
+                  {closuresOn(closures, recurringClosures, d, timeZone)
                     .filter((c) => c.end > gridStart && c.start < gridEnd)
                     .map((c) => {
                       const from = Math.max(c.start, gridStart)
@@ -643,7 +646,7 @@ export default function Calendar() {
                     </Button>
                   )}
                 </div>
-                {closureRanges(closures, d, timeZone).map((c) => (
+                {closuresOn(closures, recurringClosures, d, timeZone).map((c) => (
                   <p
                     key={`${c.start}-${c.end}`}
                     className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-sm text-amber-900"

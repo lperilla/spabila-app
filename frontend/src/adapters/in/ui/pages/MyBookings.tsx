@@ -21,6 +21,7 @@ import Pagination from '../components/Pagination'
 import Tabs from '../components/Tabs'
 import { useCatalog } from '../hooks/useCatalog'
 import { useCatalogClosures } from '../hooks/useCatalogClosures'
+import { useCatalogRecurringClosures } from '../hooks/useCatalogRecurringClosures'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useMyBookingsSearch } from '../hooks/useMyBookingsSearch'
 import BookingForm, { type BookingDraft } from './BookingForm'
@@ -49,6 +50,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
 
   const editingLocation = locations?.find((l) => l.spaces.some((s) => s.id === editing?.booking.spaceId)) ?? null
   const closures = useCatalogClosures(editingLocation?.id ?? null)
+  const recurringClosures = useCatalogRecurringClosures(editingLocation?.id ?? null)
   const groups = useMemo(
     () => (locations ?? []).map((l) => ({ locationName: l.name, spaces: l.spaces.map((s) => ({ id: s.id, name: s.name })) })),
     [locations],
@@ -114,6 +116,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
             key={editing.n}
             location={editingLocation}
             closures={closures}
+            recurringClosures={recurringClosures}
             draft={editing.draft}
             onClose={() => setEditing(null)}
             onBooked={() => {

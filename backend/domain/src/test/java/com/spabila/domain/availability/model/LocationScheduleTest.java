@@ -36,6 +36,23 @@ class LocationScheduleTest {
     }
 
     @Test
+    void aRecurringClosureBlocksOnlyItsDaysAndHoursInLocalTime() {
+        var slots = List.of(MONDAY_MORNING, slot(DayOfWeek.SATURDAY, "09:00", "20:00"));
+        var lunch = new com.spabila.domain.location.model.RecurringClosure(null, 1L,
+                java.util.Set.of(DayOfWeek.SATURDAY), LocalTime.of(13, 30), LocalTime.of(15, 30), null, null, null);
+        var s = schedule(slots, List.of()).withRecurringClosure(lunch);
+
+        // 2027-01-09 es sábado; Madrid UTC+1: 13:00-14:00 UTC = 14:00-15:00 local (dentro del cierre).
+        assertEquals(Optional.of(LocationSchedule.CLOSED), s.violation(utc("2027-01-09T13:00:00Z", "2027-01-09T14:00:00Z")));
+        // 10:00-11:00 UTC = 11:00-12:00 local: fuera de la franja.
+        assertTrue(s.violation(utc("2027-01-09T10:00:00Z", "2027-01-09T11:00:00Z")).isEmpty());
+        // Termina justo cuando empieza el cierre (12:30 UTC = 13:30 local).
+        assertTrue(s.violation(utc("2027-01-09T11:30:00Z", "2027-01-09T12:30:00Z")).isEmpty());
+        // El lunes no se aplica.
+        assertTrue(s.violation(utc("2027-01-11T08:00:00Z", "2027-01-11T09:00:00Z")).isEmpty());
+    }
+
+    @Test
     void allowsBookingInsideSlotUsingLocalTime() {
         var s = schedule(List.of(MONDAY_MORNING), List.of());
         // 10:00-11:00 UTC = 11:00-12:00 en Madrid

@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react'
 import { endOptions, normalizeRange, openSlots, startOptions } from '@/domain/booking/availability'
-import type { CatalogClosure, CatalogLocation } from '@/domain/location/model'
+import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure } from '@/domain/location/model'
 import { addDays, DAYS, formatDate, hhmm, nextSlotStart, summarizeHours, weekdayIndex, zonedInstant, zonedParts } from '@/domain/shared/time'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
@@ -24,6 +24,7 @@ export interface BookingDraft {
 export default function BookingForm({
   location: baseLocation,
   closures,
+  recurringClosures,
   draft,
   onClose,
   onBooked,
@@ -31,13 +32,14 @@ export default function BookingForm({
   location: CatalogLocation
   /** Cierres puntuales del lugar: sus horas no se ofrecen. */
   closures?: readonly CatalogClosure[]
+  recurringClosures?: readonly CatalogRecurringClosure[]
   draft: BookingDraft
   onClose: () => void
   onBooked: (count: number) => void
 }) {
   // "Hoy" y "ahora" son los del lugar, no los del navegador: nunca se ofrece una fecha ni una hora pasadas.
   const { createBooking, createRecurringBooking, updateBooking } = useUseCases()
-  const location = { ...baseLocation, closures }
+  const location = { ...baseLocation, closures, recurringClosures }
   const editing = draft.bookingId !== undefined
   const now = new Date()
   const today = nextSlotStart(location.timezone, now).date

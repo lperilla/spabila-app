@@ -3,6 +3,7 @@ package com.spabila.api.rest;
 import com.spabila.domain.location.model.CatalogLocation;
 import com.spabila.domain.location.port.in.ListCatalogUseCase;
 import com.spabila.domain.location.port.in.ListClosuresUseCase;
+import com.spabila.domain.location.port.in.ListRecurringClosuresUseCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Catálogo para quien reserva: lugares activos con sus espacios activos y su horario semanal. */
@@ -41,12 +43,27 @@ class CatalogController {
     record ClosureDto(Instant start, Instant end, String reason) {
     }
 
+    /** Cierre semanal en una franja horaria visible para quien reserva: días, franja, fechas y motivo. */
+    record RecurringClosureDto(List<DayOfWeek> days, String start, String end, LocalDate validFrom,
+                               LocalDate validUntil, String reason) {
+    }
+
     private final ListCatalogUseCase listCatalog;
     private final ListClosuresUseCase listClosures;
+    private final ListRecurringClosuresUseCase listRecurringClosures;
 
-    CatalogController(ListCatalogUseCase listCatalog, ListClosuresUseCase listClosures) {
+    CatalogController(ListCatalogUseCase listCatalog, ListClosuresUseCase listClosures,
+                      ListRecurringClosuresUseCase listRecurringClosures) {
         this.listCatalog = listCatalog;
         this.listClosures = listClosures;
+        this.listRecurringClosures = listRecurringClosures;
+    }
+
+    @GetMapping("/locations/{locationId}/recurring-closures")
+    List<RecurringClosureDto> recurringClosures(@PathVariable long locationId) {
+        return listRecurringClosures.execute(locationId).stream()
+                .map(c -> new RecurringClosureDto(c.days().stream().sorted().toList(), c.start().toString(),
+                        c.end().toString(), c.validFrom(), c.validUntil(), c.reason())).toList();
     }
 
     @GetMapping("/locations/{locationId}/closures")

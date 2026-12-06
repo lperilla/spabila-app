@@ -83,6 +83,24 @@ export const DAYS: { day: Day; short: string; long: string }[] = [
   { day: 'SUNDAY', short: 'Dom', long: 'Domingo' },
 ]
 
+const PLURAL: Record<Day, string> = {
+  MONDAY: 'lunes',
+  TUESDAY: 'martes',
+  WEDNESDAY: 'miércoles',
+  THURSDAY: 'jueves',
+  FRIDAY: 'viernes',
+  SATURDAY: 'sábados',
+  SUNDAY: 'domingos',
+}
+
+/** «sábados y domingos», «lunes, miércoles y viernes» o «todos los días». Siempre en orden de semana. */
+export function summarizeDays(days: readonly Day[]): string {
+  const names = DAYS.filter((d) => days.includes(d.day)).map((d) => PLURAL[d.day])
+  if (names.length === 7) return 'todos los días'
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
 export interface Slot {
   day: Day
   open: string
