@@ -313,6 +313,18 @@ Los tests (`*.test.ts`) quedan fuera de estas reglas. `src/architecture.test.ts`
 - Sin `catch` genéricos que oculten errores; sin `System.out`. Logs con SLF4J y sin datos personales (correo, contraseña, motivo de reserva).
 - Tiempos con `Instant` y `Clock`; zona horaria solo en los bordes (presentación y horario del sitio).
 
+#### Orden de atributos y parámetros (Java)
+
+Detalle y ejemplo en la skill `spabila-back-java-member-ordering`.
+
+- **Atributos**, al inicio de la clase, de mayor a menor exposición y con los `final` antes que los mutables dentro de cada grupo: constantes (`static final`: `public` → `protected` → paquete → `private`), variables `static` (mismo orden) y atributos de instancia (mismo orden).
+- **Parámetros** de constructores y métodos, de lo indispensable a lo opcional: 1) identificadores y claves; 2) datos principales de negocio; 3) dependencias y contexto (`Clock`, configuración); 4) atributos secundarios o descriptivos; 5) opcionales, flags, lambdas y varargs al final.
+- **Desempate** con el mismo peso: primitivos e inmutables básicos → objetos de dominio → colecciones → interfaces funcionales.
+- **Simetría:** el constructor principal recibe los parámetros en el mismo orden en que se declaran los atributos de instancia.
+- **Sobrecarga telescópica:** los parámetros añadidos van siempre a la derecha.
+- **Más de 4 parámetros:** `record` u objeto de parámetros (o *Builder*).
+- Si esta regla choca con una regla de arquitectura (p. ej. los puertos que recibe un `*Service`), prevalece la de arquitectura y se avisa.
+
 ### Tests
 
 - **Dominio:** JUnit 5 + AssertJ si ya está disponible, sin Spring ni mocks (los records se comparan por valor).

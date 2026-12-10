@@ -5,6 +5,7 @@ deployment/.env
 .idea/
 *.log
 deployment/backups/
-.claude/
+.claude/*
+!.claude/skills/
 *.tsbuildinfo
 .run/
