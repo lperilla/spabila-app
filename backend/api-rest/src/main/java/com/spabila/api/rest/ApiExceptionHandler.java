@@ -85,7 +85,7 @@ class ApiExceptionHandler {
         if (code.equals("PHOTO_TOO_LARGE") || code.equals("LOGO_TOO_LARGE")) {
             return HttpStatus.PAYLOAD_TOO_LARGE;
         }
-        if (code.startsWith("ACCOUNT_") || code.equals("NOT_OWNER")) {
+        if (code.startsWith("ACCOUNT_") || code.equals("NOT_OWNER") || code.equals("SUPER_ADMIN_REQUIRED")) {
             return HttpStatus.FORBIDDEN;
         }
         return CONFLICT_CODES.contains(code) ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY;

@@ -2,7 +2,20 @@ import { PASSWORD_LIMITS } from './passwordPolicy'
 
 export type UserStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
 
-export type UserRole = 'ADMIN' | 'USER'
+/** SUPER_ADMIN: superadministrador; ADMIN: gestor (sitio, lugares, reservas y usuarios); USER: usuario. */
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'USER'
+
+/** Gestor o superadministrador: ve «Administración». */
+export const isAdmin = (role: UserRole): boolean => role !== 'USER'
+
+export const isSuperAdmin = (role: UserRole): boolean => role === 'SUPER_ADMIN'
+
+/** A quién puede aprobar o bloquear cada rol (el servidor lo vuelve a comprobar). */
+export function canManage(actor: UserRole, target: UserRole): boolean {
+  if (actor === 'SUPER_ADMIN') return target !== 'SUPER_ADMIN'
+  if (actor === 'ADMIN') return target === 'USER'
+  return false
+}
 
 /** Persona con la sesión abierta. */
 export interface CurrentUser {

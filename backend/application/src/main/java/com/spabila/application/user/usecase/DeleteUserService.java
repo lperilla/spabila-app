@@ -25,7 +25,7 @@ public class DeleteUserService implements DeleteUserUseCase {
 
     @Override
     public void execute(DeleteUserCommand command) {
-        User target = ManagedUserGuard.load(users, command.actorId(), command.userId(), "eliminar");
+        User target = ManagedUserGuard.load(users, command.actorId(), command.userId(), "eliminar", true);
         unitOfWork.execute(() -> {
             notifier.accountDeleted(target);
             bookings.deleteByUser(target.id());

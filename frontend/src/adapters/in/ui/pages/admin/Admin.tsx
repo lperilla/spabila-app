@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import type { SiteInfo } from '@/domain/site/model'
+import { isSuperAdmin, type UserRole } from '@/domain/user/model'
 import Tabs from '@/adapters/in/ui/components/Tabs'
 import { Page, PageTitle } from '@/adapters/in/ui/kit'
 import AdminBookings from './AdminBookings'
 import AdminPlaces from './AdminPlaces'
+import AdminSecurity from './AdminSecurity'
 import AdminSite from './AdminSite'
 import AdminUsers from './AdminUsers'
 
@@ -12,19 +14,35 @@ const TABS = [
   { id: 'places', label: 'Lugares y espacios' },
   { id: 'bookings', label: 'Reservas' },
   { id: 'site', label: 'Sitio' },
+  { id: 'security', label: 'Seguridad' },
 ] as const
 
-export default function Admin({ site, onSiteChange }: { site: SiteInfo; onSiteChange: (site: SiteInfo) => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('users')
+type TabId = (typeof TABS)[number]['id']
+
+/** Solo el superadministrador ve estas secciones (el servidor lo impone igualmente). */
+const SUPER_ADMIN_ONLY: readonly TabId[] = ['site', 'security']
+
+export default function Admin({
+  role,
+  site,
+  onSiteChange,
+}: {
+  role: UserRole
+  site: SiteInfo
+  onSiteChange: (site: SiteInfo) => void
+}) {
+  const [tab, setTab] = useState<TabId>('users')
+  const tabs = TABS.filter((t) => isSuperAdmin(role) || !SUPER_ADMIN_ONLY.includes(t.id))
 
   return (
     <Page>
       <PageTitle title="Administración" />
-      <Tabs label="Secciones de administración" idPrefix="admin" tabs={TABS} value={tab} onChange={setTab}>
-        {tab === 'users' && <AdminUsers />}
+      <Tabs label="Secciones de administración" idPrefix="admin" tabs={tabs} value={tab} onChange={setTab}>
+        {tab === 'users' && <AdminUsers role={role} />}
         {tab === 'places' && <AdminPlaces />}
         {tab === 'bookings' && <AdminBookings />}
         {tab === 'site' && <AdminSite site={site} onChange={onSiteChange} />}
+        {tab === 'security' && <AdminSecurity />}
       </Tabs>
     </Page>
   )

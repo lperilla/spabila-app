@@ -137,4 +137,20 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     const useCases = createUseCases(vi.fn().mockRejectedValue(boom) as never)
     await expect(useCases.cancelBooking.execute(1)).rejects.toBe(boom)
   })
+
+  it('seguridad y roles llegan a su endpoint', async () => {
+    const http = vi.fn().mockResolvedValue({ items: [], page: 0, size: 25, total: 0, deleted: 0, id: 1, email: 'a', fullName: 'A', role: 'ADMIN', status: 'ACTIVE' })
+    const uc = createUseCases(http as never)
+    const none = { text: '', lock: 'ALL' as const, minFailures: null, from: null, to: null }
+
+    await uc.searchLoginAttempts.execute({ ...none, sort: 'EMAIL', descending: false, page: 0, size: 25 })
+    await uc.deleteLoginAttempts.execute({ ...none, email: 'a@b.es' })
+    await uc.changeUserRole.execute({ userId: 4, role: 'ADMIN' })
+
+    expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'GET /api/admin/security/login-attempts?sort=EMAIL&dir=asc&page=0&size=25',
+      'DELETE /api/admin/security/login-attempts?email=a%40b.es',
+      'POST /api/admin/users/4/role',
+    ])
+  })
 })

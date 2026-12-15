@@ -114,8 +114,27 @@ export interface ManagedUserDto {
   id: number
   email: string
   fullName: string
-  role: 'ADMIN' | 'USER'
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'USER'
   status: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
+}
+
+export interface LoginAttemptDto {
+  email: string
+  failures: number
+  lastFailureAt: string
+  lockedUntil?: string | null
+  locked: boolean
+}
+
+export interface LoginAttemptsPageDto {
+  items: LoginAttemptDto[]
+  page: number
+  size: number
+  total: number
+}
+
+export interface DeletedDto {
+  deleted: number
 }
 
 export interface UpcomingBookingDto {
@@ -133,7 +152,7 @@ export interface CurrentUserDto {
   id: number
   email: string
   fullName: string
-  role: 'ADMIN' | 'USER'
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'USER'
   hasPhoto?: boolean
   photoVersion?: number | null
   mustChangePassword?: boolean
@@ -149,7 +168,7 @@ export interface ProfileDto {
   fullName: string
   phone?: string | null
   jobTitle?: string | null
-  role: 'ADMIN' | 'USER'
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'USER'
   hasPhoto: boolean
   photoVersion?: number | null
 }

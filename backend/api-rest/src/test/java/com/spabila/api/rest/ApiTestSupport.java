@@ -40,4 +40,8 @@ abstract class ApiTestSupport {
     static RequestPostProcessor admin() {
         return loggedAs(1, "ADMIN");
     }
+
+    static RequestPostProcessor superAdmin() {
+        return loggedAs(2, "SUPER_ADMIN");
+    }
 }

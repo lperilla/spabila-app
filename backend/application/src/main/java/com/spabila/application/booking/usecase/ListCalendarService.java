@@ -6,7 +6,6 @@ import com.spabila.domain.booking.model.CalendarEntry;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.shared.error.NotFoundException;
-import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.port.out.UserPort;
 
@@ -46,7 +45,7 @@ public class ListCalendarService implements ListCalendarUseCase {
                 .stream().collect(Collectors.toMap(User::id, Function.identity()));
 
         return found.stream().map(b -> {
-            boolean manageable = b.userId() == viewer.id() || viewer.role() == Role.ADMIN;
+            boolean manageable = b.userId() == viewer.id() || viewer.role().isAdmin();
             User booker = bookers.get(b.userId());
             return new CalendarEntry(manageable ? b.id() : null, b.spaceId(), b.interval(), manageable,
                     booker == null ? "?" : booker.fullName(), manageable ? b.reason() : null, manageable && b.recurring());

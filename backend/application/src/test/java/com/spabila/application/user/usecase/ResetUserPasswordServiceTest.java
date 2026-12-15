@@ -41,6 +41,7 @@ class ResetUserPasswordServiceTest {
 
     @Test
     void guardaElHashDeUnaTemporalValidaYAvisaSinLaContrasena() {
+        when(users.findById(1L)).thenReturn(Optional.of(new User(1L, "su@a.es", "Super", Role.SUPER_ADMIN, UserStatus.ACTIVE)));
         when(users.findById(3L)).thenReturn(Optional.of(ana));
         when(hasher.hash(anyString())).thenReturn("HASH");
 
@@ -56,9 +57,9 @@ class ResetUserPasswordServiceTest {
     }
 
     @Test
-    void noSePuedeRestablecerLaPropiaCuentaNiLaDeUnAdministrador() {
-        when(users.findById(1L)).thenReturn(Optional.of(new User(1L, "ad@a.es", "Admin", Role.ADMIN, UserStatus.ACTIVE)));
-        when(users.findById(2L)).thenReturn(Optional.of(new User(2L, "ad2@a.es", "Admin 2", Role.ADMIN, UserStatus.ACTIVE)));
+    void noSePuedeRestablecerLaPropiaCuentaNiLaDeOtroSuperadministrador() {
+        when(users.findById(1L)).thenReturn(Optional.of(new User(1L, "su@a.es", "Super", Role.SUPER_ADMIN, UserStatus.ACTIVE)));
+        when(users.findById(2L)).thenReturn(Optional.of(new User(2L, "su2@a.es", "Super 2", Role.SUPER_ADMIN, UserStatus.ACTIVE)));
 
         assertEquals("CANNOT_CHANGE_SELF", assertThrows(RuleViolationException.class,
                 () -> service.execute(new ResetUserPasswordCommand(1, 1))).code());
@@ -66,5 +67,15 @@ class ResetUserPasswordServiceTest {
                 () -> service.execute(new ResetUserPasswordCommand(1, 2))).code());
         verify(users, never()).resetPassword(anyLong(), any(), any());
         assertTrue(enqueued(notifications).isEmpty());
+    }
+
+    @Test
+    void unGestorNoPuedeRestablecerContrasenas() {
+        when(users.findById(5L)).thenReturn(Optional.of(new User(5L, "ge@a.es", "Gestor", Role.ADMIN, UserStatus.ACTIVE)));
+        when(users.findById(3L)).thenReturn(Optional.of(ana));
+
+        assertEquals("SUPER_ADMIN_REQUIRED", assertThrows(RuleViolationException.class,
+                () -> service.execute(new ResetUserPasswordCommand(5, 3))).code());
+        verify(users, never()).resetPassword(anyLong(), any(), any());
     }
 }

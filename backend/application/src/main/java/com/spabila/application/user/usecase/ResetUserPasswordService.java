@@ -33,7 +33,7 @@ public class ResetUserPasswordService implements ResetUserPasswordUseCase {
 
     @Override
     public String execute(ResetUserPasswordCommand command) {
-        User target = ManagedUserGuard.load(users, command.actorId(), command.userId(), "restablecer la contraseña de");
+        User target = ManagedUserGuard.load(users, command.actorId(), command.userId(), "restablecer la contraseña de", true);
         String temporary = TemporaryPassword.generate(random, target.email(), target.fullName());
         String hash = hasher.hash(temporary);
         unitOfWork.execute(() -> {

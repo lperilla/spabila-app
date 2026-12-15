@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import { allowedStatusChanges, type ManagedUser, type UserStatus } from '@/domain/user/model'
+import {
+  allowedStatusChanges,
+  canManage,
+  isSuperAdmin,
+  type ManagedUser,
+  type UserRole,
+  type UserStatus,
+} from '@/domain/user/model'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { useUsers } from '../../hooks/useUsers'
 import { ErrorMessage, OkMessage } from '@/adapters/in/ui/components/Message'
@@ -25,6 +32,8 @@ const ACTION: Record<UserStatus, { label: string; variant: ButtonVariant }> = {
 const actionFor = (from: UserStatus, to: UserStatus) =>
   from === 'BLOCKED' && to === 'ACTIVE' ? { label: 'Desbloquear', variant: 'primary' as ButtonVariant } : ACTION[to]
 
+const ROLE_LABEL: Record<UserRole, string> = { SUPER_ADMIN: 'Superadministrador', ADMIN: 'Gestor', USER: 'Usuario' }
+
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -38,9 +47,10 @@ type Panel =
   | { kind: 'delete' | 'reset'; userId: number }
   | { kind: 'temporary'; userId: number; password: string }
 
-export default function AdminUsers() {
+export default function AdminUsers({ role }: { role: UserRole }) {
+  const superAdmin = isSuperAdmin(role)
   const [filter, setFilter] = useState<UserStatus>('PENDING')
-  const { changeUserStatus, deleteUser, resetUserPassword } = useUseCases()
+  const { changeUserStatus, changeUserRole, deleteUser, resetUserPassword } = useUseCases()
   const [panel, setPanel] = useState<Panel | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -53,6 +63,22 @@ export default function AdminUsers() {
     setNotice(null)
     try {
       await changeUserStatus.execute({ userId: user.id, status: to })
+      reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  async function changeRole(user: ManagedUser, to: 'ADMIN' | 'USER') {
+    setError(null)
+    setNotice(null)
+    try {
+      await changeUserRole.execute({ userId: user.id, role: to })
+      setNotice(
+        to === 'ADMIN'
+          ? `${user.fullName} es ahora gestor: gestiona el sitio, los lugares, las reservas y los usuarios.`
+          : `${user.fullName} vuelve a ser usuario.`,
+      )
       reload()
     } catch (err) {
       setError(err)
@@ -121,23 +147,29 @@ export default function AdminUsers() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {u.role === 'ADMIN' ? (
-                <Badge tone="accent">Administrador</Badge>
-              ) : (
+              {u.role !== 'USER' && <Badge tone="accent">{ROLE_LABEL[u.role]}</Badge>}
+              {canManage(role, u.role) && (
                 <>
                   {allowedStatusChanges(u.status).map((to) => (
                     <Button key={to} variant={actionFor(u.status, to).variant} onClick={() => change(u, to)}>
                       {actionFor(u.status, to).label}
                     </Button>
                   ))}
-                  {u.status === 'ACTIVE' && (
+                  {superAdmin && u.status === 'ACTIVE' && (
+                    <Button variant="secondary" onClick={() => changeRole(u, u.role === 'ADMIN' ? 'USER' : 'ADMIN')}>
+                      {u.role === 'ADMIN' ? 'Quitar de gestores' : 'Hacer gestor'}
+                    </Button>
+                  )}
+                  {superAdmin && u.status === 'ACTIVE' && (
                     <Button variant="secondary" onClick={() => setPanel({ kind: 'reset', userId: u.id })}>
                       Restablecer contraseña
                     </Button>
                   )}
-                  <Button variant="danger" onClick={() => setPanel({ kind: 'delete', userId: u.id })}>
-                    Eliminar
-                  </Button>
+                  {superAdmin && (
+                    <Button variant="danger" onClick={() => setPanel({ kind: 'delete', userId: u.id })}>
+                      Eliminar
+                    </Button>
+                  )}
                 </>
               )}
             </div>

@@ -1,5 +1,6 @@
 import { CalendarDays, CalendarRange, LogOut, Settings, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { isAdmin } from '@/domain/user/model'
 import { useSession } from './hooks/useSession'
 import { useSiteInfo } from './hooks/useSiteInfo'
 import Admin from './pages/admin/Admin'
@@ -128,7 +129,7 @@ export default function App() {
           >
             <NavItem icon={CalendarRange} label="Calendario" active={view === 'book'} onClick={() => setView('book')} />
             <NavItem icon={CalendarDays} label="Mis reservas" active={view === 'mine'} onClick={() => setView('mine')} />
-            {me.role === 'ADMIN' && (
+            {isAdmin(me.role) && (
               <NavItem icon={Settings} label="Administración" active={view === 'admin'} onClick={() => setView('admin')} />
             )}
             <NavItem icon={ShieldCheck} label="Privacidad" active={view === 'privacy'} onClick={() => setView('privacy')} />
@@ -149,8 +150,8 @@ export default function App() {
           </button>
         </div>
       </header>
-      {view === 'admin' && me.role === 'ADMIN' ? (
-        <Admin site={site} onSiteChange={setSite} />
+      {view === 'admin' && isAdmin(me.role) ? (
+        <Admin role={me.role} site={site} onSiteChange={setSite} />
       ) : view === 'mine' ? (
         <MyBookings onGoToCalendar={() => setView('book')} />
       ) : view === 'privacy' ? (

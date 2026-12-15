@@ -30,11 +30,13 @@ class DeleteUserServiceTest {
     private final DeleteUserService service = new DeleteUserService(users, bookings, directUnitOfWork(),
             accountNotifier(users, notifications, Clock.systemUTC()));
 
-    private final User admin = new User(1L, "ad@a.es", "Admin", Role.ADMIN, UserStatus.ACTIVE);
+    private final User superAdmin = new User(1L, "su@a.es", "Super", Role.SUPER_ADMIN, UserStatus.ACTIVE);
+    private final User manager = new User(5L, "ge@a.es", "Gestor", Role.ADMIN, UserStatus.ACTIVE);
     private final User ana = new User(3L, "ana@a.es", "Ana", Role.USER, UserStatus.ACTIVE);
 
     @Test
     void borraLasReservasLuegoLaCuentaYAvisaAlUsuario() {
+        when(users.findById(1L)).thenReturn(Optional.of(superAdmin));
         when(users.findById(3L)).thenReturn(Optional.of(ana));
 
         service.execute(new DeleteUserCommand(1, 3));
@@ -49,9 +51,9 @@ class DeleteUserServiceTest {
     }
 
     @Test
-    void noSePuedeBorrarLaPropiaCuentaNiLaDeUnAdministrador() {
-        when(users.findById(1L)).thenReturn(Optional.of(admin));
-        when(users.findById(2L)).thenReturn(Optional.of(new User(2L, "ad2@a.es", "Admin 2", Role.ADMIN, UserStatus.ACTIVE)));
+    void noSePuedeBorrarLaPropiaCuentaNiLaDeOtroSuperadministrador() {
+        when(users.findById(1L)).thenReturn(Optional.of(superAdmin));
+        when(users.findById(2L)).thenReturn(Optional.of(new User(2L, "su2@a.es", "Super 2", Role.SUPER_ADMIN, UserStatus.ACTIVE)));
 
         assertEquals("CANNOT_CHANGE_SELF", assertThrows(RuleViolationException.class,
                 () -> service.execute(new DeleteUserCommand(1, 1))).code());
@@ -63,7 +65,28 @@ class DeleteUserServiceTest {
     }
 
     @Test
+    void elSuperadministradorPuedeBorrarLaCuentaDeUnGestor() {
+        when(users.findById(1L)).thenReturn(Optional.of(superAdmin));
+        when(users.findById(5L)).thenReturn(Optional.of(manager));
+
+        service.execute(new DeleteUserCommand(1, 5));
+
+        verify(users).delete(5L);
+    }
+
+    @Test
+    void unGestorNoPuedeBorrarCuentas() {
+        when(users.findById(5L)).thenReturn(Optional.of(manager));
+        when(users.findById(3L)).thenReturn(Optional.of(ana));
+
+        assertEquals("SUPER_ADMIN_REQUIRED", assertThrows(RuleViolationException.class,
+                () -> service.execute(new DeleteUserCommand(5, 3))).code());
+        verify(users, never()).delete(anyLong());
+    }
+
+    @Test
     void unUsuarioInexistenteEsNotFound() {
+        when(users.findById(1L)).thenReturn(Optional.of(superAdmin));
         when(users.findById(9L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> service.execute(new DeleteUserCommand(1, 9)));

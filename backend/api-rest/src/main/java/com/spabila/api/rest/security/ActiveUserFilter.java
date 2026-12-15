@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -47,12 +48,27 @@ class ActiveUserFilter extends OncePerRequestFilter {
                 if (session != null) {
                     session.invalidate();
                 }
-            } else if (access.mustChangePassword() && !isAllowedWhenPasswordMustChange(request)) {
-                passwordChangeRequired(response);
-                return;
+            } else {
+                refreshRole(principal, access);
+                if (access.mustChangePassword() && !isAllowedWhenPasswordMustChange(request)) {
+                    passwordChangeRequired(response);
+                    return;
+                }
             }
         }
         chain.doFilter(request, response);
+    }
+
+    /** Si el rol cambió desde que se abrió la sesión (p. ej. un gestor degradado), vale el actual en esta petición. */
+    private static void refreshRole(AppPrincipal principal, UserAccess access) {
+        if (access.role() == null || access.role().name().equals(principal.role())) {
+            return;
+        }
+        var current = new AppPrincipal(principal.id(), principal.email(), principal.fullName(), access.role().name());
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(current, null,
+                current.authorities()));
+        SecurityContextHolder.setContext(context);
     }
 
     private static boolean sessionPredates(HttpServletRequest request, UserAccess access) {

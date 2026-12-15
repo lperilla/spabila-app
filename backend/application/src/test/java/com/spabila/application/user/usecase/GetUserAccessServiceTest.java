@@ -34,7 +34,7 @@ class GetUserAccessServiceTest {
         when(users.findById(4L)).thenReturn(Optional.of(
                 new User(4L, "b@a.es", "Bea", Role.USER, UserStatus.BLOCKED)));
 
-        assertEquals(new UserAccess(true, true, at), service.execute(3L));
+        assertEquals(new UserAccess(true, true, at, Role.USER), service.execute(3L));
         assertFalse(service.execute(4L).active());
     }
 }

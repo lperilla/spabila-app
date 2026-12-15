@@ -50,7 +50,7 @@ class AdminSeeder implements ApplicationRunner {
         } catch (RuleViolationException e) {
             throw new IllegalStateException("SPABILA_ADMIN_PASSWORD no es válida: " + e.getMessage(), e);
         }
-        users.create(new User(null, email, NAME, Role.ADMIN, UserStatus.ACTIVE), hasher.hash(password));
+        users.create(new User(null, email, NAME, Role.SUPER_ADMIN, UserStatus.ACTIVE), hasher.hash(password));
         log.info("Administrador inicial creado: {}", email);
     }
 }

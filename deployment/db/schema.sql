@@ -8,7 +8,7 @@ CREATE TABLE app_user (
     email         VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(100) NOT NULL,
     full_name     VARCHAR(150),
-    role          VARCHAR(10)  NOT NULL CHECK (role IN ('ADMIN', 'USER')),
+    role          VARCHAR(12)  NOT NULL CHECK (role IN ('SUPER_ADMIN', 'ADMIN', 'USER')),
     status        VARCHAR(10)  NOT NULL CHECK (status IN ('PENDING', 'ACTIVE', 'REJECTED', 'BLOCKED')),
     phone         VARCHAR(30),
     job_title     VARCHAR(100),

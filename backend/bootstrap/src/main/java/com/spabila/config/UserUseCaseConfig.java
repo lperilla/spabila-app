@@ -8,9 +8,12 @@ import com.spabila.application.user.usecase.GetProfilePhotoService;
 import com.spabila.application.user.usecase.RemoveProfilePhotoService;
 import com.spabila.application.user.usecase.SetProfilePhotoService;
 import com.spabila.application.user.usecase.UpdateProfileService;
+import com.spabila.application.user.usecase.ChangeUserRoleService;
 import com.spabila.application.user.usecase.ChangeUserStatusService;
 import com.spabila.application.user.usecase.DeleteUserService;
 import com.spabila.application.user.usecase.GetUserAccessService;
+import com.spabila.application.user.usecase.DeleteLoginAttemptsService;
+import com.spabila.application.user.usecase.SearchLoginAttemptsService;
 import com.spabila.application.user.usecase.ListUsersService;
 import com.spabila.application.user.usecase.RegisterUserService;
 import com.spabila.application.user.usecase.ResetUserPasswordService;
@@ -21,9 +24,12 @@ import com.spabila.domain.user.port.in.GetProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.RemoveProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.SetProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.UpdateProfileUseCase;
+import com.spabila.domain.user.port.in.ChangeUserRoleUseCase;
 import com.spabila.domain.user.port.in.ChangeUserStatusUseCase;
 import com.spabila.domain.user.port.in.DeleteUserUseCase;
 import com.spabila.domain.user.port.in.GetUserAccessUseCase;
+import com.spabila.domain.user.port.in.DeleteLoginAttemptsUseCase;
+import com.spabila.domain.user.port.in.SearchLoginAttemptsUseCase;
 import com.spabila.domain.user.port.in.ListUsersUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
 import com.spabila.domain.user.port.in.ResetUserPasswordUseCase;
@@ -55,6 +61,16 @@ class UserUseCaseConfig {
     }
 
     @Bean
+    SearchLoginAttemptsUseCase searchLoginAttempts(LoginAttemptPort attempts, Clock clock) {
+        return new SearchLoginAttemptsService(attempts, clock);
+    }
+
+    @Bean
+    DeleteLoginAttemptsUseCase deleteLoginAttempts(LoginAttemptPort attempts, Clock clock) {
+        return new DeleteLoginAttemptsService(attempts, clock);
+    }
+
+    @Bean
     ListUsersUseCase listUsers(UserPort users) {
         return new ListUsersService(users);
     }
@@ -62,6 +78,11 @@ class UserUseCaseConfig {
     @Bean
     ChangeUserStatusUseCase changeUserStatus(UserPort users, UnitOfWorkPort unitOfWork, AccountNotifier notifier) {
         return new ChangeUserStatusService(users, unitOfWork, notifier);
+    }
+
+    @Bean
+    ChangeUserRoleUseCase changeUserRole(UserPort users) {
+        return new ChangeUserRoleService(users);
     }
 
     @Bean

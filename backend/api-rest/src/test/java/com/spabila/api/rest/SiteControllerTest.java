@@ -105,10 +105,19 @@ class SiteControllerTest extends ApiTestSupport {
     }
 
     @Test
-    void sinTokenCsrfNoSeModificaNada() throws Exception {
-        mvc.perform(put("/api/admin/site").with(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Acme\"}"))
+    void unGestorTampocoModificaElSitio() throws Exception {
+        mvc.perform(put("/api/admin/site").with(admin()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Acme\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(delete("/api/admin/site/logo").with(admin())).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/admin/site/logo").with(admin()).with(csrf())).andExpect(status().isForbidden());
+        verifyNoInteractions(updateSiteName, removeSiteLogo);
+    }
+
+    @Test
+    void sinTokenCsrfNoSeModificaNada() throws Exception {
+        mvc.perform(put("/api/admin/site").with(superAdmin()).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Acme\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/admin/site/logo").with(superAdmin())).andExpect(status().isForbidden());
         verifyNoInteractions(updateSiteName, removeSiteLogo);
     }
 
@@ -116,7 +125,7 @@ class SiteControllerTest extends ApiTestSupport {
     void elAdministradorCambiaElNombre() throws Exception {
         when(updateSiteName.execute(any())).thenReturn(new SiteInfo("Acme", null));
 
-        mvc.perform(put("/api/admin/site").with(admin()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/admin/site").with(superAdmin()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Acme\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Acme"));
@@ -128,7 +137,7 @@ class SiteControllerTest extends ApiTestSupport {
 
     @Test
     void unNombreDeMasDeCienCaracteresEs400() throws Exception {
-        mvc.perform(put("/api/admin/site").with(admin()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/admin/site").with(superAdmin()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"" + "a".repeat(101) + "\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(updateSiteName);
@@ -143,7 +152,7 @@ class SiteControllerTest extends ApiTestSupport {
         mvc.perform(multipart("/api/admin/site/logo").file(file).with(request -> {
                     request.setMethod("PUT");
                     return request;
-                }).with(admin()).with(csrf()))
+                }).with(superAdmin()).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasLogo").value(true));
 
@@ -151,7 +160,7 @@ class SiteControllerTest extends ApiTestSupport {
         verify(setSiteLogo).execute(captor.capture());
         org.assertj.core.api.Assertions.assertThat(captor.getValue().data()).isEqualTo(PNG);
 
-        mvc.perform(delete("/api/admin/site/logo").with(admin()).with(csrf()))
+        mvc.perform(delete("/api/admin/site/logo").with(superAdmin()).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasLogo").value(false));
     }
@@ -167,7 +176,7 @@ class SiteControllerTest extends ApiTestSupport {
             mvc.perform(multipart("/api/admin/site/logo").file(file).with(request -> {
                         request.setMethod("PUT");
                         return request;
-                    }).with(admin()).with(csrf()))
+                    }).with(superAdmin()).with(csrf()))
                     .andExpect(status().is(expected));
         }
     }

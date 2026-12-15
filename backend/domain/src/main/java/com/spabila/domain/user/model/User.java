@@ -44,6 +44,10 @@ public record User(Long id, String email, String fullName, Role role, UserStatus
         return new User(id, email, fullName, role, target, phone, jobTitle, mustChangePassword, credentialsResetAt);
     }
 
+    public User withRole(Role target) {
+        return new User(id, email, fullName, target, status, phone, jobTitle, mustChangePassword, credentialsResetAt);
+    }
+
     /** Cambia los datos que la persona edita en su perfil. El correo, el rol y el estado no se tocan. */
     public User withProfile(String newFullName, String newPhone, String newJobTitle) {
         String name = newFullName == null ? "" : newFullName.trim();

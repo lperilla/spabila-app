@@ -16,7 +16,10 @@ import { logoutUserUseCase } from '@/application/user/usecase/logoutUser'
 import { registerUserUseCase } from '@/application/user/usecase/registerUser'
 import { cancelBookingUseCase } from '@/application/booking/usecase/cancelBooking'
 import { cancelBookingSeriesUseCase } from '@/application/booking/usecase/cancelBookingSeries'
+import { changeUserRoleUseCase } from '@/application/user/usecase/changeUserRole'
 import { changeUserStatusUseCase } from '@/application/user/usecase/changeUserStatus'
+import { deleteLoginAttemptsUseCase } from '@/application/user/usecase/deleteLoginAttempts'
+import { searchLoginAttemptsUseCase } from '@/application/user/usecase/searchLoginAttempts'
 import { deleteUserUseCase } from '@/application/user/usecase/deleteUser'
 import { resetUserPasswordUseCase } from '@/application/user/usecase/resetUserPassword'
 import { createBookingUseCase } from '@/application/booking/usecase/createBooking'
@@ -53,6 +56,7 @@ import { HttpCatalogAdapter } from '@/adapters/out/http-api/HttpCatalogAdapter'
 import { HttpClosureAdapter } from '@/adapters/out/http-api/HttpClosureAdapter'
 import { httpRequest, type HttpClient } from '@/adapters/out/http-api/HttpClient'
 import { HttpLocationAdapter } from '@/adapters/out/http-api/HttpLocationAdapter'
+import { HttpLoginAttemptAdapter } from '@/adapters/out/http-api/HttpLoginAttemptAdapter'
 import { HttpOpeningHoursAdapter } from '@/adapters/out/http-api/HttpOpeningHoursAdapter'
 import { HttpProfileAdapter } from '@/adapters/out/http-api/HttpProfileAdapter'
 import { HttpSessionAdapter } from '@/adapters/out/http-api/HttpSessionAdapter'
@@ -72,6 +76,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
   const session = new HttpSessionAdapter(http)
   const profile = new HttpProfileAdapter(http)
   const site = new HttpSiteAdapter(http)
+  const loginAttempts = new HttpLoginAttemptAdapter(http)
   return {
     authenticateUser: authenticateUserUseCase(session),
     getCurrentUser: getCurrentUserUseCase(session),
@@ -84,7 +89,9 @@ export function createUseCases(http: HttpClient = httpRequest) {
     cancelBooking: cancelBookingUseCase(bookings),
     cancelBookingSeries: cancelBookingSeriesUseCase(bookings),
     changePassword: changePasswordUseCase(profile),
+    changeUserRole: changeUserRoleUseCase(users),
     changeUserStatus: changeUserStatusUseCase(users),
+    deleteLoginAttempts: deleteLoginAttemptsUseCase(loginAttempts),
     deleteUser: deleteUserUseCase(users),
     resetUserPassword: resetUserPasswordUseCase(users),
     createBooking: createBookingUseCase(bookings),
@@ -114,6 +121,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     removeProfilePhoto: removeProfilePhotoUseCase(profile),
     removeClosure: removeClosureUseCase(closures),
     removeRecurringClosure: removeRecurringClosureUseCase(closures),
+    searchLoginAttempts: searchLoginAttemptsUseCase(loginAttempts),
     searchMyBookings: searchMyBookingsUseCase(bookings),
     replaceOpeningHours: replaceOpeningHoursUseCase(hours),
     setSiteLogo: setSiteLogoUseCase(site),

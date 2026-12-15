@@ -1,4 +1,5 @@
 import type {
+  ChangeUserRoleCommand,
   ChangeUserStatusCommand,
   DeleteUserCommand,
   ListUsersQuery,
@@ -40,6 +41,10 @@ export class HttpUserAdapter implements UserPort {
     return toUser(
       await this.http<ManagedUserDto>(`/api/admin/users/${command.userId}/status`, 'POST', { status: command.status }),
     )
+  }
+
+  async changeRole(command: ChangeUserRoleCommand): Promise<ManagedUser> {
+    return toUser(await this.http<ManagedUserDto>(`/api/admin/users/${command.userId}/role`, 'POST', { role: command.role }))
   }
 
   async delete(command: DeleteUserCommand): Promise<void> {

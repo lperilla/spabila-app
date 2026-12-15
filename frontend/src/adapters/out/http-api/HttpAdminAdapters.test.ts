@@ -111,6 +111,11 @@ describe('HttpUserAdapter', () => {
     await new HttpUserAdapter(h as never).changeStatus({ userId: 4, status: 'ACTIVE' })
     expect(h).toHaveBeenCalledWith('/api/admin/users/4/status', 'POST', { status: 'ACTIVE' })
   })
+  it('changeRole: POST /role con { role }', async () => {
+    const h = http({ ...dto, role: 'ADMIN' })
+    expect((await new HttpUserAdapter(h as never).changeRole({ userId: 4, role: 'ADMIN' })).role).toBe('ADMIN')
+    expect(h).toHaveBeenCalledWith('/api/admin/users/4/role', 'POST', { role: 'ADMIN' })
+  })
   it('delete: DELETE /api/admin/users/{id}', async () => {
     const h = http(null)
     await new HttpUserAdapter(h as never).delete({ userId: 4 })

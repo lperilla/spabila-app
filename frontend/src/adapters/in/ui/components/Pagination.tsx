@@ -10,6 +10,7 @@ export default function Pagination({
   count,
   onPage,
   onSize,
+  sizes = PAGE_SIZES,
 }: {
   page: number
   size: number
@@ -18,6 +19,8 @@ export default function Pagination({
   count: number
   onPage: (page: number) => void
   onSize: (size: number) => void
+  /** Tamaños de página que se ofrecen (por defecto los de «Mis reservas»). */
+  sizes?: readonly number[]
 }) {
   const range = pageRange({ page, size, total, count })
   return (
@@ -29,7 +32,7 @@ export default function Pagination({
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Por página" className="w-28">
           <Select value={size} onChange={(e) => onSize(Number(e.target.value))}>
-            {PAGE_SIZES.map((n) => (
+            {sizes.map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

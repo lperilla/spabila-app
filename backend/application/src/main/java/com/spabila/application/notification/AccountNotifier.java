@@ -3,7 +3,6 @@ package com.spabila.application.notification;
 import com.spabila.domain.notification.model.Notification;
 import com.spabila.domain.notification.port.out.NotificationPort;
 import com.spabila.domain.notification.service.NotificationFactory;
-import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
 import com.spabila.domain.user.port.out.UserPort;
@@ -25,7 +24,7 @@ public class AccountNotifier {
     public void accountRequested(User user) {
         notifications.enqueue(factory.accountRequested(user));
         users.findAll(UserStatus.ACTIVE).stream()
-                .filter(u -> u.role() == Role.ADMIN)
+                .filter(u -> u.role().isAdmin())
                 .forEach(admin -> notifications.enqueue(factory.adminNewRequest(admin, user)));
     }
 

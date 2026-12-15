@@ -2,7 +2,6 @@ package com.spabila.domain.booking.model;
 
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.TimeInterval;
-import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 
 import java.time.Duration;
@@ -38,7 +37,7 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
 
     /** Solo el dueño de la reserva o un administrador pueden modificarla. */
     public void requireManagedBy(User actor) {
-        if (actor.id() == null || (actor.id() != userId && actor.role() != Role.ADMIN)) {
+        if (actor.id() == null || (actor.id() != userId && !actor.role().isAdmin())) {
             throw new RuleViolationException("NOT_OWNER", "Esta reserva no es tuya");
         }
     }

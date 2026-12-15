@@ -4,7 +4,6 @@ import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.user.command.GetProfilePhotoQuery;
 import com.spabila.domain.user.model.ProfilePhoto;
-import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.port.in.GetProfilePhotoUseCase;
 import com.spabila.domain.user.port.out.UserPhotoPort;
 import com.spabila.domain.user.port.out.UserPort;
@@ -23,7 +22,7 @@ public class GetProfilePhotoService implements GetProfilePhotoUseCase {
     public ProfilePhoto execute(GetProfilePhotoQuery query) {
         var requester = users.findById(query.requesterId())
                 .orElseThrow(() -> new NotFoundException("User", query.requesterId()));
-        if (requester.id() != query.userId() && requester.role() != Role.ADMIN) {
+        if (requester.id() != query.userId() && !requester.role().isAdmin()) {
             throw new RuleViolationException("NOT_OWNER", "Solo la propia persona o un administrador ve esta foto");
         }
         return photos.find(query.userId()).orElseThrow(() -> new NotFoundException("Photo", query.userId()));
