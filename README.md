@@ -178,6 +178,24 @@ los avisos quedan en la tabla `notification_outbox` y se reintentan. Los enviado
 
 La base de datos no publica puertos. Caddy obtiene HTTPS automáticamente cuando `SPABILA_DOMAIN` es un dominio público.
 
+### Con Cloudflare Tunnel (sin abrir puertos en el router)
+
+Para un servidor en casa o en la parroquia, sin IP pública fija ni reenvío de puertos: el servicio `cloudflared` abre un túnel saliente hacia Cloudflare, que
+pone el dominio y el HTTPS. Caddy sirve HTTP interno y los puertos 80/443 solo escuchan en `127.0.0.1`.
+
+1. Un dominio gestionado en Cloudflare. En *Zero Trust → Redes → Túneles* crea un túnel «Cloudflared» y copia su token (no lo subas a git).
+2. En el túnel, *Public Hostname*: `reservas.tudominio.org` con servicio `http://web:80`.
+3. Instala con el token:
+
+```bash
+./spabila.sh prod install --domain reservas.tudominio.org --admin-email admin@tudominio.org --tunnel-token <TOKEN>
+```
+
+Esto escribe en el `.env` `SPABILA_DOMAIN='http://reservas.tudominio.org'` (el esquema `http://` evita que Caddy pida certificados), `SPABILA_BIND_ADDR`,
+`SPABILA_TUNNEL_TOKEN` y activa el perfil `tunnel` de Compose. Sin script: `docker compose -f deployment/compose.yaml --env-file deployment/.env --profile tunnel up -d --build`.
+El `Caddyfile` confía en las cabeceras `X-Forwarded-*` del túnel para que las cookies `Secure` y el CSRF vean `https`. Cloudflare descifra el tráfico en su borde:
+si lo usas, menciónalo en la política de privacidad (`Privacy.tsx`). Este modo todavía no se ha probado de punta a punta.
+
 ## Copias de seguridad
 
 En producción, el servicio `backup` de Compose hace una copia de PostgreSQL cada 24 h en `deployment/backups/`

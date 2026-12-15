@@ -1,3 +1,12 @@
+{
+	# Detrás de un proxy o túnel (Cloudflare Tunnel) se conservan sus cabeceras X-Forwarded-*
+	# (esquema https e IP del cliente), para que las cookies Secure y el CSRF funcionen.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+# Con túnel, SPABILA_DOMAIN lleva el esquema (http://reservas.ejemplo.org): Caddy sirve HTTP interno y no pide certificados.
 {$SPABILA_DOMAIN:localhost} {
 	encode gzip
 

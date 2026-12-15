@@ -64,10 +64,24 @@ services:
     environment:
       SPABILA_DOMAIN: ${SPABILA_DOMAIN:-localhost}
     ports:
-      - "80:80"
-      - "443:443"
+      # SPABILA_BIND_ADDR=127.0.0.1 con túnel: nada queda expuesto a la red local.
+      - "${SPABILA_BIND_ADDR:-0.0.0.0}:80:80"
+      - "${SPABILA_BIND_ADDR:-0.0.0.0}:443:443"
     volumes:
       - caddy_data:/data
+
+  # Túnel de Cloudflare (opcional): HTTPS y dominio sin abrir puertos en el router.
+  # Solo arranca si SPABILA_TUNNEL_TOKEN está definido (./spabila.sh prod ... activa el perfil "tunnel").
+  # En Cloudflare, el Public Hostname debe apuntar a http://web:80.
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${SPABILA_TUNNEL_TOKEN:-}
 
 volumes:
   pgdata:

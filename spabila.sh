@@ -66,6 +66,7 @@ ${B}Comandos${N}
                   --admin-email E  correo del administrador inicial
                   --public-url URL dirección pública usada en los correos
                   --mail-host H --mail-from F [--mail-port P --mail-user U --mail-password W]   correo SMTP (opcional)
+                  --tunnel-token T usa Cloudflare Tunnel (HTTPS y dominio sin abrir puertos); --domain es el nombre público
                   --force          vuelve a crear .env aunque exista (guarda antes una copia .env.bak)
                   -y, --yes        no pregunta (usa los valores dados y los de por defecto)
                 init           solo crea el .env (mismas opciones que install)
@@ -299,7 +300,12 @@ cmd_test() {
 
 # ---------------------------------------------------------------- producción
 ENV_FILE="${SPABILA_ENV_FILE:-$ROOT/deployment/.env}"
-prod_compose() { "${CE[@]}" -f "$ROOT/deployment/compose.yaml" --env-file "$ENV_FILE" "$@"; }
+prod_compose() {
+  local profile=()
+  # Con SPABILA_TUNNEL_TOKEN en el .env se activa el servicio cloudflared.
+  if grep -q "^SPABILA_TUNNEL_TOKEN='[^']" "$ENV_FILE" 2>/dev/null; then profile=(--profile tunnel); fi
+  "${CE[@]}" -f "$ROOT/deployment/compose.yaml" --env-file "$ENV_FILE" ${profile[@]+"${profile[@]}"} "$@"
+}
 
 rand_alnum() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1" || true; }
 
@@ -310,23 +316,26 @@ ask() { # ask "pregunta" valor_por_defecto -> imprime la respuesta
 }
 
 prod_init() {
-  local domain=localhost admin='' public='' mhost='' mfrom='' mport=587 muser='' mpass='' force='' PROD_YES=''
+  local domain=localhost admin='' public='' mhost='' mfrom='' mport=587 muser='' mpass='' force='' tunnel='' PROD_YES=''
   while [ $# -gt 0 ]; do case $1 in
     --domain) domain=$2; shift;; --admin-email) admin=$2; shift;; --public-url) public=$2; shift;;
     --mail-host) mhost=$2; shift;; --mail-from) mfrom=$2; shift;; --mail-port) mport=$2; shift;;
-    --mail-user) muser=$2; shift;; --mail-password) mpass=$2; shift;;
+    --mail-user) muser=$2; shift;; --mail-password) mpass=$2; shift;; --tunnel-token) tunnel=$2; shift;;
     --force) force=1;; -y|--yes) PROD_YES=1;; *) die "opción desconocida: $1";; esac; shift; done
   if [ -f "$ENV_FILE" ] && [ -z "$force" ]; then info "Ya existe $ENV_FILE (se conserva; usa --force para recrearlo)"; return 0; fi
   if [ -f "$ENV_FILE" ]; then cp -p "$ENV_FILE" "$ENV_FILE.bak"; warn "copia del anterior en $ENV_FILE.bak"; fi
   domain="$(ask 'Dominio o IP de acceso' "$domain")"
   admin="$(ask 'Correo del administrador inicial' "${admin:-admin@$domain}")"
   [ -z "$public" ] && public="https://$domain"
+  # Con túnel Caddy sirve HTTP interno (el HTTPS lo pone Cloudflare) y no publica puertos en la red local.
+  local sitedomain="$domain"; [ -n "$tunnel" ] && sitedomain="http://$domain"
   local dbpass adminpass
   dbpass="$(rand_alnum 32)"; adminpass="$(rand_alnum 16)Aa7!"
   (
     umask 077
     {
-      echo "SPABILA_DOMAIN='$domain'"
+      echo "SPABILA_DOMAIN='$sitedomain'"
+      if [ -n "$tunnel" ]; then echo "SPABILA_TUNNEL_TOKEN='$tunnel'"; echo "SPABILA_BIND_ADDR='127.0.0.1'"; fi
       echo "SPABILA_DB_PASSWORD='$dbpass'"
       echo "SPABILA_ADMIN_EMAIL='$admin'"
       echo "SPABILA_ADMIN_PASSWORD='$adminpass'"
@@ -366,7 +375,7 @@ cmd_prod() {
         warn "ya hay algo escuchando en el puerto 80 o 443: Caddy no podrá publicarlo."
       fi
       prod_init "$@"; prod_up
-      info "Producción en marcha: https://$(grep -m1 '^SPABILA_DOMAIN=' "$ENV_FILE" | cut -d"'" -f2)";;
+      info "Producción en marcha: https://$(grep -m1 '^SPABILA_DOMAIN=' "$ENV_FILE" | cut -d"'" -f2 | sed 's#^http://##')";;
     init) prod_init "$@";;
     up) prod_up "$@";;
     stop) info "Parando producción"; prod_compose stop;;
