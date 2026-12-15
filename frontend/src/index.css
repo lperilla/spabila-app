@@ -71,7 +71,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background-image: linear-gradient(to bottom, var(--color-slate-200) 1px, transparent 1px);
+    background-image: linear-gradient(to bottom, var(--color-slate-300) 1px, transparent 1px);
     background-size: 100% var(--hour);
   }
   /* Cerrado: gris con rayas (no depende solo del color). Ya pasó: gris liso. */
@@ -82,12 +82,13 @@
     pointer-events: none;
     background: repeating-linear-gradient(45deg, #e2e8f0 0 6px, #cbd5e1 6px 12px);
   }
+  /* Ya pasó: velo translúcido (deja ver las líneas de hora y el horario) con un tono más apagado. */
   .cal-past {
     position: absolute;
     left: 0;
     right: 0;
     pointer-events: none;
-    background: #e2e8f0;
+    background: rgb(100 116 139 / 0.14);
   }
 
   /* Vista del día: salas en filas y horas en horizontal. */
@@ -102,7 +103,7 @@
   }
   .tl-closed, .tl-past { position: absolute; top: 0; bottom: 0; pointer-events: none; }
   .tl-closed { background: repeating-linear-gradient(45deg, #e2e8f0 0 6px, #cbd5e1 6px 12px); }
-  .tl-past { background: #e2e8f0; }
+  .tl-past { background: rgb(100 116 139 / 0.14); }
   /* Cierre puntual (festivo, obras): ámbar con rayas, distinto del horario habitual. */
   .tl-closure, .cal-closure {
     position: absolute;
@@ -150,7 +151,7 @@
   .swatch { display: inline-block; width: 1.25rem; height: 1rem; border-radius: 0.25rem; border: 1px solid var(--color-slate-300); }
   .swatch.open { background: var(--color-open); }
   .swatch.closed { background: repeating-linear-gradient(45deg, #e2e8f0 0 4px, #cbd5e1 4px 8px); }
-  .swatch.past { background: #e2e8f0; }
+  .swatch.past { background: rgb(100 116 139 / 0.14); }
   .swatch.closure { background: repeating-linear-gradient(-45deg, #fef3c7 0 4px, #fde68a 4px 8px); border-color: #f59e0b; }
 }
 
