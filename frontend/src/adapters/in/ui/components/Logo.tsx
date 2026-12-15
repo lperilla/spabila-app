@@ -54,16 +54,28 @@ function SiteIdentity({ site, tone, big }: { site: SiteInfo; tone: Tone; big: bo
  * Marca con el nombre en minúsculas, como en la identidad, y, si el sitio la tiene, la de su compañía al lado.
  * El nombre accesible es el texto «spabila».
  */
-export function Logo({ tone = 'color', size = 'md', site = {} }: { tone?: Tone; size?: 'md' | 'lg'; site?: SiteInfo }) {
+export function Logo({
+  tone = 'color',
+  size = 'md',
+  site = {},
+  compact = false,
+}: {
+  tone?: Tone
+  size?: 'md' | 'lg'
+  site?: SiteInfo
+  /** Solo el icono de spabila junto a la compañía; sin compañía vuelve a mostrar el nombre para no quedar anónimo. */
+  compact?: boolean
+}) {
   const big = size === 'lg'
+  const hideWordmark = compact && Boolean(site.logoUrl || site.name)
   return (
     <span className="inline-flex items-center gap-3">
       <span className="inline-flex items-center gap-2">
-        <LogoMark tone={tone} className={big ? 'size-14' : 'size-8'} />
+        <LogoMark tone={tone} className={big ? 'size-14' : compact ? 'size-9' : 'size-8'} />
         <span
-          className={`font-brand font-semibold tracking-tighter ${big ? 'text-5xl' : 'text-2xl'} ${
-            tone === 'light' ? 'text-white' : 'text-brand-600'
-          }`}
+          className={`font-brand font-semibold tracking-tighter ${hideWordmark ? 'sr-only' : ''} ${
+            big ? 'text-5xl' : 'text-2xl'
+          } ${tone === 'light' ? 'text-white' : 'text-brand-600'}`}
         >
           spabila
         </span>
