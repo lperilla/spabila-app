@@ -29,6 +29,7 @@ import com.spabila.domain.user.port.in.RegisterUserUseCase;
 import com.spabila.domain.user.port.in.ResetUserPasswordUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.notification.port.out.UnitOfWorkPort;
+import com.spabila.domain.user.port.out.LoginAttemptPort;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPhotoPort;
 import com.spabila.domain.user.port.out.UserPort;
@@ -48,8 +49,9 @@ class UserUseCaseConfig {
     }
 
     @Bean
-    AuthenticateUserUseCase authenticateUser(UserPort users, PasswordHasherPort hasher) {
-        return new AuthenticateUserService(users, hasher);
+    AuthenticateUserUseCase authenticateUser(UserPort users, PasswordHasherPort hasher, LoginAttemptPort attempts,
+                                             Clock clock) {
+        return new AuthenticateUserService(users, hasher, attempts, clock);
     }
 
     @Bean

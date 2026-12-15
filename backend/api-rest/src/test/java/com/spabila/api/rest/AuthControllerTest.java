@@ -6,11 +6,14 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.spabila.api.rest.security.SecurityImport;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.shared.error.TooManyAttemptsException;
+import java.time.Duration;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
@@ -84,6 +87,20 @@ class AuthControllerTest extends ApiTestSupport {
         mvc.perform(get("/api/auth/me").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("ana@example.com"));
+    }
+
+    @Test
+    void demasiadosIntentosEs429ConRetryAfterYNoAbreSesion() throws Exception {
+        when(authenticateUser.execute(any())).thenThrow(new TooManyAttemptsException(Duration.ofMinutes(15)));
+        var session = new MockHttpSession();
+
+        mvc.perform(post("/api/auth/login").with(csrf()).session(session)
+                        .contentType(MediaType.APPLICATION_JSON).content(LOGIN))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"))
+                .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
     }
 
     @Test

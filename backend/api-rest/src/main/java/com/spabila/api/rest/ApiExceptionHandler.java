@@ -3,8 +3,11 @@ package com.spabila.api.rest;
 import com.spabila.domain.shared.error.AffectsBookingsException;
 import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.shared.error.TooManyAttemptsException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +35,14 @@ class ApiExceptionHandler {
         var problem = problem(HttpStatus.CONFLICT, e.code(), e.getMessage());
         problem.setProperty("bookingIds", e.bookingIds());
         return problem;
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    ResponseEntity<ProblemDetail> tooManyAttempts(TooManyAttemptsException e) {
+        long seconds = Math.max(1, e.retryAfter().getSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, e.code(), e.getMessage()));
     }
 
     @ExceptionHandler(RuleViolationException.class)

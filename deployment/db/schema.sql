@@ -27,6 +27,16 @@ CREATE TABLE user_photo (
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Intentos de acceso fallidos por correo (bloqueo temporal). No depende de app_user: también cuenta correos que no existen,
+-- para no delatar qué cuentas hay. Los registros se purgan al día siguiente del último fallo.
+CREATE TABLE login_attempt (
+    email           VARCHAR(255) PRIMARY KEY,
+    failures        INT          NOT NULL CHECK (failures > 0),
+    last_failure_at TIMESTAMPTZ  NOT NULL,
+    locked_until    TIMESTAMPTZ
+);
+CREATE INDEX login_attempt_last_failure_idx ON login_attempt (last_failure_at);
+
 -- Identidad del sitio (single-tenant): una sola fila con el nombre de la compañía.
 CREATE TABLE site (
     id   SMALLINT PRIMARY KEY CHECK (id = 1),

@@ -30,6 +30,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
             <li>El nombre y el logo de la compañía que administra el sitio, si los ha configurado: son públicos y los ve cualquiera, incluso sin cuenta.</li>
             <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo.</li>
+            <li>Los intentos fallidos de acceso (correo y hora del último), para bloquear temporalmente el acceso tras varios fallos seguidos. Se borran al día siguiente.</li>
           </ul>
         </Section>
         <Section title="Para qué los usamos">

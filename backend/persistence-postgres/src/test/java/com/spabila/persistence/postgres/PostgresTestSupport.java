@@ -27,6 +27,9 @@ abstract class PostgresTestSupport {
     PostgresUserPhotoAdapter photos;
 
     @Autowired
+    PostgresLoginAttemptAdapter loginAttempts;
+
+    @Autowired
     PostgresSiteAdapter site;
 
     @Autowired
