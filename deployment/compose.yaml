@@ -64,9 +64,11 @@ services:
     environment:
       SPABILA_DOMAIN: ${SPABILA_DOMAIN:-localhost}
     ports:
-      # SPABILA_BIND_ADDR=127.0.0.1 con túnel: nada queda expuesto a la red local.
-      - "${SPABILA_BIND_ADDR:-0.0.0.0}:80:80"
-      - "${SPABILA_BIND_ADDR:-0.0.0.0}:443:443"
+      # Con túnel, SPABILA_BIND_ADDR=127.0.0.1 y SPABILA_HTTP_PORT / SPABILA_HTTPS_PORT vacíos: Docker asigna un puerto libre
+      # solo en local (cloudflared llega por la red interna), así no choca con otras aplicaciones del servidor que usen el 80.
+      # Sin definir, valen 80 y 443.
+      - "${SPABILA_BIND_ADDR:-0.0.0.0}:${SPABILA_HTTP_PORT-80}:80"
+      - "${SPABILA_BIND_ADDR:-0.0.0.0}:${SPABILA_HTTPS_PORT-443}:443"
     volumes:
       - caddy_data:/data
 

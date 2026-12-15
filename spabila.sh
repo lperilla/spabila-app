@@ -335,7 +335,7 @@ prod_init() {
     umask 077
     {
       echo "SPABILA_DOMAIN='$sitedomain'"
-      if [ -n "$tunnel" ]; then echo "SPABILA_TUNNEL_TOKEN='$tunnel'"; echo "SPABILA_BIND_ADDR='127.0.0.1'"; fi
+      if [ -n "$tunnel" ]; then echo "SPABILA_TUNNEL_TOKEN='$tunnel'"; echo "SPABILA_BIND_ADDR='127.0.0.1'"; echo "SPABILA_HTTP_PORT="; echo "SPABILA_HTTPS_PORT="; fi
       echo "SPABILA_DB_PASSWORD='$dbpass'"
       echo "SPABILA_ADMIN_EMAIL='$admin'"
       echo "SPABILA_ADMIN_PASSWORD='$adminpass'"

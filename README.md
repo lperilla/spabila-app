@@ -181,7 +181,8 @@ La base de datos no publica puertos. Caddy obtiene HTTPS automáticamente cuando
 ### Con Cloudflare Tunnel (sin abrir puertos en el router)
 
 Para un servidor en casa o en la parroquia, sin IP pública fija ni reenvío de puertos: el servicio `cloudflared` abre un túnel saliente hacia Cloudflare, que
-pone el dominio y el HTTPS. Caddy sirve HTTP interno y los puertos 80/443 solo escuchan en `127.0.0.1`.
+pone el dominio y el HTTPS. Caddy sirve HTTP interno y no ocupa los puertos 80/443 del servidor (Docker le asigna otros libres, solo en `127.0.0.1`), así que
+convive con otras aplicaciones de la misma máquina.
 
 1. Un dominio gestionado en Cloudflare. En *Zero Trust → Redes → Túneles* crea un túnel «Cloudflared» y copia su token (no lo subas a git).
 2. En el túnel, *Public Hostname*: `reservas.tudominio.org` con servicio `http://web:80`.
