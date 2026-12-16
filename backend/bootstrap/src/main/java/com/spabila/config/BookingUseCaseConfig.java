@@ -13,6 +13,7 @@ import com.spabila.application.booking.usecase.ListMyBookingsService;
 import com.spabila.application.booking.usecase.SearchMyBookingsService;
 import com.spabila.application.booking.usecase.ListSpaceAgendaService;
 import com.spabila.application.booking.usecase.ListUpcomingBookingsService;
+import com.spabila.application.booking.usecase.UpdateBookingSeriesStyleService;
 import com.spabila.application.booking.usecase.UpdateBookingService;
 import com.spabila.domain.availability.port.out.LocationSchedulePort;
 import com.spabila.domain.booking.port.in.CancelBookingSeriesUseCase;
@@ -26,6 +27,7 @@ import com.spabila.domain.booking.port.in.ListMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
 import com.spabila.domain.booking.port.in.ListUpcomingBookingsUseCase;
+import com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.booking.service.BookingPolicy;
@@ -62,6 +64,12 @@ class BookingUseCaseConfig {
     CancelBookingSeriesUseCase cancelBookingSeries(UserPort users, BookingPort bookings, Clock clock,
                                                    UnitOfWorkPort unitOfWork, BookingNotifier notifier) {
         return new CancelBookingSeriesService(users, bookings, clock, unitOfWork, notifier);
+    }
+
+    @Bean
+    UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle(UserPort users, BookingPort bookings, Clock clock,
+                                                             UnitOfWorkPort unitOfWork, BookingNotifier notifier) {
+        return new UpdateBookingSeriesStyleService(users, bookings, clock, unitOfWork, notifier);
     }
 
     @Bean

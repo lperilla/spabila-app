@@ -9,6 +9,7 @@ import com.spabila.domain.booking.command.ExtendBookingCommand;
 import com.spabila.domain.booking.command.FinishBookingCommand;
 import com.spabila.domain.booking.command.SearchMyBookingsQuery;
 import com.spabila.domain.booking.command.UpdateBookingCommand;
+import com.spabila.domain.booking.command.UpdateBookingSeriesStyleCommand;
 import com.spabila.domain.booking.command.ListCalendarQuery;
 import com.spabila.domain.booking.command.ListSpaceAgendaQuery;
 import com.spabila.domain.booking.model.BookingSearchCriteria;
@@ -22,6 +23,7 @@ import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
 import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
 import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
+import com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
 import com.spabila.domain.shared.vo.PageResult;
 import com.spabila.domain.booking.port.in.ListCalendarUseCase;
@@ -83,6 +85,11 @@ class BookingController {
                                 @Size(max = 32) String emoji) {
     }
 
+    /** Motivo, color y emoji sustituyen a los de las siguientes reservas: ausentes o null los quitan. */
+    record SeriesStyleRequest(@Size(max = 255) String reason, @Size(max = 16) String color,
+                              @Size(max = 32) String emoji) {
+    }
+
     record ExtendRequest(@NotNull Instant end) {
     }
 
@@ -122,6 +129,7 @@ class BookingController {
     private final CreateRecurringBookingUseCase createRecurringBooking;
     private final CancelBookingSeriesUseCase cancelBookingSeries;
     private final UpdateBookingUseCase updateBooking;
+    private final UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     private final CancelBookingUseCase cancelBooking;
     private final FinishBookingUseCase finishBooking;
     private final ExtendBookingUseCase extendBooking;
@@ -132,6 +140,7 @@ class BookingController {
 
     BookingController(CreateBookingUseCase createBooking, CreateRecurringBookingUseCase createRecurringBooking,
                       CancelBookingSeriesUseCase cancelBookingSeries, UpdateBookingUseCase updateBooking,
+                      UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle,
                       CancelBookingUseCase cancelBooking,
                       FinishBookingUseCase finishBooking, ExtendBookingUseCase extendBooking,
                       ListMyBookingsUseCase listMyBookings, SearchMyBookingsUseCase searchMyBookings,
@@ -141,6 +150,7 @@ class BookingController {
         this.createRecurringBooking = createRecurringBooking;
         this.cancelBookingSeries = cancelBookingSeries;
         this.updateBooking = updateBooking;
+        this.updateBookingSeriesStyle = updateBookingSeriesStyle;
         this.cancelBooking = cancelBooking;
         this.finishBooking = finishBooking;
         this.extendBooking = extendBooking;
@@ -202,6 +212,14 @@ class BookingController {
                            @Valid @RequestBody UpdateBookingRequest request) {
         return BookingResponse.from(updateBooking.execute(new UpdateBookingCommand(user.id(), id,
                 request.spaceId(), request.start(), request.end(), request.reason(), request.color(), request.emoji())));
+    }
+
+    /** Aplica motivo, color y emoji a las reservas siguientes de la serie (las que no han empezado). */
+    @PutMapping("/{id}/series-style")
+    List<BookingResponse> updateSeriesStyle(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id,
+                                            @Valid @RequestBody SeriesStyleRequest request) {
+        return updateBookingSeriesStyle.execute(new UpdateBookingSeriesStyleCommand(user.id(), id,
+                request.reason(), request.color(), request.emoji())).stream().map(BookingResponse::from).toList();
     }
 
     @PostMapping("/{id}/cancel")

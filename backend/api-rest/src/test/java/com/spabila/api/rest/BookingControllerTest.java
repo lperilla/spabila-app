@@ -56,6 +56,7 @@ class BookingControllerTest extends ApiTestSupport {
     @MockitoBean FinishBookingUseCase finishBooking;
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
+    @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
     @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
@@ -277,6 +278,33 @@ class BookingControllerTest extends ApiTestSupport {
         verify(updateBooking).execute(captor.capture());
         assertThat(captor.getValue().color()).isNull();
         assertThat(captor.getValue().emoji()).isNull();
+    }
+
+    @Test
+    void aplicarElEstiloALasSiguientesDeLaSerieEnviaMotivoColorYEmoji() throws Exception {
+        when(updateBookingSeriesStyle.execute(any())).thenReturn(List.of(stored(11), stored(12)));
+
+        mvc.perform(put("/api/bookings/10/series-style").with(user()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"reason":"Yoga","color":"teal","emoji":"🧘"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.UpdateBookingSeriesStyleCommand.class);
+        verify(updateBookingSeriesStyle).execute(captor.capture());
+        assertThat(captor.getValue().bookingId()).isEqualTo(10);
+        assertThat(captor.getValue().reason()).isEqualTo("Yoga");
+        assertThat(captor.getValue().color()).isEqualTo("teal");
+        assertThat(captor.getValue().emoji()).isEqualTo("🧘");
+    }
+
+    @Test
+    void aplicarElEstiloALaSerieExigeSesionYCsrf() throws Exception {
+        mvc.perform(put("/api/bookings/10/series-style").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/bookings/10/series-style").with(user()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isForbidden());
     }
 
     @Test

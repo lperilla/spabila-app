@@ -95,6 +95,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
         color: b.color,
         emoji: b.emoji,
         bookingId: b.id,
+        recurring: b.recurring,
       },
     })
   }

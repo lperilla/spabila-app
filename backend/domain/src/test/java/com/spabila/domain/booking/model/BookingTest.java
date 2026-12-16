@@ -65,6 +65,22 @@ class BookingTest {
     }
 
     @Test
+    void restyleChangesOnlyReasonColorAndEmojiOfAFutureBooking() {
+        Booking original = booking("10:00", "11:00");
+
+        Booking restyled = original.restyle("Yoga", "teal", "🧘", at("09:00"));
+
+        assertEquals(original.interval(), restyled.interval());
+        assertEquals(original.spaceId(), restyled.spaceId());
+        assertEquals(original.seriesId(), restyled.seriesId());
+        assertEquals("Yoga", restyled.reason());
+        assertEquals("teal", restyled.color());
+        assertEquals("🧘", restyled.emoji());
+        assertEquals("ALREADY_STARTED", code(() -> original.restyle("X", null, null, at("10:30"))));
+        assertEquals("INVALID_COLOR", code(() -> original.restyle("X", "#ff0000", null, at("09:00"))));
+    }
+
+    @Test
     void cannotExtendOrFinishOnceTheBookingHasEnded() {
         assertEquals("NOT_IN_PROGRESS", code(() -> booking("10:00", "11:00").extend(at("13:00"), at("11:00"))));
         assertEquals("NOT_IN_PROGRESS", code(() -> booking("10:00", "11:00").extend(at("13:00"), at("12:00"))));

@@ -250,6 +250,7 @@ export default function Calendar() {
       color: selected.color,
       emoji: selected.emoji,
       bookingId: selected.id,
+      recurring: selected.recurring,
       n: Date.now(),
     })
     setSelected(null)

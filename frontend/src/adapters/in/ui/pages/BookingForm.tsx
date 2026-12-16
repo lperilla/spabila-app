@@ -7,6 +7,7 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
 import { Button, Card, Field, Input, Muted, Select } from '@/adapters/in/ui/kit'
+import CheckOption from '../components/CheckOption'
 import ColorPicker from '../components/ColorPicker'
 import EmojiPicker from '../components/EmojiPicker'
 import RecurrenceFields from '../components/RecurrenceFields'
@@ -24,6 +25,8 @@ export interface BookingDraft {
   /** Personalización actual de la reserva (al modificar). */
   color?: BookingColor
   emoji?: string
+  /** Solo al modificar: la reserva forma parte de una serie (se ofrece aplicar el estilo a las siguientes). */
+  recurring?: boolean
 }
 
 /** Formulario de reserva dentro de un lugar: sala, día y tramo en pasos de 15 minutos, dentro del horario. */
@@ -44,7 +47,7 @@ export default function BookingForm({
   onBooked: (count: number) => void
 }) {
   // "Hoy" y "ahora" son los del lugar, no los del navegador: nunca se ofrece una fecha ni una hora pasadas.
-  const { createBooking, createRecurringBooking, updateBooking } = useUseCases()
+  const { createBooking, createRecurringBooking, updateBooking, updateBookingSeriesStyle } = useUseCases()
   const location = { ...baseLocation, closures, recurringClosures }
   const editing = draft.bookingId !== undefined
   const now = new Date()
@@ -64,6 +67,7 @@ export default function BookingForm({
   const [reason, setReason] = useState(draft.reason ?? '')
   const [color, setColor] = useState<BookingColor | null>(draft.color ?? null)
   const [emoji, setEmoji] = useState<string | null>(draft.emoji ?? null)
+  const [styleSeries, setStyleSeries] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [reloadAgenda, setReloadAgenda] = useState(0)
@@ -113,6 +117,9 @@ export default function BookingForm({
       let count = 1
       if (draft.bookingId !== undefined) {
         await updateBooking.execute({ ...command, bookingId: draft.bookingId })
+        if (draft.recurring && styleSeries) {
+          await updateBookingSeriesStyle.execute({ bookingId: draft.bookingId, reason, color, emoji })
+        }
       } else if (recurrence.repeat) {
         count = (await createRecurringBooking.execute({ ...command, pattern: recurrence.pattern })).length
       } else {
@@ -187,6 +194,14 @@ export default function BookingForm({
             <span className="min-w-0 truncate">{reason || 'Motivo'}</span>
           </div>
         </div>
+        {editing && draft.recurring && (
+          <CheckOption
+            checked={styleSeries}
+            onChange={setStyleSeries}
+            title="Aplicar motivo, color y emoji a esta y a las siguientes"
+            description="Las siguientes reservas de la serie que aún no han empezado tomarán estos valores. Su día, hora y sala no cambian."
+          />
+        )}
         {!editing && <RecurrenceFields draft={recurrence} />}
         <Muted>
           Duración mínima: {space.minBookingMinutes} minutos. Las horas van de 15 en 15 minutos y dentro del horario del

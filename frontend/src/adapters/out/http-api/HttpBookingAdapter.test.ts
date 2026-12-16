@@ -169,6 +169,14 @@ describe('modificar una reserva', () => {
     expect(http.mock.calls[1][2]).toMatchObject({ color: null, emoji: null })
   })
 
+  it('updateSeriesStyle: PUT /api/bookings/{id}/series-style con motivo, color y emoji (ausentes = null)', async () => {
+    const { http, adapter } = adapterWith(null)
+    await adapter.updateSeriesStyle({ bookingId: 7, reason: 'Yoga', color: 'teal', emoji: '🧘' })
+    expect(http).toHaveBeenCalledWith('/api/bookings/7/series-style', 'PUT', { reason: 'Yoga', color: 'teal', emoji: '🧘' })
+    await adapter.updateSeriesStyle({ bookingId: 7, reason: '' })
+    expect(http.mock.calls[1][2]).toEqual({ reason: undefined, color: null, emoji: null })
+  })
+
   it('create y createRecurring envían color y emoji', async () => {
     const { http, adapter } = adapterWith({ id: 1 })
     await adapter.create({ spaceId: 2, start, end, color: 'sky', emoji: '🎵' })

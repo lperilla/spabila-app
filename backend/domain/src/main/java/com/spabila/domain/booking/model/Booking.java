@@ -93,6 +93,19 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
         return new Booking(id, userId, newSpaceId, newInterval, status, newReason, seriesId, newColor, newEmoji);
     }
 
+    /**
+     * Cambia solo el motivo, el color y el emoji (null los quita) de una reserva que aún no ha empezado; el tramo y la
+     * sala no se tocan. Conserva la serie.
+     */
+    public Booking restyle(String newReason, String newColor, String newEmoji, Instant now) {
+        requireConfirmed();
+        if (!interval.start().isAfter(now)) {
+            throw new RuleViolationException("ALREADY_STARTED",
+                    "La reserva ya ha empezado: solo se puede finalizar o ampliar");
+        }
+        return new Booking(id, userId, spaceId, interval, status, newReason, seriesId, newColor, newEmoji);
+    }
+
     /** Acorta una reserva en curso: termina en el siguiente múltiplo de 15 minutos desde ahora. */
     public Booking finish(Instant now) {
         requireInProgress(now);

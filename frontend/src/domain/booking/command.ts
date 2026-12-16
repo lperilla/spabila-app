@@ -21,6 +21,14 @@ export interface UpdateBookingCommand extends CreateBookingCommand {
   readonly bookingId: number
 }
 
+/** Aplica motivo, color y emoji de una reserva a las siguientes de su serie (ausentes o `null` los quitan). */
+export interface UpdateBookingSeriesStyleCommand {
+  readonly bookingId: number
+  readonly reason?: string
+  readonly color?: BookingColor | null
+  readonly emoji?: string | null
+}
+
 export interface ExtendBookingCommand {
   readonly bookingId: number
   readonly end: Date

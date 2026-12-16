@@ -6,6 +6,7 @@ import type {
   ListCalendarQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
+  UpdateBookingSeriesStyleCommand,
 } from '@/domain/booking/command'
 import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '@/domain/booking/model'
 import { asBookingColor } from '@/domain/booking/bookingColor'
@@ -106,6 +107,14 @@ export class HttpBookingAdapter implements BookingPort {
 
   async update(command: UpdateBookingCommand): Promise<void> {
     await this.http<unknown>(`/api/bookings/${command.bookingId}`, 'PUT', this.body(command))
+  }
+
+  async updateSeriesStyle(command: UpdateBookingSeriesStyleCommand): Promise<void> {
+    await this.http<unknown>(`/api/bookings/${command.bookingId}/series-style`, 'PUT', {
+      reason: command.reason || undefined,
+      color: command.color ?? null,
+      emoji: command.emoji ?? null,
+    })
   }
 
   async listMine(): Promise<readonly MyBooking[]> {
