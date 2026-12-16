@@ -35,6 +35,12 @@
 
 	handle {
 		root * /srv
+		# Los recursos de /assets llevan la huella del contenido en el nombre: caché larga. Todo lo demás (HTML,
+		# service worker, manifiesto, iconos) se revalida siempre, para que una versión nueva se vea al momento.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@shell not path /assets/*
+		header @shell Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
