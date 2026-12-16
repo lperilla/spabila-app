@@ -43,6 +43,11 @@ export interface UserProfile {
 export const PROFILE_LIMITS = { fullName: 150, phone: 30, jobTitle: 100, password: { min: PASSWORD_LIMITS.min, max: 72 } } as const
 
 /** Resultado de pedir acceso: la cuenta queda pendiente hasta que un administrador la apruebe. */
+/** Captcha del registro: `siteKey` nula si el servidor no lo pide. */
+export interface CaptchaConfig {
+  readonly siteKey: string | null
+}
+
 export interface Registration {
   readonly status: UserStatus
 }

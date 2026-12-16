@@ -9,6 +9,7 @@ import static com.spabila.application.notification.NotificationFixtures.*;
 import com.spabila.domain.user.model.Role;
 import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
+import com.spabila.domain.user.port.out.CaptchaPort;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,8 @@ class RegisterUserServiceTest {
     private final UserPort users = mock(UserPort.class);
     private final PasswordHasherPort hasher = mock(PasswordHasherPort.class);
     private final NotificationPort notifications = mock(NotificationPort.class);
-    private final RegisterUserService service = new RegisterUserService(users, hasher, directUnitOfWork(),
+    private final CaptchaPort captcha = mock(CaptchaPort.class);
+    private final RegisterUserService service = new RegisterUserService(users, hasher, captcha, directUnitOfWork(),
             accountNotifier(users, notifications, java.time.Clock.systemUTC()));
 
     @BeforeEach
@@ -36,7 +38,7 @@ class RegisterUserServiceTest {
 
     @Test
     void createsPendingUserWithNormalizedEmailAndHashedPassword() {
-        service.execute(new RegisterUserCommand("  Ana@Correo.ES ", " Ana López ", "Secreto-123!x"));
+        service.execute(new RegisterUserCommand("  Ana@Correo.ES ", " Ana López ", "Secreto-123!x", null));
 
         var user = ArgumentCaptor.forClass(User.class);
         verify(users).create(user.capture(), eq("HASH"));
@@ -50,16 +52,16 @@ class RegisterUserServiceTest {
     void rejectsDuplicatedEmail() {
         when(users.existsByEmail("ana@correo.es")).thenReturn(true);
         var ex = assertThrows(RuleViolationException.class,
-                () -> service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x")));
+                () -> service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x", null)));
         assertEquals("EMAIL_TAKEN", ex.code());
     }
 
     @Test
     void rejectsInvalidInput() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("sin-arroba", "Ana", "Secreto-123!x")));
+                () -> service.execute(new RegisterUserCommand("sin-arroba", "Ana", "Secreto-123!x", null)));
         assertThrows(IllegalArgumentException.class,
-                () -> service.execute(new RegisterUserCommand("a@b.es", " ", "Secreto-123!x")));
+                () -> service.execute(new RegisterUserCommand("a@b.es", " ", "Secreto-123!x", null)));
         verify(users, never()).create(any(), anyString());
     }
 
@@ -75,6 +77,33 @@ class RegisterUserServiceTest {
 
     private String codeOf(String email, String password) {
         return assertThrows(RuleViolationException.class,
-                () -> service.execute(new RegisterUserCommand(email, "Ana", password))).code();
+                () -> service.execute(new RegisterUserCommand(email, "Ana", password, null))).code();
+    }
+
+    @Test
+    void withCaptchaDisabledNoTokenIsNeeded() {
+        when(captcha.enabled()).thenReturn(false);
+        service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x", null));
+        verify(captcha, never()).verify(any());
+        verify(users).create(any(), eq("HASH"));
+    }
+
+    @Test
+    void withCaptchaEnabledAValidTokenIsRequired() {
+        when(captcha.enabled()).thenReturn(true);
+        when(captcha.verify("token-bueno")).thenReturn(true);
+        service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x", "token-bueno"));
+        verify(users).create(any(), eq("HASH"));
+    }
+
+    @Test
+    void aFailedCaptchaStopsBeforeTouchingTheDatabaseOrHashing() {
+        when(captcha.enabled()).thenReturn(true);
+        when(captcha.verify("token-malo")).thenReturn(false);
+        var ex = assertThrows(RuleViolationException.class,
+                () -> service.execute(new RegisterUserCommand("ana@correo.es", "Ana", "Secreto-123!x", "token-malo")));
+        assertEquals("CAPTCHA_FAILED", ex.code());
+        verifyNoInteractions(users);
+        verify(hasher, never()).hash(anyString());
     }
 }

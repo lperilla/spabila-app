@@ -19,6 +19,7 @@ import com.spabila.domain.user.model.User;
 import com.spabila.domain.user.model.UserStatus;
 import com.spabila.domain.user.model.UserProfile;
 import com.spabila.domain.user.port.in.AuthenticateUserUseCase;
+import com.spabila.domain.user.port.in.GetCaptchaConfigUseCase;
 import com.spabila.domain.user.port.in.GetMyProfileUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,7 @@ class AuthControllerTest extends ApiTestSupport {
     @MockitoBean RegisterUserUseCase registerUser;
     @MockitoBean AuthenticateUserUseCase authenticateUser;
     @MockitoBean GetMyProfileUseCase getMyProfile;
+    @MockitoBean GetCaptchaConfigUseCase getCaptchaConfig;
 
     @BeforeEach
     void profileOfAna() {
@@ -52,6 +54,48 @@ class AuthControllerTest extends ApiTestSupport {
                         .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"Secreta-123!x\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    void elRegistroPasaElTokenDelCaptchaAlCasoDeUso() throws Exception {
+        when(registerUser.execute(any())).thenReturn(new User(1L, "ana@example.com", "Ana", Role.USER, UserStatus.PENDING));
+
+        mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"Secreta-123!x\",\"captchaToken\":\"tok\"}"))
+                .andExpect(status().isCreated());
+
+        var command = org.mockito.ArgumentCaptor.forClass(com.spabila.domain.user.command.RegisterUserCommand.class);
+        org.mockito.Mockito.verify(registerUser).execute(command.capture());
+        org.junit.jupiter.api.Assertions.assertEquals("tok", command.getValue().captchaToken());
+    }
+
+    @Test
+    void unCaptchaFallidoEs422ConSuCodigo() throws Exception {
+        when(registerUser.execute(any())).thenThrow(new RuleViolationException("CAPTCHA_FAILED", "No se pudo comprobar"));
+
+        mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@example.com\",\"fullName\":\"Ana\",\"password\":\"Secreta-123!x\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("CAPTCHA_FAILED"));
+    }
+
+    @Test
+    void laConfiguracionDelCaptchaEsPublicaYSoloLlevaLaClavePublica() throws Exception {
+        when(getCaptchaConfig.execute()).thenReturn(java.util.Optional.of("clave-publica"));
+
+        mvc.perform(get("/api/auth/captcha"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.siteKey").value("clave-publica"));
+    }
+
+    @Test
+    void sinCaptchaLaConfiguracionLoIndica() throws Exception {
+        when(getCaptchaConfig.execute()).thenReturn(java.util.Optional.empty());
+
+        mvc.perform(get("/api/auth/captcha"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(false));
     }
 
     @Test

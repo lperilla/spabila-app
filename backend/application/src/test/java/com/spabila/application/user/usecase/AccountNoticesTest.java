@@ -59,8 +59,8 @@ class AccountNoticesTest {
 
     @Test
     void registeringTellsThePersonAndEveryActiveAdminButNoOneElse() {
-        new RegisterUserService(users, hasher, directUnitOfWork(), accountNotifier(users, notifications, clock))
-                .execute(new RegisterUserCommand("nueva@a.es", "Nueva", "Secreto-123!x"));
+        new RegisterUserService(users, hasher, noCaptcha(), directUnitOfWork(), accountNotifier(users, notifications, clock))
+                .execute(new RegisterUserCommand("nueva@a.es", "Nueva", "Secreto-123!x", null));
 
         List<Notification> sent = enqueued(notifications);
         assertEquals(3, sent.size());
@@ -75,8 +75,8 @@ class AccountNoticesTest {
     void aFailedRegistrationSendsNothing() {
         when(users.existsByEmail("nueva@a.es")).thenReturn(true);
         assertThrows(RuleViolationException.class,
-                () -> new RegisterUserService(users, hasher, directUnitOfWork(), accountNotifier(users, notifications, clock))
-                        .execute(new RegisterUserCommand("nueva@a.es", "Nueva", "Secreto-123!x")));
+                () -> new RegisterUserService(users, hasher, noCaptcha(), directUnitOfWork(), accountNotifier(users, notifications, clock))
+                        .execute(new RegisterUserCommand("nueva@a.es", "Nueva", "Secreto-123!x", null)));
         verifyNoInteractions(notifications);
     }
 
@@ -139,5 +139,11 @@ class AccountNoticesTest {
 
         verifyNoInteractions(notifications);
         verify(users, never()).updatePasswordHash(anyLong(), anyString());
+    }
+
+    private static com.spabila.domain.user.port.out.CaptchaPort noCaptcha() {
+        var captcha = mock(com.spabila.domain.user.port.out.CaptchaPort.class);
+        when(captcha.enabled()).thenReturn(false);
+        return captcha;
     }
 }

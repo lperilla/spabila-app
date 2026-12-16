@@ -8,7 +8,7 @@ Plataforma de reserva de espacios compartidos. MVP single-tenant. Ver el plan en
   - `domain`: Java puro. Modelo, reglas, casos de uso (`port/in`, una operación `execute` cada uno) y puertos de salida (`*Port`).
   - `application`: un servicio por caso de uso (una sola responsabilidad), sin Spring.
   - Adaptadores de entrada: `api-rest` (controladores, seguridad web).
-  - Adaptadores de salida: `persistence-postgres` (JPA, `*Adapter`), `password-bcrypt`, `mail-smtp` (correo por SMTP con invitaciones `.ics`).
+  - Adaptadores de salida: `persistence-postgres` (JPA, `*Adapter`), `password-bcrypt`, `mail-smtp` (correo por SMTP con invitaciones `.ics`), `captcha-turnstile` (captcha del registro con Cloudflare Turnstile).
   - `bootstrap`: arranque Spring Boot y cableado de los casos de uso con sus adaptadores.
 - `frontend/`: React + TypeScript + Vite + Tailwind CSS 4 + `lucide-react`, mobile-first (navegación inferior en móvil, superior en escritorio). Arquitectura hexagonal como el backend (`domain`, `application`, `adapters`, `bootstrap`); kit de UI en `frontend/src/adapters/in/ui/kit/`, estilos en `frontend/src/index.css`.
 - `deployment/`: `schema.sql`, Dockerfiles, Caddy y Compose.

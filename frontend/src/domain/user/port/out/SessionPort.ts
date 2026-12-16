@@ -1,5 +1,5 @@
 import type { AuthenticateUserCommand } from '../../command'
-import type { CurrentUser } from '../../model'
+import type { CaptchaConfig, CurrentUser } from '../../model'
 
 /** Sesión de la persona que usa la aplicación. */
 export interface SessionPort {
@@ -7,4 +7,6 @@ export interface SessionPort {
   current(): Promise<CurrentUser>
   login(command: AuthenticateUserCommand): Promise<CurrentUser>
   logout(): Promise<void>
+  /** Pública: el formulario de registro es anterior a la sesión. */
+  captchaConfig(): Promise<CaptchaConfig>
 }

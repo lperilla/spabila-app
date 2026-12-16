@@ -68,6 +68,11 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             El acceso a este servicio pasa por Cloudflare, que enruta las conexiones y las cifra (HTTPS). Estos
             proveedores pueden tratar datos fuera del Espacio Económico Europeo.
           </p>
+          <p>
+            Al crear una cuenta, el formulario incluye Cloudflare Turnstile, una comprobación que distingue a las
+            personas de los programas automáticos. Para ello Cloudflare recibe datos técnicos de tu navegador y tu
+            dirección IP; nosotros solo recibimos si la comprobación ha sido correcta.
+          </p>
         </Section>
         <Section title="Cookies">
           <p>

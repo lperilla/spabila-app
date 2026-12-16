@@ -120,11 +120,13 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
   it('los casos de uso de sesión llegan a su endpoint', async () => {
     const http = vi.fn().mockResolvedValue({ id: 1, email: 'a', fullName: 'A', role: 'USER', status: 'PENDING' })
     const uc = createUseCases(http as never)
+    await uc.getCaptchaConfig.execute()
     await uc.getCurrentUser.execute()
     await uc.authenticateUser.execute({ email: 'a', password: 'p' })
     await uc.registerUser.execute({ email: 'a', fullName: 'A', password: 'p' })
     await uc.logoutUser.execute()
     expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
+      'GET /api/auth/captcha',
       'GET /api/auth/me',
       'POST /api/auth/login',
       'POST /api/auth/register',

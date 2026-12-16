@@ -154,6 +154,11 @@ export interface UpcomingBookingDto {
   emoji?: string | null
 }
 
+export interface CaptchaConfigDto {
+  enabled: boolean
+  siteKey?: string | null
+}
+
 export interface CurrentUserDto {
   id: number
   email: string

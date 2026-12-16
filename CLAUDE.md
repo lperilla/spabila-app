@@ -89,6 +89,7 @@ spabila-app/
 │   ├── persistence-postgres/ Adaptador de salida: JPA, entidades, mappers, *Adapter
 │   ├── password-bcrypt/      Adaptador de salida: hashing de contraseñas
 │   ├── mail-smtp/            Adaptador de salida: correo por SMTP, plantillas e invitaciones .ics
+│   ├── captcha-turnstile/    Adaptador de salida: verificación del captcha (Cloudflare Turnstile)
 │   └── bootstrap/            Arranque Spring Boot y cableado de beans. Único módulo que produce el JAR
 ├── frontend/                 React + TypeScript + Vite, con la misma arquitectura hexagonal (ver «Estructura hexagonal del frontend»)
 ├── deployment/               schema.sql, seed.sql, Dockerfiles, Caddyfile, compose*.yaml, backups
@@ -128,6 +129,7 @@ api-rest               → domain, Spring Web MVC, Security, Validation
 persistence-postgres   → domain, Spring Data JPA, PostgreSQL (runtime)
 password-bcrypt        → domain, spring-security-crypto
 mail-smtp              → domain, spring-boot-starter-mail
+captcha-turnstile      → domain, spring-context, jackson-databind
 bootstrap              → todos los anteriores; único con spring-boot-maven-plugin
 ```
 
@@ -146,6 +148,7 @@ bootstrap              → todos los anteriores; único con spring-boot-maven-pl
 | `api-rest` | `api.rest`, `api.rest.security` | `*Controller`, `ApiExceptionHandler`, `SecurityConfig`, filtros, `AppPrincipal`. Clases de paquete privado siempre que sea posible |
 | `persistence-postgres` | `persistence.postgres` | `Postgres*Adapter`, `*Entity` (con `toDomain`), `*JpaRepository` |
 | `password-bcrypt` | `password.bcrypt` | `BcryptPasswordHasherAdapter` |
+| `captcha-turnstile` | `captcha.turnstile` | `TurnstileCaptchaAdapter` (`CaptchaPort`) |
 | `mail-smtp` | `mail.smtp` | `SmtpEmailSenderAdapter`, `EmailTemplates`, `IcsWriter` |
 | `bootstrap` | `com.spabila`, `com.spabila.config` | `ApplicationStarter`, `*UseCaseConfig` (uno por agregado), `CommonConfig` (`Clock`…), `AdminSeeder`, `application.yml` |
 
@@ -360,6 +363,8 @@ Detalle y ejemplo en la skill `spabila-back-java-member-ordering`.
 - Contraseñas solo con BCrypt a través de `PasswordHasherPort`; nunca en logs ni en respuestas.
 - Secretos y credenciales por variables de entorno (`SPABILA_*`); `deployment/.env` está en `.gitignore` y **no se versiona**. No poner valores reales en `.env.example`.
 - La base de datos no publica puertos en producción.
+- **Captcha en el registro** (Cloudflare Turnstile; `CaptchaPort` en `domain.user.port.out`, adaptador `captcha-turnstile`, `RegisterUserService`): `POST /api/auth/register` lleva `captchaToken` y, si el captcha está activado, lo verifica el servidor contra `siteverify` **antes** de tocar la base de datos o gastar BCrypt (`CAPTCHA_FAILED`, 422; falla cerrado si Cloudflare no responde). Se activa solo con `SPABILA_TURNSTILE_SITE_KEY` (pública) **y** `SPABILA_TURNSTILE_SECRET` (secreta, solo en `deployment/.env`, nunca en el repositorio ni en el chat); sin ellas no se pide. La clave pública llega al frontend por `GET /api/auth/captcha` (`{enabled, siteKey}`, público), así que no hace falta recompilar para cambiarla. Frontend: `getCaptchaConfig`, `useCaptchaConfig`, `TurnstileWidget` (token de un solo uso: se monta un widget nuevo tras cada intento). El login todavía no lleva captcha. La CSP del Caddyfile permite `challenges.cloudflare.com`. Si cambia, actualizar `Privacy.tsx`.
+- Cabeceras de seguridad en `deployment/Caddyfile` (CSP estricta sin scripts en línea, HSTS, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy`). Si la SPA necesita un recurso externo (CDN, fuente, script en línea), hay que ampliar la CSP a propósito: no se relaja por defecto.
 - Las copias de seguridad (`deployment/backup/`) conservan 14 días: coincide con la política de privacidad (`frontend/src/adapters/in/ui/pages/Privacy.tsx`). Si cambia una, cambiar la otra.
 
 ### Estilo y commits

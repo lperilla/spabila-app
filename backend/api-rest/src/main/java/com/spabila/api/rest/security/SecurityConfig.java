@@ -50,7 +50,7 @@ class SecurityConfig {
                         // sendError() reenvía a /error: sin esto, un 403 (CSRF, rol) acabaría convertido en 401.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
-                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/me").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/me", "/api/auth/captcha").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/site", "/api/site/logo").permitAll()
                         // Solo el superadministrador: seguridad, identidad del sitio, y eliminar, restablecer o cambiar el rol de cuentas.
                         .requestMatchers("/api/admin/security", "/api/admin/security/**").hasRole("SUPER_ADMIN")

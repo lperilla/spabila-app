@@ -25,6 +25,11 @@ spabila:
     password: ${SPABILA_MAIL_PASSWORD:}
     from: ${SPABILA_MAIL_FROM:}
     starttls: ${SPABILA_MAIL_STARTTLS:true}
+  # Captcha del registro (Cloudflare Turnstile). Sin las dos claves, no se pide captcha.
+  captcha:
+    turnstile:
+      site-key: ${SPABILA_TURNSTILE_SITE_KEY:}
+      secret: ${SPABILA_TURNSTILE_SECRET:}
   admin:
     email: ${SPABILA_ADMIN_EMAIL:}
     password: ${SPABILA_ADMIN_PASSWORD:}

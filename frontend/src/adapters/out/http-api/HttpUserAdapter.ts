@@ -33,6 +33,7 @@ export class HttpUserAdapter implements UserPort {
       email: command.email,
       fullName: command.fullName,
       password: command.password,
+      ...(command.captchaToken ? { captchaToken: command.captchaToken } : {}),
     })
     return { status: created.status }
   }

@@ -36,6 +36,10 @@
         </dependency>
         <dependency>
             <groupId>com.spabila</groupId>
+            <artifactId>spabila-captcha-turnstile</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.spabila</groupId>
             <artifactId>spabila-mail-smtp</artifactId>
         </dependency>
     </dependencies>

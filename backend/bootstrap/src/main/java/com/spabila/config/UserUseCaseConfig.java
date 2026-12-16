@@ -15,6 +15,7 @@ import com.spabila.application.user.usecase.GetUserAccessService;
 import com.spabila.application.user.usecase.DeleteLoginAttemptsService;
 import com.spabila.application.user.usecase.SearchLoginAttemptsService;
 import com.spabila.application.user.usecase.ListUsersService;
+import com.spabila.application.user.usecase.GetCaptchaConfigService;
 import com.spabila.application.user.usecase.RegisterUserService;
 import com.spabila.application.user.usecase.ResetUserPasswordService;
 import com.spabila.domain.user.port.in.AuthenticateUserUseCase;
@@ -31,10 +32,12 @@ import com.spabila.domain.user.port.in.GetUserAccessUseCase;
 import com.spabila.domain.user.port.in.DeleteLoginAttemptsUseCase;
 import com.spabila.domain.user.port.in.SearchLoginAttemptsUseCase;
 import com.spabila.domain.user.port.in.ListUsersUseCase;
+import com.spabila.domain.user.port.in.GetCaptchaConfigUseCase;
 import com.spabila.domain.user.port.in.RegisterUserUseCase;
 import com.spabila.domain.user.port.in.ResetUserPasswordUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.notification.port.out.UnitOfWorkPort;
+import com.spabila.domain.user.port.out.CaptchaPort;
 import com.spabila.domain.user.port.out.LoginAttemptPort;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPhotoPort;
@@ -49,9 +52,14 @@ import java.time.Clock;
 class UserUseCaseConfig {
 
     @Bean
-    RegisterUserUseCase registerUser(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
-                                     AccountNotifier notifier) {
-        return new RegisterUserService(users, hasher, unitOfWork, notifier);
+    RegisterUserUseCase registerUser(UserPort users, PasswordHasherPort hasher, CaptchaPort captcha,
+                                     UnitOfWorkPort unitOfWork, AccountNotifier notifier) {
+        return new RegisterUserService(users, hasher, captcha, unitOfWork, notifier);
+    }
+
+    @Bean
+    GetCaptchaConfigUseCase getCaptchaConfig(CaptchaPort captcha) {
+        return new GetCaptchaConfigService(captcha);
     }
 
     @Bean

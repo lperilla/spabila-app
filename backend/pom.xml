@@ -19,6 +19,7 @@
         <module>persistence-postgres</module>
         <module>password-bcrypt</module>
         <module>mail-smtp</module>
+        <module>captcha-turnstile</module>
         <!-- Composición y arranque -->
         <module>bootstrap</module>
     </modules>
@@ -62,6 +63,11 @@
             <dependency>
                 <groupId>com.spabila</groupId>
                 <artifactId>spabila-password-bcrypt</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.spabila</groupId>
+                <artifactId>spabila-captcha-turnstile</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

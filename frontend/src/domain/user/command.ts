@@ -27,6 +27,8 @@ export interface RegisterUserCommand {
   readonly email: string
   readonly fullName: string
   readonly password: string
+  /** Resultado del captcha del navegador; solo hace falta si el servidor tiene captcha. */
+  readonly captchaToken?: string
 }
 
 export interface UpdateProfileCommand {

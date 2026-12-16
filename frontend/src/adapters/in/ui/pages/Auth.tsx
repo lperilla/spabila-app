@@ -6,6 +6,8 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage, OkMessage } from '../components/Message'
 import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import Tabs from '../components/Tabs'
+import TurnstileWidget from '../components/TurnstileWidget'
+import { useCaptchaConfig } from '../hooks/useCaptchaConfig'
 import type { SiteInfo } from '@/domain/site/model'
 import { Logo } from '../components/Logo'
 import { Button, Card, Field, Input, Muted, Page } from '../kit'
@@ -36,6 +38,18 @@ export default function Auth({
   const [error, setError] = useState<unknown>(null)
   const [done, setDone] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const captcha = useCaptchaConfig()
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  // El token es de un solo uso: tras cada intento se monta un widget nuevo.
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const [captchaUnavailable, setCaptchaUnavailable] = useState(false)
+  const needsCaptcha = mode === 'register' && captcha?.siteKey != null
+  const captchaPending = mode === 'register' && (captcha === undefined || (needsCaptcha && captchaToken === null))
+
+  function renewCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaRound((round) => round + 1)
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -53,7 +67,7 @@ export default function Auth({
       if (mode === 'login') {
         onLoggedIn(await authenticateUser.execute({ email, password }))
       } else {
-        await registerUser.execute({ email, fullName, password })
+        await registerUser.execute({ email, fullName, password, captchaToken: captchaToken ?? undefined })
         setDone('Solicitud enviada. Un administrador debe aprobar tu cuenta antes de que puedas reservar.')
         setMode('login')
         setPassword('')
@@ -61,6 +75,7 @@ export default function Auth({
     } catch (err) {
       setError(err)
     } finally {
+      if (mode === 'register') renewCaptcha()
       setBusy(false)
     }
   }
@@ -119,9 +134,20 @@ export default function Auth({
               />
             </Field>
             {mode === 'register' && <PasswordRequirements id="auth-password-requirements" password={password} />}
+            {needsCaptcha && captcha.siteKey && (
+              <TurnstileWidget
+                key={captchaRound}
+                siteKey={captcha.siteKey}
+                onToken={setCaptchaToken}
+                onUnavailable={() => setCaptchaUnavailable(true)}
+              />
+            )}
+            {needsCaptcha && captchaUnavailable && (
+              <ErrorMessage error={new Error('No se pudo cargar la comprobación anti-bots. Desactiva el bloqueador de contenido y recarga la página.')} />
+            )}
             <ErrorMessage error={error} />
             <OkMessage text={done} />
-            <Button type="submit" loading={busy} className="w-full">
+            <Button type="submit" loading={busy} disabled={captchaPending} className="w-full">
               {mode === 'login' ? 'Entrar' : 'Solicitar acceso'}
             </Button>
           </form>

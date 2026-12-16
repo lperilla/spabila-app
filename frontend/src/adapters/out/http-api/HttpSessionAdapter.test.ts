@@ -25,6 +25,15 @@ describe('HttpSessionAdapter: contrato con /api/auth', () => {
     expect(h).toHaveBeenCalledWith('/api/auth/login', 'POST', { email: 'a@b.c', password: 'secreta123' })
     expect(me).toEqual(mapped) // mapeo campo a campo: no se cuela nada más
   })
+  it('captchaConfig: GET /api/auth/captcha y solo expone la clave pública', async () => {
+    const h = vi.fn().mockResolvedValue({ enabled: true, siteKey: '0xAAA', secret: 'no debe pasar' })
+    expect(await new HttpSessionAdapter(h as never).captchaConfig()).toEqual({ siteKey: '0xAAA' })
+    expect(h).toHaveBeenCalledWith('/api/auth/captcha')
+  })
+  it('captchaConfig: sin captcha la clave es nula', async () => {
+    const h = vi.fn().mockResolvedValue({ enabled: false })
+    expect(await new HttpSessionAdapter(h as never).captchaConfig()).toEqual({ siteKey: null })
+  })
   it('logout: POST /api/auth/logout', async () => {
     const h = vi.fn().mockResolvedValue(null)
     await new HttpSessionAdapter(h as never).logout()
@@ -38,5 +47,18 @@ describe('HttpUserAdapter.register', () => {
     const result = await new HttpUserAdapter(h as never).register({ email: 'a@b.c', fullName: 'Ana', password: 'secreta123' })
     expect(h).toHaveBeenCalledWith('/api/auth/register', 'POST', { email: 'a@b.c', fullName: 'Ana', password: 'secreta123' })
     expect(result).toEqual({ status: 'PENDING' })
+  })
+})
+
+describe('HttpUserAdapter.register con captcha', () => {
+  it('envía el token del captcha cuando lo hay', async () => {
+    const h = vi.fn().mockResolvedValue({ status: 'PENDING' })
+    await new HttpUserAdapter(h as never).register({ email: 'a@b.c', fullName: 'Ana', password: 'secreta123', captchaToken: 'tok' })
+    expect(h).toHaveBeenCalledWith('/api/auth/register', 'POST', {
+      email: 'a@b.c',
+      fullName: 'Ana',
+      password: 'secreta123',
+      captchaToken: 'tok',
+    })
   })
 })

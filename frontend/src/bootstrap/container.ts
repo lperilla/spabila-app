@@ -11,6 +11,7 @@ import { getMyProfileUseCase } from '@/application/user/usecase/getMyProfile'
 import { removeProfilePhotoUseCase } from '@/application/user/usecase/removeProfilePhoto'
 import { setProfilePhotoUseCase } from '@/application/user/usecase/setProfilePhoto'
 import { updateProfileUseCase } from '@/application/user/usecase/updateProfile'
+import { getCaptchaConfigUseCase } from '@/application/user/usecase/getCaptchaConfig'
 import { getCurrentUserUseCase } from '@/application/user/usecase/getCurrentUser'
 import { logoutUserUseCase } from '@/application/user/usecase/logoutUser'
 import { registerUserUseCase } from '@/application/user/usecase/registerUser'
@@ -87,6 +88,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
   const notifications = new HttpNotificationAdapter(http)
   return {
     authenticateUser: authenticateUserUseCase(session),
+    getCaptchaConfig: getCaptchaConfigUseCase(session),
     getCurrentUser: getCurrentUserUseCase(session),
     logoutUser: logoutUserUseCase(session),
     registerUser: registerUserUseCase(users),

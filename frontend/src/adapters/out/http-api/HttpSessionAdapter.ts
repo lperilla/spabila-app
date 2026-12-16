@@ -1,7 +1,7 @@
 import type { AuthenticateUserCommand } from '@/domain/user/command'
-import type { CurrentUser } from '@/domain/user/model'
+import type { CaptchaConfig, CurrentUser } from '@/domain/user/model'
 import type { SessionPort } from '@/domain/user/port/out/SessionPort'
-import type { CurrentUserDto } from './dto'
+import type { CaptchaConfigDto, CurrentUserDto } from './dto'
 import type { HttpClient } from './HttpClient'
 import { photoUrl } from './photoUrl'
 
@@ -30,5 +30,10 @@ export class HttpSessionAdapter implements SessionPort {
 
   async logout(): Promise<void> {
     await this.http<null>('/api/auth/logout', 'POST')
+  }
+
+  async captchaConfig(): Promise<CaptchaConfig> {
+    const config = await this.http<CaptchaConfigDto>('/api/auth/captcha')
+    return { siteKey: config.enabled && config.siteKey ? config.siteKey : null }
   }
 }
