@@ -12,20 +12,24 @@ export default function BookingActions({
   booking,
   run,
   onEdit,
+  inTable = false,
 }: {
   booking: { id: number; start: string; end: string; timezone: string; recurring?: boolean }
   run: RunAction
   /** Si se indica, una reserva futura ofrece «Modificar». */
   onEdit?: () => void
+  /** En la tabla de «Mis reservas» el estado ya tiene su columna: no se repite y no lleva margen superior. */
+  inTable?: boolean
 }) {
   const { cancelBooking, cancelBookingSeries, finishBooking, extendBooking } = useUseCases()
   const inProgress = isInProgress(booking, new Date())
   const endParts = zonedParts(new Date(booking.end), booking.timezone)
   const [newEnd, setNewEnd] = useState(endParts.time)
+  const top = inTable ? '' : 'mt-3 '
 
   if (!inProgress) {
     return (
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className={`${top}flex flex-wrap gap-2`}>
         {onEdit && (
           <Button variant="secondary" onClick={onEdit}>
             Modificar
@@ -43,8 +47,8 @@ export default function BookingActions({
     )
   }
   return (
-    <div className="mt-3 flex flex-wrap items-end gap-3">
-      <Badge tone="accent">En curso</Badge>
+    <div className={`${top}flex flex-wrap items-end gap-3`}>
+      {!inTable && <Badge tone="accent">En curso</Badge>}
       <Button variant="secondary" onClick={() => run(() => finishBooking.execute(booking.id), 'Reserva finalizada')}>
         Finalizar ahora
       </Button>

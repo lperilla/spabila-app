@@ -172,7 +172,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
                   onToggleSort={() => setFilter((f) => withFilter(f, { newestFirst: !f.newestFirst }))}
                   actions={(b) =>
                     isManageable(b, now) && (
-                      <BookingActions booking={b} run={run} onEdit={locations ? () => edit(b) : undefined} />
+                      <BookingActions booking={b} run={run} onEdit={locations ? () => edit(b) : undefined} inTable />
                     )
                   }
                 />
