@@ -26,8 +26,11 @@ public interface UserPort {
     /** Actualiza los datos del usuario sin tocar la contraseña. */
     User save(User user);
 
-    /** Cambia solo el hash de la contraseña: es la contraseña propia de la persona, así que quita la marca de temporal. */
-    void updatePasswordHash(long userId, String passwordHash);
+    /**
+     * Cambia solo el hash de la contraseña: es la contraseña propia de la persona, así que quita la marca de temporal.
+     * Las sesiones abiertas antes de {@code at} caducan (quien la cambia vuelve a fijar la suya).
+     */
+    void updatePasswordHash(long userId, String passwordHash, Instant at);
 
     /** Fija una contraseña temporal: la persona deberá cambiarla y las sesiones anteriores a {@code at} caducan. */
     void resetPassword(long userId, String passwordHash, Instant at);

@@ -10,17 +10,21 @@ import com.spabila.domain.user.port.in.ChangePasswordUseCase;
 import com.spabila.domain.user.port.out.PasswordHasherPort;
 import com.spabila.domain.user.port.out.UserPort;
 
+import java.time.Clock;
+
 public class ChangePasswordService implements ChangePasswordUseCase {
 
     private final UserPort users;
     private final PasswordHasherPort hasher;
+    private final Clock clock;
     private final UnitOfWorkPort unitOfWork;
     private final AccountNotifier notifier;
 
-    public ChangePasswordService(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
-                                 AccountNotifier notifier) {
+    public ChangePasswordService(UserPort users, PasswordHasherPort hasher, Clock clock,
+                                 UnitOfWorkPort unitOfWork, AccountNotifier notifier) {
         this.users = users;
         this.hasher = hasher;
+        this.clock = clock;
         this.unitOfWork = unitOfWork;
         this.notifier = notifier;
     }
@@ -41,7 +45,8 @@ public class ChangePasswordService implements ChangePasswordUseCase {
         }
         String hash = hasher.hash(next);
         unitOfWork.execute(() -> {
-            users.updatePasswordHash(user.id(), hash);
+            // Cambiar la contraseña cierra las demás sesiones de la cuenta (la de quien la cambia se renueva en el adaptador web).
+            users.updatePasswordHash(user.id(), hash, clock.instant());
             notifier.passwordChanged(user);
             return null;
         });

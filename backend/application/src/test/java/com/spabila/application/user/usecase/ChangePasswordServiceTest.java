@@ -23,10 +23,12 @@ import static org.mockito.Mockito.*;
 
 class ChangePasswordServiceTest {
 
+    private static final java.time.Clock CLOCK =
+            java.time.Clock.fixed(java.time.Instant.parse("2026-12-16T10:00:00Z"), java.time.ZoneOffset.UTC);
     private final UserPort users = mock(UserPort.class);
     private final PasswordHasherPort hasher = mock(PasswordHasherPort.class);
     private final NotificationPort notifications = mock(NotificationPort.class);
-    private final ChangePasswordService service = new ChangePasswordService(users, hasher, directUnitOfWork(),
+    private final ChangePasswordService service = new ChangePasswordService(users, hasher, CLOCK, directUnitOfWork(),
             accountNotifier(users, notifications, java.time.Clock.systemUTC()));
 
     @BeforeEach
@@ -41,7 +43,7 @@ class ChangePasswordServiceTest {
     @Test
     void changesTheHashWhenTheCurrentPasswordMatches() {
         service.execute(new ChangePasswordCommand(1L, "Actual-1234!", "Nueva-1234!x"));
-        verify(users).updatePasswordHash(1L, "NUEVO");
+        verify(users).updatePasswordHash(1L, "NUEVO", CLOCK.instant());
     }
 
     @Test
@@ -49,7 +51,7 @@ class ChangePasswordServiceTest {
         var e = assertThrows(RuleViolationException.class,
                 () -> service.execute(new ChangePasswordCommand(1L, "Otra-cosa-1!", "Nueva-1234!x")));
         assertEquals("WRONG_PASSWORD", e.code());
-        verify(users, never()).updatePasswordHash(anyLong(), anyString());
+        verify(users, never()).updatePasswordHash(anyLong(), anyString(), any());
     }
 
     @Test
@@ -66,7 +68,7 @@ class ChangePasswordServiceTest {
         assertEquals("PASSWORD_WEAK", codeOf("sin-mayusculas-1!"));
         assertEquals("PASSWORD_TOO_COMMON", codeOf("Password1!"));
         assertEquals("PASSWORD_CONTAINS_PERSONAL_DATA", codeOf("Ana.Lopez-2024!"));
-        verify(users, never()).updatePasswordHash(anyLong(), anyString());
+        verify(users, never()).updatePasswordHash(anyLong(), anyString(), any());
     }
 
     private String codeOf(String next) {

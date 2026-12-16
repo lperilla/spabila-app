@@ -14,13 +14,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Set;
 
 /**
  * Una sesión abierta no sobrevive a un bloqueo, a un borrado ni a un restablecimiento de contraseña: en cada
  * petición se comprueba que el usuario sigue existiendo y activo, y que la sesión es posterior al último
- * restablecimiento; si no, se invalida. Mientras la contraseña sea temporal solo se permite cambiarla.
+ * restablecimiento o cambio de contraseña y no ha superado su vida máxima ({@link #MAX_SESSION_AGE}, aunque se siga
+ * usando; la caducidad por inactividad la aplica el contenedor de servlets); si no, se invalida. Mientras la contraseña sea temporal solo se permite cambiarla.
  * Una consulta por petición es asumible aquí. No es un bean: se registra solo en la cadena de seguridad.
  */
 class ActiveUserFilter extends OncePerRequestFilter {
@@ -30,10 +33,15 @@ class ActiveUserFilter extends OncePerRequestFilter {
             "GET /api/auth/me", "POST /api/auth/logout", "PUT /api/profile/password",
             "GET /api/site", "GET /api/site/logo");
 
-    private final GetUserAccessUseCase getUserAccess;
+    /** Vida máxima de una sesión desde el acceso: pasado este tiempo hay que volver a entrar. */
+    static final Duration MAX_SESSION_AGE = Duration.ofHours(12);
 
-    ActiveUserFilter(GetUserAccessUseCase getUserAccess) {
+    private final GetUserAccessUseCase getUserAccess;
+    private final Clock clock;
+
+    ActiveUserFilter(GetUserAccessUseCase getUserAccess, Clock clock) {
         this.getUserAccess = getUserAccess;
+        this.clock = clock;
     }
 
     @Override
@@ -42,7 +50,7 @@ class ActiveUserFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AppPrincipal principal) {
             UserAccess access = getUserAccess.execute(principal.id());
-            if (!access.active() || sessionPredates(request, access)) {
+            if (!access.active() || sessionPredates(request, access) || sessionTooOld(request)) {
                 SecurityContextHolder.clearContext();
                 HttpSession session = request.getSession(false);
                 if (session != null) {
@@ -78,6 +86,13 @@ class ActiveUserFilter extends OncePerRequestFilter {
         HttpSession session = request.getSession(false);
         Object loginAt = session == null ? null : session.getAttribute(SessionKeys.LOGIN_AT);
         return !(loginAt instanceof Instant at) || at.isBefore(access.credentialsResetAt());
+    }
+
+    /** Sin marca de acceso (sesión anterior a esta regla) no se puede saber su edad: vale hasta que caduque por inactividad. */
+    private boolean sessionTooOld(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object loginAt = session == null ? null : session.getAttribute(SessionKeys.LOGIN_AT);
+        return loginAt instanceof Instant at && at.plus(MAX_SESSION_AGE).isBefore(clock.instant());
     }
 
     private static boolean isAllowedWhenPasswordMustChange(HttpServletRequest request) {

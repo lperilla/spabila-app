@@ -180,4 +180,24 @@ class SecurityRulesTest extends ApiTestSupport {
         // Sin LOGIN_AT en la sesión: se trata como anterior al restablecimiento.
         mvc.perform(get("/api/admin/users").with(admin())).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void unaSesionMasVieja_queSuVidaMaximaSeCierra() throws Exception {
+        when(getUserAccess.execute(1)).thenReturn(new UserAccess(true, false, null));
+        var session = new org.springframework.mock.web.MockHttpSession();
+        session.setAttribute(com.spabila.api.rest.security.SessionKeys.LOGIN_AT,
+                java.time.Instant.now().minus(java.time.Duration.ofHours(13)));
+
+        mvc.perform(get("/api/admin/users").with(admin()).session(session)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unaSesionDentroDeSuVidaMaximaSigueValiendo() throws Exception {
+        when(getUserAccess.execute(1)).thenReturn(new UserAccess(true, false, null));
+        var session = new org.springframework.mock.web.MockHttpSession();
+        session.setAttribute(com.spabila.api.rest.security.SessionKeys.LOGIN_AT,
+                java.time.Instant.now().minus(java.time.Duration.ofHours(11)));
+
+        mvc.perform(get("/api/admin/users").with(admin()).session(session)).andExpect(status().isOk());
+    }
 }

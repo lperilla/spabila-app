@@ -1,6 +1,7 @@
 package com.spabila.api.rest;
 
 import com.spabila.api.rest.security.AppPrincipal;
+import com.spabila.api.rest.security.SessionKeys;
 import com.spabila.domain.user.command.ChangePasswordCommand;
 import com.spabila.domain.user.command.GetMyProfileQuery;
 import com.spabila.domain.user.command.GetProfilePhotoQuery;
@@ -15,6 +16,7 @@ import com.spabila.domain.user.port.in.GetProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.RemoveProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.SetProfilePhotoUseCase;
 import com.spabila.domain.user.port.in.UpdateProfileUseCase;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -28,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 
 @RestController
 class ProfileController {
@@ -84,8 +87,11 @@ class ProfileController {
 
     @PutMapping("/api/profile/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void password(@AuthenticationPrincipal AppPrincipal user, @Valid @RequestBody ChangePasswordRequest request) {
+    void password(@AuthenticationPrincipal AppPrincipal user, @Valid @RequestBody ChangePasswordRequest request,
+                  HttpSession session) {
         changePassword.execute(new ChangePasswordCommand(user.id(), request.currentPassword(), request.newPassword()));
+        // El cambio cierra las demás sesiones de la cuenta (las abiertas antes); esta sigue, con su acceso renovado.
+        session.setAttribute(SessionKeys.LOGIN_AT, Instant.now());
     }
 
     @PutMapping(value = "/api/profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

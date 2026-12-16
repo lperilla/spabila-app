@@ -122,9 +122,9 @@ class UserUseCaseConfig {
     }
 
     @Bean
-    ChangePasswordUseCase changePassword(UserPort users, PasswordHasherPort hasher, UnitOfWorkPort unitOfWork,
-                                         AccountNotifier notifier) {
-        return new ChangePasswordService(users, hasher, unitOfWork, notifier);
+    ChangePasswordUseCase changePassword(UserPort users, PasswordHasherPort hasher, Clock clock,
+                                         UnitOfWorkPort unitOfWork, AccountNotifier notifier) {
+        return new ChangePasswordService(users, hasher, clock, unitOfWork, notifier);
     }
 
     @Bean

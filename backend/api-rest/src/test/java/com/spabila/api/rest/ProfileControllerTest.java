@@ -96,6 +96,21 @@ class ProfileControllerTest extends ApiTestSupport {
     }
 
     @Test
+    void cambiarLaContrasenaRenuevaElAccesoDeLaSesionActual() throws Exception {
+        var session = new org.springframework.mock.web.MockHttpSession();
+        var before = java.time.Instant.now();
+
+        mvc.perform(put("/api/profile/password").with(user()).with(csrf()).session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Actual-1234!\",\"newPassword\":\"Nueva-1234!x\"}"))
+                .andExpect(status().isNoContent());
+
+        // Las demás sesiones quedan anteriores al cambio y se cierran; esta se marca como posterior.
+        var loginAt = (java.time.Instant) session.getAttribute(com.spabila.api.rest.security.SessionKeys.LOGIN_AT);
+        org.assertj.core.api.Assertions.assertThat(loginAt).isAfterOrEqualTo(before);
+    }
+
+    @Test
     void elNombreEsObligatorioYLosCamposTienenLimite() throws Exception {
         mvc.perform(put("/api/profile").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"\"}"))

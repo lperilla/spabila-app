@@ -60,10 +60,11 @@ class PostgresUserAdapter implements UserPort {
     }
 
     @Override
-    public void updatePasswordHash(long userId, String passwordHash) {
+    public void updatePasswordHash(long userId, String passwordHash, Instant at) {
         UserEntity entity = jpa.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
         entity.passwordHash = passwordHash;
         entity.mustChangePassword = false;
+        entity.credentialsResetAt = at;
         jpa.save(entity);
     }
 

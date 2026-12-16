@@ -119,7 +119,7 @@ class AccountNoticesTest {
         when(users.findCredentialsByEmail("ana@a.es")).thenReturn(Optional.of(new UserCredentials(normal, "HASH-VIEJO")));
         when(hasher.matches("actual-123", "HASH-VIEJO")).thenReturn(true);
 
-        new ChangePasswordService(users, hasher, directUnitOfWork(), accountNotifier(users, notifications, clock))
+        new ChangePasswordService(users, hasher, clock, directUnitOfWork(), accountNotifier(users, notifications, clock))
                 .execute(new ChangePasswordCommand(3L, "actual-123", "Nueva-1234!x"));
 
         var notice = enqueued(notifications).get(0);
@@ -134,11 +134,11 @@ class AccountNoticesTest {
         when(hasher.matches(anyString(), anyString())).thenReturn(false);
 
         assertThrows(RuleViolationException.class,
-                () -> new ChangePasswordService(users, hasher, directUnitOfWork(), accountNotifier(users, notifications, clock))
+                () -> new ChangePasswordService(users, hasher, clock, directUnitOfWork(), accountNotifier(users, notifications, clock))
                         .execute(new ChangePasswordCommand(3L, "mala", "Nueva-1234!x")));
 
         verifyNoInteractions(notifications);
-        verify(users, never()).updatePasswordHash(anyLong(), anyString());
+        verify(users, never()).updatePasswordHash(anyLong(), anyString(), any());
     }
 
     private static com.spabila.domain.user.port.out.CaptchaPort noCaptcha() {

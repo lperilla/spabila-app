@@ -2,6 +2,7 @@ package com.spabila.api.rest.security;
 
 import com.spabila.domain.user.port.in.GetUserAccessUseCase;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,6 +17,8 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
+import java.time.Clock;
 
 /**
  * Seguridad web del adaptador REST. No autentica con Spring Security: el login es un caso de uso del dominio
@@ -35,7 +38,8 @@ class SecurityConfig {
      */
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contextRepository,
-                                    GetUserAccessUseCase getUserAccess) throws Exception {
+                                    GetUserAccessUseCase getUserAccess,
+                                    ObjectProvider<Clock> clock) throws Exception {
         return http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -63,7 +67,7 @@ class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-                .addFilterBefore(new ActiveUserFilter(getUserAccess), AuthorizationFilter.class)
+                .addFilterBefore(new ActiveUserFilter(getUserAccess, clock.getIfAvailable(Clock::systemUTC)), AuthorizationFilter.class)
                 .build();
     }
 }

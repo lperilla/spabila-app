@@ -38,7 +38,10 @@ server:
   forward-headers-strategy: framework
   servlet:
     session:
-      timeout: 8h
+      # Caducidad por inactividad. La vida máxima de una sesión (12 h desde el acceso) la aplica ActiveUserFilter.
+      timeout: 2h
       cookie:
         http-only: true
         same-site: lax
+        # En producción siempre Secure (se sirve por HTTPS). En desarrollo, por http://localhost, desactivada.
+        secure: ${SPABILA_COOKIE_SECURE:false}

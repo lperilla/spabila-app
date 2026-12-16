@@ -73,7 +73,7 @@ class PostgresUserAdapterTest extends PostgresTestSupport {
     void cambiaElHashSinTocarLosDatos() {
         User created = newUser("ana@example.com");
 
-        users.updatePasswordHash(created.id(), "otro-hash");
+        users.updatePasswordHash(created.id(), "otro-hash", Instant.parse("2026-12-07T10:00:00Z"));
 
         var credentials = users.findCredentialsByEmail("ana@example.com").orElseThrow();
         assertThat(credentials.passwordHash()).isEqualTo("otro-hash");
@@ -92,11 +92,13 @@ class PostgresUserAdapterTest extends PostgresTestSupport {
         assertThat(reset.credentialsResetAt()).isEqualTo(at);
         assertThat(users.findCredentialsByEmail("ana@example.com").orElseThrow().passwordHash()).isEqualTo("temporal");
 
-        users.updatePasswordHash(created.id(), "propia");
+        Instant own = Instant.parse("2026-12-08T10:00:00Z");
+        users.updatePasswordHash(created.id(), "propia", own);
 
         User changed = users.findById(created.id()).orElseThrow();
         assertThat(changed.mustChangePassword()).isFalse();
-        assertThat(changed.credentialsResetAt()).isEqualTo(at);
+        // Cambiarla uno mismo también cierra las sesiones anteriores.
+        assertThat(changed.credentialsResetAt()).isEqualTo(own);
     }
 
     @Test
