@@ -37,14 +37,23 @@ export default function Admin({
   const tabs = TABS.filter((t) => isSuperAdmin(role) || !SUPER_ADMIN_ONLY.includes(t.id))
 
   return (
-    <Page>
+    <Page width="wide">
       <PageTitle title="Administración" />
       <Tabs label="Secciones de administración" idPrefix="admin" tabs={tabs} value={tab} onChange={setTab}>
         {tab === 'users' && <AdminUsers role={role} />}
         {tab === 'places' && <AdminPlaces />}
         {tab === 'bookings' && <AdminBookings />}
-        {tab === 'site' && <AdminSite site={site} onChange={onSiteChange} />}
-        {tab === 'notifications' && <AdminNotifications />}
+        {/* Formularios cortos: se limitan para que los campos no se estiren a todo el ancho. */}
+        {tab === 'site' && (
+          <div className="max-w-3xl">
+            <AdminSite site={site} onChange={onSiteChange} />
+          </div>
+        )}
+        {tab === 'notifications' && (
+          <div className="max-w-3xl">
+            <AdminNotifications />
+          </div>
+        )}
         {tab === 'security' && <AdminSecurity />}
       </Tabs>
     </Page>

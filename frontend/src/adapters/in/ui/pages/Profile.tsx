@@ -18,14 +18,14 @@ export default function Profile({ onChanged }: { onChanged: () => void }) {
   const { profile, setProfile, error: loadError } = useProfile()
 
   return (
-    <Page>
+    <Page width="wide">
       <PageTitle title="Mi perfil" />
       {loadError ? (
         <ErrorMessage error={loadError} />
       ) : !profile ? (
         <Loading label="Cargando tu perfil…" rows={3} />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <PhotoCard
             profile={profile}
             onChange={(p) => {
