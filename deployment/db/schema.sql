@@ -122,6 +122,10 @@ CREATE TABLE booking (
     reason     VARCHAR(255),
     -- Común a todas las ocurrencias de una reserva recurrente; NULL en una reserva suelta.
     series_id  VARCHAR(36),
+    -- Personalización opcional de esta reserva (no del usuario ni de la sala): id de la paleta cerrada del dominio
+    -- (BookingColor) y un único emoji (un grafema, puede ser una secuencia compuesta).
+    color      VARCHAR(16),
+    emoji      VARCHAR(32),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT booking_valid_interval CHECK (end_time > start_time),
     -- Garantiza sin solapes entre reservas confirmadas del mismo espacio, incluso con concurrencia.

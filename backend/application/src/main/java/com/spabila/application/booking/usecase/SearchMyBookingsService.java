@@ -60,7 +60,7 @@ public class SearchMyBookingsService implements SearchMyBookingsUseCase {
             Space space = spaceById.get(b.spaceId());
             Location location = locationById.get(space.locationId());
             return new MyBooking(b.id(), space.id(), space.name(), location.id(), location.name(),
-                    location.timezone(), b.interval(), b.reason(), b.recurring(), b.status());
+                    location.timezone(), b.interval(), b.reason(), b.recurring(), b.status(), b.color(), b.emoji());
         });
     }
 }

@@ -9,7 +9,13 @@ import java.time.Instant;
  * (cada N semanas, en qué días de la semana y hasta cuándo).
  */
 public record CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,
-                                            RecurrencePattern pattern) {
+                                            RecurrencePattern pattern, String color, String emoji) {
+
+    /** Serie sin personalizar. */
+    public CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,
+                                         RecurrencePattern pattern) {
+        this(userId, spaceId, start, end, reason, pattern, null, null);
+    }
 
     /** Serie semanal de siempre: el mismo día y a la misma hora, {@code occurrences} veces en total. */
     public CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,

@@ -48,6 +48,33 @@ class PostgresBookingAdapterTest extends PostgresTestSupport {
     }
 
     @Test
+    void colorYEmojiHacenIdaYVueltaYSobrevivenAEditarOtrosCampos() {
+        String family = "👨‍👩‍👧";
+        Booking created = bookings.createIfAvailable(
+                Booking.newConfirmed(userId, spaceId, hours(0, 1), "coro", "emerald", family));
+
+        Booking read = bookings.findById(created.id()).orElseThrow();
+        assertThat(read.color()).isEqualTo("emerald");
+        assertThat(read.emoji()).isEqualTo(family);
+
+        Booking moved = bookings.update(read.reschedule(spaceId, hours(2, 3), "otro motivo", Instant.EPOCH));
+        assertThat(bookings.findById(moved.id()).orElseThrow().color()).isEqualTo("emerald");
+        assertThat(bookings.findById(moved.id()).orElseThrow().emoji()).isEqualTo(family);
+
+        Booking cleared = bookings.update(moved.reschedule(spaceId, hours(2, 3), "otro motivo", null, null, Instant.EPOCH));
+        assertThat(bookings.findById(cleared.id()).orElseThrow().color()).isNull();
+        assertThat(bookings.findById(cleared.id()).orElseThrow().emoji()).isNull();
+    }
+
+    @Test
+    void unaReservaSinPersonalizarSeGuardaConColorYEmojiNulos() {
+        Booking plain = book(spaceId, hours(0, 1));
+        Booking read = bookings.findById(plain.id()).orElseThrow();
+        assertThat(read.color()).isNull();
+        assertThat(read.emoji()).isNull();
+    }
+
+    @Test
     void borrarLasReservasDeUnUsuarioNoTocaLasDeOtrosYPermiteBorrarlo() {
         Booking mine = book(spaceId, hours(0, 1));
         Booking series = bookings.createIfAvailable(Booking.newConfirmed(userId, spaceId, hours(5, 6), "otra"));

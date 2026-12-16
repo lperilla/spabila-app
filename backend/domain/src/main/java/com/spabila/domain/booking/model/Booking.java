@@ -9,12 +9,24 @@ import java.time.Instant;
 
 /**
  * {@code id} es null hasta que se persiste. {@code seriesId} es null en una reserva suelta y es común a todas
- * las ocurrencias de una reserva recurrente.
+ * las ocurrencias de una reserva recurrente. {@code color} (id de {@link BookingColor}) y {@code emoji} son
+ * personalización opcional de esta reserva (null = sin personalizar): no pertenecen al usuario ni a la sala.
  */
 public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
-                      BookingStatus status, String reason, String seriesId) {
+                      BookingStatus status, String reason, String seriesId, String color, String emoji) {
 
     private static final long SLOT_SECONDS = 15 * 60;
+
+    public Booking {
+        color = BookingColor.normalize(color);
+        emoji = BookingEmoji.normalize(emoji);
+    }
+
+    /** Reserva sin personalizar. */
+    public Booking(Long id, long userId, long spaceId, TimeInterval interval, BookingStatus status, String reason,
+                   String seriesId) {
+        this(id, userId, spaceId, interval, status, reason, seriesId, null, null);
+    }
 
     /** Reserva suelta (no pertenece a ninguna serie). */
     public Booking(Long id, long userId, long spaceId, TimeInterval interval, BookingStatus status, String reason) {
@@ -22,13 +34,23 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
     }
 
     public static Booking newConfirmed(long userId, long spaceId, TimeInterval interval, String reason) {
-        return new Booking(null, userId, spaceId, interval, BookingStatus.CONFIRMED, reason, null);
+        return newConfirmed(userId, spaceId, interval, reason, null, null);
+    }
+
+    public static Booking newConfirmed(long userId, long spaceId, TimeInterval interval, String reason,
+                                       String color, String emoji) {
+        return new Booking(null, userId, spaceId, interval, BookingStatus.CONFIRMED, reason, null, color, emoji);
     }
 
     /** Ocurrencia confirmada de una serie recurrente. */
     public static Booking newConfirmedInSeries(long userId, long spaceId, TimeInterval interval, String reason,
                                                String seriesId) {
-        return new Booking(null, userId, spaceId, interval, BookingStatus.CONFIRMED, reason, seriesId);
+        return newConfirmedInSeries(userId, spaceId, interval, reason, seriesId, null, null);
+    }
+
+    public static Booking newConfirmedInSeries(long userId, long spaceId, TimeInterval interval, String reason,
+                                               String seriesId, String color, String emoji) {
+        return new Booking(null, userId, spaceId, interval, BookingStatus.CONFIRMED, reason, seriesId, color, emoji);
     }
 
     public boolean recurring() {
@@ -49,7 +71,7 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
             throw new RuleViolationException("ALREADY_STARTED",
                     "La reserva ya ha empezado: finalízala en lugar de cancelarla");
         }
-        return new Booking(id, userId, spaceId, interval, BookingStatus.CANCELLED, reason, seriesId);
+        return new Booking(id, userId, spaceId, interval, BookingStatus.CANCELLED, reason, seriesId, color, emoji);
     }
 
     /**
@@ -57,12 +79,18 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
      * La validez del nuevo tramo y su disponibilidad las comprueba quien la use.
      */
     public Booking reschedule(long newSpaceId, TimeInterval newInterval, String newReason, Instant now) {
+        return reschedule(newSpaceId, newInterval, newReason, color, emoji, now);
+    }
+
+    /** Como {@link #reschedule(long, TimeInterval, String, Instant)}, y además fija el color y el emoji (null los quita). */
+    public Booking reschedule(long newSpaceId, TimeInterval newInterval, String newReason, String newColor,
+                              String newEmoji, Instant now) {
         requireConfirmed();
         if (!interval.start().isAfter(now)) {
             throw new RuleViolationException("ALREADY_STARTED",
                     "La reserva ya ha empezado: solo se puede finalizar o ampliar");
         }
-        return new Booking(id, userId, newSpaceId, newInterval, status, newReason, seriesId);
+        return new Booking(id, userId, newSpaceId, newInterval, status, newReason, seriesId, newColor, newEmoji);
     }
 
     /** Acorta una reserva en curso: termina en el siguiente múltiplo de 15 minutos desde ahora. */
@@ -91,7 +119,7 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
     }
 
     private Booking withInterval(TimeInterval newInterval) {
-        return new Booking(id, userId, spaceId, newInterval, status, reason, seriesId);
+        return new Booking(id, userId, spaceId, newInterval, status, reason, seriesId, color, emoji);
     }
 
     private void requireConfirmed() {

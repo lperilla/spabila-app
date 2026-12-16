@@ -12,6 +12,8 @@ export interface MyBookingDto {
   reason?: string
   recurring?: boolean
   status: 'CONFIRMED' | 'CANCELLED'
+  color?: string | null
+  emoji?: string | null
 }
 
 export interface MyBookingsPageDto {
@@ -35,6 +37,8 @@ export interface CalendarEntryDto {
   bookedBy: string
   reason?: string | null
   recurring?: boolean
+  color?: string | null
+  emoji?: string | null
 }
 
 export interface CreatedBookingDto {
@@ -146,6 +150,8 @@ export interface UpcomingBookingDto {
   start: string
   end: string
   reason?: string
+  color?: string | null
+  emoji?: string | null
 }
 
 export interface CurrentUserDto {

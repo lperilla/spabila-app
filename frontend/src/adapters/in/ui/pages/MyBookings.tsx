@@ -92,6 +92,8 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
         start: start.time,
         end: zonedParts(new Date(b.end), b.timezone).time,
         reason: b.reason,
+        color: b.color,
+        emoji: b.emoji,
         bookingId: b.id,
       },
     })

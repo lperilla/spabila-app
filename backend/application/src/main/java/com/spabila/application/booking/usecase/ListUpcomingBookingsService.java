@@ -56,7 +56,7 @@ public class ListUpcomingBookingsService implements ListUpcomingBookingsUseCase 
                     user == null ? "?" : user.fullName(),
                     space == null ? "?" : space.name(),
                     location == null ? "?" : location.name(),
-                    b.interval(), b.reason());
+                    b.interval(), b.reason(), b.color(), b.emoji());
         }).toList();
     }
 }

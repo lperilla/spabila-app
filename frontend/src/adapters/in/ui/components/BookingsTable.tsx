@@ -89,8 +89,15 @@ export default function BookingsTable({
               {b.reason ? (
                 <>
                   {label('Motivo')}
+                  {b.emoji && (
+                    <span className="mr-1" aria-hidden="true">
+                      {b.emoji}
+                    </span>
+                  )}
                   {b.reason}
                 </>
+              ) : b.emoji ? (
+                <span aria-hidden="true">{b.emoji}</span>
               ) : (
                 <span className="max-md:hidden text-slate-400">—</span>
               )}

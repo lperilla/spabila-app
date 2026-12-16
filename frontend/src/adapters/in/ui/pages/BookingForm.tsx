@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import type { BookingColor } from '@/domain/booking/bookingColor'
 import { endOptions, normalizeRange, openSlots, startOptions } from '@/domain/booking/availability'
 import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure } from '@/domain/location/model'
 import { addDays, DAYS, formatDate, hhmm, nextSlotStart, summarizeHours, weekdayIndex, zonedInstant, zonedParts } from '@/domain/shared/time'
@@ -6,6 +7,8 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
 import { Button, Card, Field, Input, Muted, Select } from '@/adapters/in/ui/kit'
+import ColorPicker from '../components/ColorPicker'
+import EmojiPicker from '../components/EmojiPicker'
 import RecurrenceFields from '../components/RecurrenceFields'
 import { useAgenda } from '../hooks/useAgenda'
 import { useRecurrenceDraft } from '../hooks/useRecurrenceDraft'
@@ -18,6 +21,9 @@ export interface BookingDraft {
   end?: string
   reason?: string
   bookingId?: number
+  /** Personalización actual de la reserva (al modificar). */
+  color?: BookingColor
+  emoji?: string
 }
 
 /** Formulario de reserva dentro de un lugar: sala, día y tramo en pasos de 15 minutos, dentro del horario. */
@@ -56,6 +62,8 @@ export default function BookingForm({
   const [start, setStart] = useState(initial.start)
   const [end, setEnd] = useState(initial.end)
   const [reason, setReason] = useState(draft.reason ?? '')
+  const [color, setColor] = useState<BookingColor | null>(draft.color ?? null)
+  const [emoji, setEmoji] = useState<string | null>(draft.emoji ?? null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [reloadAgenda, setReloadAgenda] = useState(0)
@@ -101,7 +109,7 @@ export default function BookingForm({
     try {
       const from = zonedInstant(date, start, location.timezone)
       const to = zonedInstant(date, end, location.timezone)
-      const command = { spaceId: space.id, start: from, end: to, reason }
+      const command = { spaceId: space.id, start: from, end: to, reason, color, emoji }
       let count = 1
       if (draft.bookingId !== undefined) {
         await updateBooking.execute({ ...command, bookingId: draft.bookingId })
@@ -162,8 +170,23 @@ export default function BookingForm({
           </Field>
         </div>
         <Field label="Motivo (opcional)">
-          <Input value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} />
+          <Input value={reason} maxLength={255} onChange={(e) => setReason(e.target.value)} aria-describedby="reason-help" />
         </Field>
+        <p id="reason-help" className="-mt-2 text-sm text-slate-500">
+          El motivo, el color y el emoji los verá cualquier persona que consulte el calendario.
+        </p>
+        <ColorPicker value={color} onChange={setColor} />
+        <EmojiPicker value={emoji} onChange={setEmoji} />
+        <div className="grid gap-1.5">
+          <span className="text-sm font-semibold text-slate-700">Vista previa</span>
+          <div className={`cal-preview ${color ? `bc-${color} styled mine` : ''}`}>
+            {emoji && <span aria-hidden="true">{emoji}</span>}
+            <span className="font-semibold">
+              {start && end ? `${start}–${end}` : 'Horario'}
+            </span>
+            <span className="min-w-0 truncate">{reason || 'Motivo'}</span>
+          </div>
+        </div>
         {!editing && <RecurrenceFields draft={recurrence} />}
         <Muted>
           Duración mínima: {space.minBookingMinutes} minutos. Las horas van de 15 en 15 minutos y dentro del horario del

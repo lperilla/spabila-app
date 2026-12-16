@@ -24,7 +24,7 @@ No hay una especificación OpenAPI en el repositorio: el contrato vive hoy en lo
 - **Errores**: `ProblemDetail` (RFC 9457) con el `code` de la excepción de dominio. 422 para reglas de negocio, 401/403 para seguridad, 404 `NotFoundException`. Documentar cada `code` nuevo.
 - **Paginación**: `{items, page, size, total}`; `page` desde 0, `size` por defecto 10, máximo 50.
 - **Fechas**: instantes en ISO-8601 UTC; la zona del lugar se aplica en el cliente y en el dominio.
-- **Privacidad (contrato)**: las proyecciones que ven otros usuarios nunca llevan correo ni motivo. Los secretos viajan solo en la respuesta que corresponde, con `Cache-Control: no-store`.
+- **Privacidad (contrato)**: las proyecciones que ven otros usuarios nunca llevan correo (sí nombre, motivo, color y emoji de la reserva). Los secretos viajan solo en la respuesta que corresponde, con `Cache-Control: no-store`.
 - **Validación**: la forma en el borde (Bean Validation); la regla en el dominio, que es la autoridad.
 - **Idempotencia y atomicidad**: documentar si una operación es todo-o-nada (series).
 

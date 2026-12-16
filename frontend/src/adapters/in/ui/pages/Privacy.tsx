@@ -27,7 +27,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             <li>Tu nombre y apellidos y tu correo electrónico, que das al crear la cuenta.</li>
             <li>Si quieres, tu teléfono, tu cargo y una foto de perfil, que puedes cambiar o quitar cuando quieras desde «Mi perfil».</li>
             <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
-            <li>Tus reservas: espacio, día y hora, y el motivo si lo escribes. Se guardan también las canceladas.</li>
+            <li>Tus reservas: espacio, día y hora, y, si quieres, el motivo, un color y un emoji. Se guardan también las canceladas.</li>
             <li>El nombre y el logo de la compañía que administra el sitio, si los ha configurado: son públicos y los ve cualquiera, incluso sin cuenta.</li>
             <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo.</li>
             <li>Los intentos fallidos de acceso (correo y hora del último), para bloquear temporalmente el acceso tras varios fallos seguidos. Se borran al día siguiente.</li>
@@ -48,8 +48,9 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
         <Section title="Quién puede verlos">
           <p>
             Los administradores ven los datos de las cuentas y de las reservas para aprobar accesos y resolver
-            conflictos. Tu teléfono, tu cargo y tu foto solo los ven tú y los administradores. El resto de usuarios ve en el calendario qué tramos horarios están ocupados y el nombre de quien
-            reservó, pero no su correo ni el motivo de la reserva.
+            conflictos. Tu teléfono, tu cargo y tu foto solo los ven tú y los administradores. El resto de usuarios con sesión ve en el calendario qué tramos horarios están ocupados, el nombre de
+            quien reservó, el motivo, el color y el emoji de la reserva, pero no su correo. No escribas en el motivo
+            datos que no quieras que vea cualquier persona que use el calendario.
           </p>
         </Section>
         <Section title="Cookies">

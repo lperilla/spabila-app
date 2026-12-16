@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import type { ClosureRange } from '@/domain/booking/availability'
 import type { CalendarEntry } from '@/domain/booking/model'
 import { hhmm } from '@/domain/shared/time'
+import CalendarEvent, { eventClass } from './CalendarEvent'
 
 /** Ancho en píxeles de una hora en la línea de tiempo del día. */
 export const HOUR_WIDTH = 72
@@ -105,7 +106,7 @@ export default function DayTimeline({
                 )}
               </div>
               <div
-                className="tl-track relative min-h-16 shrink-0"
+                className="tl-track relative min-h-20 shrink-0"
                 style={{ width, cursor: canBook ? 'pointer' : 'default' }}
                 onClick={(e) => onTrackClick(space.id, e)}
               >
@@ -126,12 +127,18 @@ export default function DayTimeline({
                   </div>
                 ))}
                 {own.map((p) => (
-                  <button
+                  <CalendarEvent
                     key={p.entry.start}
-                    type="button"
-                    className={`cal-event c${space.color}${p.entry.manageable ? ' mine' : ''}`}
-                    aria-pressed={isSelected(p.entry)}
-                    title={`${space.name}, ${hhmm(p.startMin)} a ${hhmm(p.endMin)}, ${p.entry.bookedBy}`}
+                    detail={{
+                      emoji: p.entry.emoji,
+                      time: `${hhmm(p.startMin)}–${hhmm(p.endMin)}`,
+                      bookedBy: p.entry.bookedBy,
+                      reason: p.entry.reason,
+                      room: space.name,
+                    }}
+                    showRoom={false}
+                    className={eventClass(space.color, p.entry.color, p.entry.manageable)}
+                    selected={isSelected(p.entry)}
                     style={{
                       top: 6,
                       bottom: 6,
@@ -142,12 +149,7 @@ export default function DayTimeline({
                       e.stopPropagation()
                       onSelect(p.entry)
                     }}
-                  >
-                    <strong>{p.entry.bookedBy}</strong>
-                    <span>
-                      {hhmm(p.startMin)}–{hhmm(p.endMin)}
-                    </span>
-                  </button>
+                  />
                 ))}
               </div>
             </div>

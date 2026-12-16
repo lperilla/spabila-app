@@ -17,7 +17,7 @@ description: Escribir código del frontend de spabila (React 18, TypeScript estr
 - Reglas de negocio en `domain`; los componentes las invocan, no las reimplementan. La validación de formulario es ayuda: la autoridad es el backend.
 - Reloj y zona horaria como dependencia; conversión de zona solo en `domain/shared/time.ts`.
 - Un hook por **consulta** (`useCalendar`, `useMyBookings`…); las escrituras se invocan desde el manejador del evento. Componentes de `components/` sin lógica ni casos de uso.
-- Los tipos de `dto.ts` reflejan exactamente la API; no inventar campos. Privacidad: el tipo de reserva ajena no tiene correo ni motivo.
+- Los tipos de `dto.ts` reflejan exactamente la API; no inventar campos. Privacidad: el tipo de reserva ajena no tiene correo (sí motivo, color y emoji).
 - TypeScript estricto, sin `any`; `readonly`/`as const` en el dominio. Efectos con `AbortController`. Sin librerías de estado, rutas o formularios sin pedirlo.
 - No usar `Location` a secas (choca con el DOM). No crear `api.ts` ni llamar a `fetch` desde la UI.
 - Nombres: `Managed*` (vistas de administración), `CatalogLocation`, `<Verbo><Objeto>Command`/`Query`.

@@ -17,6 +17,7 @@ import {
 import { ErrorMessage, OkMessage } from '@/adapters/in/ui/components/Message'
 import { Button, Card, EmptyState, Field, Loading, Muted, Page, PageTitle, Select } from '@/adapters/in/ui/kit'
 import BookingActions, { type RunAction } from '../components/BookingActions'
+import CalendarEvent, { eventClass, eventLabel, type EventDetail } from '../components/CalendarEvent'
 import DayTimeline, { type TimelineEntry } from '../components/DayTimeline'
 import { useCalendar } from '../hooks/useCalendar'
 import { useCatalog } from '../hooks/useCatalog'
@@ -246,6 +247,8 @@ export default function Calendar() {
       start: start.time,
       end: zonedParts(new Date(selected.end), location.timezone).time,
       reason: selected.reason ?? undefined,
+      color: selected.color,
+      emoji: selected.emoji,
       bookingId: selected.id,
       n: Date.now(),
     })
@@ -290,8 +293,13 @@ export default function Calendar() {
     `${formatDate(weekDates[0], { day: 'numeric', month: 'short' })} – ` +
     formatDate(weekDates[6], { day: 'numeric', month: 'short', year: 'numeric' })
 
-  const entryLabel = (p: Placed) =>
-    `${spaceName(p.entry.spaceId)}, ${hhmm(p.startMin)} a ${hhmm(p.endMin)}, ${p.entry.bookedBy}`
+  const detailOf = (p: Placed): EventDetail => ({
+    emoji: p.entry.emoji,
+    time: `${hhmm(p.startMin)}–${hhmm(p.endMin)}`,
+    bookedBy: p.entry.bookedBy,
+    reason: p.entry.reason,
+    room: spaceName(p.entry.spaceId),
+  })
 
   const isSelected = (e: CalendarEntry) => selected?.spaceId === e.spaceId && selected?.start === e.start
 
@@ -452,6 +460,11 @@ export default function Calendar() {
         <div ref={panelRef} tabIndex={-1} className="my-4">
           <Card aria-labelledby="entry-title" className="grid gap-1">
             <h2 id="entry-title" className="text-lg font-semibold text-slate-900">
+              {selected.emoji && (
+                <span className="mr-1.5" aria-label={`Emoji ${selected.emoji}`} role="img">
+                  {selected.emoji}
+                </span>
+              )}
               {spaceName(selected.spaceId)}
             </h2>
             <p className="flex items-center gap-1.5 text-slate-700">
@@ -465,7 +478,7 @@ export default function Calendar() {
               <User className="size-4 text-slate-500" aria-hidden="true" />
               <span>Reservada por {selected.bookedBy}</span>
             </p>
-            {selected.manageable && selected.reason && <Muted>{selected.reason}</Muted>}
+            {selected.reason && <Muted className="break-words">{selected.reason}</Muted>}
             {selected.manageable && selected.id ? (
               <BookingActions
                 booking={{
@@ -589,12 +602,12 @@ export default function Calendar() {
                   {placed
                     .filter((p) => p.day === dayIndex)
                     .map((p) => (
-                      <button
+                      <CalendarEvent
                         key={`${p.entry.spaceId}-${p.entry.start}`}
-                        type="button"
-                        className={`cal-event c${spaceColor(p.entry.spaceId)}${p.entry.manageable ? ' mine' : ''}`}
-                        aria-pressed={isSelected(p.entry)}
-                        title={entryLabel(p)}
+                        detail={detailOf(p)}
+                        showRoom
+                        className={eventClass(spaceColor(p.entry.spaceId), p.entry.color, p.entry.manageable)}
+                        selected={isSelected(p.entry)}
                         style={{
                           top: ((p.startMin - gridStart) / 60) * HOUR_PX,
                           height: Math.max(((p.endMin - p.startMin) / 60) * HOUR_PX, 20),
@@ -605,14 +618,7 @@ export default function Calendar() {
                           e.stopPropagation()
                           selectEntry(p.entry)
                         }}
-                      >
-                        <strong>{spaceName(p.entry.spaceId)}</strong>
-                        <span>
-                          {hhmm(p.startMin)}–{hhmm(p.endMin)}
-                        </span>
-                        <span>{p.entry.bookedBy}</span>
-                        {p.entry.manageable && p.entry.reason && <span>{p.entry.reason}</span>}
-                      </button>
+                      />
                     ))}
                 </div>
               )
@@ -666,17 +672,23 @@ export default function Calendar() {
                       <li key={`${p.entry.spaceId}-${p.entry.start}`}>
                         <button
                           type="button"
-                          className={`day-card c${spaceColor(p.entry.spaceId)}${
-                            p.entry.manageable ? ' mine' : ''
-                          } grid min-h-11 w-full gap-0.5 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm text-slate-900 transition-all duration-200 hover:shadow-md active:scale-[0.99]`}
+                          aria-label={eventLabel(detailOf(p))}
+                          className={`${eventClass(spaceColor(p.entry.spaceId), p.entry.color, p.entry.manageable, 'day-card')} grid min-h-11 w-full gap-0.5 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm text-slate-900 transition-all duration-200 hover:shadow-md active:scale-[0.99]`}
                           onClick={() => selectEntry(p.entry)}
                         >
-                          <strong>{spaceName(p.entry.spaceId)}</strong>
+                          <strong>
+                            {p.entry.emoji && (
+                              <span className="mr-1" aria-hidden="true">
+                                {p.entry.emoji}
+                              </span>
+                            )}
+                            {spaceName(p.entry.spaceId)}
+                          </strong>
                           <span>
                             {hhmm(p.startMin)}–{hhmm(p.endMin)}
                           </span>
                           <span>{p.entry.bookedBy}</span>
-                          {p.entry.manageable && p.entry.reason && <span className="text-slate-600">{p.entry.reason}</span>}
+                          {p.entry.reason && <span className="break-words text-slate-700">{p.entry.reason}</span>}
                         </button>
                       </li>
                     ))}
@@ -691,8 +703,8 @@ export default function Calendar() {
       <p className="mt-4 flex items-start gap-1.5 text-sm text-slate-500">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>
-          Las reservas con color sólido son tuyas (o puedes gestionarlas); las de trazo discontinuo son de otras
-          personas.
+          Las reservas con trazo continuo son tuyas (o puedes gestionarlas); las de trazo discontinuo son de otras
+          personas. La franja lateral indica la sala.
           {(wide || view === 'day') && ' Pulsa un hueco libre para reservar.'}
         </span>
       </p>

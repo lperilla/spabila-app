@@ -48,7 +48,7 @@ public class ListCalendarService implements ListCalendarUseCase {
             boolean manageable = b.userId() == viewer.id() || viewer.role().isAdmin();
             User booker = bookers.get(b.userId());
             return new CalendarEntry(manageable ? b.id() : null, b.spaceId(), b.interval(), manageable,
-                    booker == null ? "?" : booker.fullName(), manageable ? b.reason() : null, manageable && b.recurring());
+                    booker == null ? "?" : booker.fullName(), b.reason(), manageable && b.recurring(), b.color(), b.emoji());
         }).toList();
     }
 }

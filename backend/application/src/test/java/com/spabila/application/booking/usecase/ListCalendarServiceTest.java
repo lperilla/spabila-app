@@ -30,7 +30,7 @@ class ListCalendarServiceTest {
 
     private Booking booking(long id, long userId, long spaceId) {
         return new Booking(id, userId, spaceId, new TimeInterval(from.plusSeconds(36000), from.plusSeconds(39600)),
-                BookingStatus.CONFIRMED, "Coro");
+                BookingStatus.CONFIRMED, "Coro", null, userId == 11 ? "teal" : null, userId == 11 ? "🎵" : null);
     }
 
     @BeforeEach
@@ -46,7 +46,7 @@ class ListCalendarServiceTest {
     }
 
     @Test
-    void ownBookingsShowDetailsAndOthersOnlyTheSlot() {
+    void everyoneSeesReasonColorAndEmojiButOnlyTheOwnerGetsTheId() {
         var entries = service.execute(new ListCalendarQuery(10L, 1L, null, from, to));
 
         assertEquals(2, entries.size());
@@ -55,7 +55,11 @@ class ListCalendarServiceTest {
         assertEquals("Coro", entries.get(0).reason());
         assertFalse(entries.get(1).manageable());
         assertNull(entries.get(1).bookingId());
-        assertNull(entries.get(1).reason());
+        assertEquals("Coro", entries.get(1).reason());
+        assertEquals("teal", entries.get(1).color());
+        assertEquals("🎵", entries.get(1).emoji());
+        assertNull(entries.get(0).color());
+        assertNull(entries.get(0).emoji());
     }
 
     @Test

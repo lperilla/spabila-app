@@ -49,7 +49,8 @@ import java.util.Set;
 class BookingController {
 
     record CreateBookingRequest(@NotNull Long spaceId, @NotNull Instant start, @NotNull Instant end,
-                                @Size(max = 255) String reason) {
+                                @Size(max = 255) String reason, @Size(max = 16) String color,
+                                @Size(max = 32) String emoji) {
     }
 
     /**
@@ -60,7 +61,7 @@ class BookingController {
     record CreateRecurringBookingRequest(@NotNull Long spaceId, @NotNull Instant start, @NotNull Instant end,
                                          @Size(max = 255) String reason, @Min(2) @Max(52) Integer occurrences,
                                          @Min(1) @Max(52) Integer intervalWeeks, @Size(max = 7) Set<DayOfWeek> daysOfWeek,
-                                         LocalDate until) {
+                                         LocalDate until, @Size(max = 16) String color, @Size(max = 32) String emoji) {
 
         RecurrencePattern pattern() {
             return new RecurrencePattern(intervalWeeks == null ? 1 : intervalWeeks, daysOfWeek, occurrences, until);
@@ -68,16 +69,18 @@ class BookingController {
     }
 
     record BookingResponse(long id, long spaceId, Instant start, Instant end, String status, String reason,
-                           boolean recurring) {
+                           boolean recurring, String color, String emoji) {
 
         static BookingResponse from(Booking b) {
             return new BookingResponse(b.id(), b.spaceId(), b.interval().start(), b.interval().end(),
-                    b.status().name(), b.reason(), b.recurring());
+                    b.status().name(), b.reason(), b.recurring(), b.color(), b.emoji());
         }
     }
 
+    /** {@code color} y {@code emoji} sustituyen a los actuales: ausentes o null los quitan (reenviar los vigentes). */
     record UpdateBookingRequest(@NotNull Long spaceId, @NotNull Instant start, @NotNull Instant end,
-                                @Size(max = 255) String reason) {
+                                @Size(max = 255) String reason, @Size(max = 16) String color,
+                                @Size(max = 32) String emoji) {
     }
 
     record ExtendRequest(@NotNull Instant end) {
@@ -85,12 +88,12 @@ class BookingController {
 
     record MyBookingResponse(long id, long spaceId, String spaceName, String locationName, String timezone,
                              Instant start, Instant end, String reason, boolean recurring,
-                             long locationId, String status) {
+                             long locationId, String status, String color, String emoji) {
 
         static MyBookingResponse from(MyBooking b) {
             return new MyBookingResponse(b.id(), b.spaceId(), b.spaceName(), b.locationName(),
                     b.timezone().getId(), b.interval().start(), b.interval().end(), b.reason(), b.recurring(),
-                    b.locationId(), b.status().name());
+                    b.locationId(), b.status().name(), b.color(), b.emoji());
         }
     }
 
@@ -106,11 +109,12 @@ class BookingController {
     }
 
     record CalendarEntryResponse(Long id, long spaceId, Instant start, Instant end, boolean manageable,
-                                 String bookedBy, String reason, boolean recurring) {
+                                 String bookedBy, String reason, boolean recurring, String color,
+                                 String emoji) {
 
         static CalendarEntryResponse from(CalendarEntry e) {
             return new CalendarEntryResponse(e.bookingId(), e.spaceId(), e.interval().start(), e.interval().end(),
-                    e.manageable(), e.bookedBy(), e.reason(), e.recurring());
+                    e.manageable(), e.bookedBy(), e.reason(), e.recurring(), e.color(), e.emoji());
         }
     }
 
@@ -180,7 +184,10 @@ class BookingController {
                 .map(i -> new BusySlot(i.start(), i.end())).toList();
     }
 
-    /** Calendario de un lugar (o de una de sus salas) en un rango; las reservas ajenas solo muestran el tramo. */
+    /**
+     * Calendario de un lugar (o de una de sus salas) en un rango. Todos ven tramo, nombre, motivo, color y emoji; el
+     * correo nunca se expone y el id solo lo ve quien puede gestionar la reserva.
+     */
     @GetMapping("/calendar")
     List<CalendarEntryResponse> calendar(@AuthenticationPrincipal AppPrincipal user, @RequestParam long locationId,
                                          @RequestParam(required = false) Long spaceId,
@@ -194,7 +201,7 @@ class BookingController {
     BookingResponse update(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id,
                            @Valid @RequestBody UpdateBookingRequest request) {
         return BookingResponse.from(updateBooking.execute(new UpdateBookingCommand(user.id(), id,
-                request.spaceId(), request.start(), request.end(), request.reason())));
+                request.spaceId(), request.start(), request.end(), request.reason(), request.color(), request.emoji())));
     }
 
     @PostMapping("/{id}/cancel")
@@ -225,7 +232,8 @@ class BookingController {
     BookingResponse create(@AuthenticationPrincipal AppPrincipal user,
                            @Valid @RequestBody CreateBookingRequest request) {
         return BookingResponse.from(createBooking.execute(new CreateBookingCommand(
-                user.id(), request.spaceId(), request.start(), request.end(), request.reason())));
+                user.id(), request.spaceId(), request.start(), request.end(), request.reason(),
+                request.color(), request.emoji())));
     }
 
     @PostMapping("/recurring")
@@ -233,7 +241,7 @@ class BookingController {
     List<BookingResponse> createRecurring(@AuthenticationPrincipal AppPrincipal user,
                                           @Valid @RequestBody CreateRecurringBookingRequest request) {
         return createRecurringBooking.execute(new CreateRecurringBookingCommand(user.id(), request.spaceId(),
-                request.start(), request.end(), request.reason(), request.pattern())).stream()
+                request.start(), request.end(), request.reason(), request.pattern(), request.color(), request.emoji())).stream()
                 .map(BookingResponse::from).toList();
     }
 }

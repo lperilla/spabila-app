@@ -12,7 +12,7 @@ Dónde se implementan: `spabila-back-domain`. Esta skill recoge **qué** dicen l
 - Solo dentro del horario del sitio y fuera de cierres (`LocationSchedule.violation`, `LOCATION_CLOSED`). Pasos de 15 minutos, duración mínima, siempre en futuro.
 - Modificar (`UpdateBooking`): solo reservas que aún no empezaron; en una serie solo cambia esa ocurrencia. Una reserva en curso solo se finaliza o amplía.
 - «Mis reservas»: `BookingSearchCriteria` valida (`INVALID_SEARCH`, 422); filtros y paginación en el servidor.
-- Las reservas ajenas muestran tramo y nombre, nunca correo ni motivo.
+- Las reservas ajenas muestran tramo, nombre, motivo, color y emoji, nunca el correo.
 
 ## Series recurrentes
 - `RecurrencePattern` (record inmutable): cada N semanas, uno o varios días (L–D), misma hora **local** del lugar; fin por `until` u `occurrences`. Mínimo 2, máximo 52 (`INVALID_RECURRENCE`). Semanas de lunes a domingo.

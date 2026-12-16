@@ -36,6 +36,10 @@ class BookingEntity {
     @Column(name = "series_id")
     String seriesId;
 
+    String color;
+
+    String emoji;
+
     static BookingEntity fromDomain(Booking booking) {
         var entity = new BookingEntity();
         entity.id = booking.id();
@@ -46,10 +50,12 @@ class BookingEntity {
         entity.status = booking.status();
         entity.reason = booking.reason();
         entity.seriesId = booking.seriesId();
+        entity.color = booking.color();
+        entity.emoji = booking.emoji();
         return entity;
     }
 
     Booking toDomain() {
-        return new Booking(id, userId, spaceId, new TimeInterval(startTime, endTime), status, reason, seriesId);
+        return new Booking(id, userId, spaceId, new TimeInterval(startTime, endTime), status, reason, seriesId, color, emoji);
     }
 }

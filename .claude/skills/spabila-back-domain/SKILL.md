@@ -18,7 +18,7 @@ Núcleo del hexágono. **Solo JDK**: sin Spring, JPA, Jackson ni Lombok. Sin dep
 5. Puertos de salida (`port.out`): `<Capacidad>Port`, por capacidad y no por tecnología. Hablan en tipos de dominio; nunca entidades JPA, DTOs ni tipos de Spring (la página es `PageResult`).
 6. Errores: `DomainException` y derivadas con `code()`. Sin `HttpStatus`.
 7. Reloj inyectado (`Clock`); sin `now()` implícito.
-8. Privacidad: la proyección de reservas ajenas no tiene correo ni motivo.
+8. Privacidad: la proyección de reservas ajenas no tiene correo (sí motivo, color y emoji).
 
 ## Réplicas con el frontend
 Cambiar a la vez `PasswordPolicy.java`/`passwordPolicy.ts`, `RecurrencePattern.java`/`recurrence.ts`, `RecurringClosure.java`/`availability.ts`.

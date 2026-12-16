@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,7 +74,7 @@ class BookingControllerTest extends ApiTestSupport {
     void laBusquedaPaginadaTraduceLosFiltrosYDevuelveLaPagina() throws Exception {
         var item = new com.spabila.domain.booking.model.MyBooking(5, 3, "Sala 1", 1, "Sede",
                 java.time.ZoneId.of("Europe/Madrid"), new TimeInterval(START, END), "reunión", true,
-                com.spabila.domain.booking.model.BookingStatus.CANCELLED);
+                com.spabila.domain.booking.model.BookingStatus.CANCELLED, "sky", "🙏");
         when(searchMyBookings.execute(any())).thenReturn(
                 new com.spabila.domain.shared.vo.PageResult<>(java.util.List.of(item), 2, 25, 61));
 
@@ -88,6 +89,8 @@ class BookingControllerTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.size").value(25))
                 .andExpect(jsonPath("$.items[0].id").value(5))
                 .andExpect(jsonPath("$.items[0].status").value("CANCELLED"))
+                .andExpect(jsonPath("$.items[0].color").value("sky"))
+                .andExpect(jsonPath("$.items[0].emoji").value("🙏"))
                 .andExpect(jsonPath("$.items[0].locationId").value(1))
                 .andExpect(jsonPath("$.items[0].recurring").value(true));
 
@@ -225,22 +228,66 @@ class BookingControllerTest extends ApiTestSupport {
     }
 
     @Test
-    void elCalendarioDeOtrosNoExponeCorreoNiMotivo() throws Exception {
+    void elCalendarioDeOtrosExponeMotivoColorYEmojiPeroNoElCorreo() throws Exception {
         when(listCalendar.execute(any())).thenReturn(List.of(
-                new CalendarEntry(null, 3, new TimeInterval(START, END), false, "Ana Pérez", null, false)));
+                new CalendarEntry(null, 3, new TimeInterval(START, END), false, "Ana Pérez", "Coro", false,
+                        "emerald", "👨‍👩‍👧")));
 
         mvc.perform(get("/api/bookings/calendar").with(user())
                         .param("locationId", "1").param("from", START.toString()).param("to", END.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].bookedBy").value("Ana Pérez"))
                 .andExpect(jsonPath("$[0].manageable").value(false))
-                .andExpect(jsonPath("$[0].reason").doesNotExist())
+                .andExpect(jsonPath("$[0].id").doesNotExist())
+                .andExpect(jsonPath("$[0].reason").value("Coro"))
+                .andExpect(jsonPath("$[0].color").value("emerald"))
+                .andExpect(jsonPath("$[0].emoji").value("👨‍👩‍👧"))
                 .andExpect(jsonPath("$[0].email").doesNotExist());
 
         var captor = ArgumentCaptor.forClass(ListCalendarQuery.class);
         verify(listCalendar).execute(captor.capture());
         assertThat(captor.getValue().viewerId()).isEqualTo(7);
         assertThat(captor.getValue().spaceId()).isNull();
+    }
+
+    @Test
+    void crearPasaElColorYElEmojiAlCasoDeUso() throws Exception {
+        when(createBooking.execute(any())).thenReturn(stored(10));
+
+        postJson("/api/bookings", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z",
+                 "reason":"Coro","color":"rose","emoji":"🛠️"}""").andExpect(status().isCreated());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.CreateBookingCommand.class);
+        verify(createBooking).execute(captor.capture());
+        assertThat(captor.getValue().color()).isEqualTo("rose");
+        assertThat(captor.getValue().emoji()).isEqualTo("🛠️");
+    }
+
+    @Test
+    void editarSinColorNiEmojiLosEnviaNulosParaQuitarlos() throws Exception {
+        when(updateBooking.execute(any())).thenReturn(stored(10));
+
+        mvc.perform(put("/api/bookings/10").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z"}"""))
+                .andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.UpdateBookingCommand.class);
+        verify(updateBooking).execute(captor.capture());
+        assertThat(captor.getValue().color()).isNull();
+        assertThat(captor.getValue().emoji()).isNull();
+    }
+
+    @Test
+    void unColorOEmojiInvalidosSeTraducenA422ConSuCodigo() throws Exception {
+        when(createBooking.execute(any()))
+                .thenThrow(new com.spabila.domain.shared.error.RuleViolationException("INVALID_COLOR", "no"));
+
+        postJson("/api/bookings", """
+                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z","color":"#ff0000"}""")
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_COLOR"));
     }
 
     @Test

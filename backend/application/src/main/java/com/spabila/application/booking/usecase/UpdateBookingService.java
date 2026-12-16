@@ -66,7 +66,7 @@ public class UpdateBookingService implements UpdateBookingUseCase {
 
         Instant now = clock.instant();
         var interval = new TimeInterval(command.start(), command.end());
-        Booking moved = booking.reschedule(space.id(), interval, command.reason(), now);
+        Booking moved = booking.reschedule(space.id(), interval, command.reason(), command.color(), command.emoji(), now);
         policy.validate(space, interval, now);
         schedules.load(location.id()).validate(interval);
         return unitOfWork.execute(() -> {

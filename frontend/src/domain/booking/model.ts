@@ -1,4 +1,5 @@
 import type { Day } from '../shared/time'
+import type { BookingColor } from './bookingColor'
 
 /** Las fechas y horas son instantes en ISO 8601 (UTC); la zona del lugar solo se aplica al mostrarlas. */
 
@@ -20,6 +21,9 @@ export interface MyBooking {
   /** La reserva forma parte de una serie semanal. */
   readonly recurring?: boolean
   readonly status: BookingStatus
+  /** Personalización opcional de esta reserva (no de la sala ni de la persona). */
+  readonly color?: BookingColor
+  readonly emoji?: string
 }
 
 /** Una página de resultados (`page` empieza en 0) y el total de elementos que cumplen la búsqueda. */
@@ -35,7 +39,10 @@ export interface BusySlot {
   readonly end: string
 }
 
-/** Lo que ve cualquiera en el calendario. Del correo y del motivo de otras personas no hay campo: no se pueden mostrar. */
+/**
+ * Lo que ve cualquiera en el calendario: tramo, nombre, motivo, color y emoji. Del correo no hay campo: no se puede
+ * mostrar.
+ */
 export interface CalendarEntry {
   /** Solo viene si puedes gestionar la reserva (es tuya o eres admin). */
   readonly id: number | null
@@ -47,6 +54,8 @@ export interface CalendarEntry {
   readonly reason?: string | null
   /** Solo se informa si puedes gestionar la reserva. */
   readonly recurring?: boolean
+  readonly color?: BookingColor
+  readonly emoji?: string
 }
 
 /** Reserva confirmada que aún no ha terminado, vista por un administrador (incluye quién reservó). */
@@ -59,6 +68,8 @@ export interface UpcomingBooking {
   readonly start: string
   readonly end: string
   readonly reason?: string
+  readonly color?: BookingColor
+  readonly emoji?: string
 }
 
 /** Hasta cuándo se repite una serie: un número de reservas o una fecha final (AAAA-MM-DD, inclusive). */

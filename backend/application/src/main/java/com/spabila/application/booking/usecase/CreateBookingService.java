@@ -68,7 +68,7 @@ public class CreateBookingService implements CreateBookingUseCase {
 
         return unitOfWork.execute(() -> {
             Booking created = bookings.createIfAvailable(
-                    Booking.newConfirmed(user.id(), space.id(), interval, command.reason()));
+                    Booking.newConfirmed(user.id(), space.id(), interval, command.reason(), command.color(), command.emoji()));
             notifier.created(user, List.of(created));
             return created;
         });

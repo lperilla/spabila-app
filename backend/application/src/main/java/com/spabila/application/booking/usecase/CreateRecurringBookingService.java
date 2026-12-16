@@ -96,7 +96,8 @@ public class CreateRecurringBookingService implements CreateRecurringBookingUseC
         String seriesId = UUID.randomUUID().toString();
         return unitOfWork.execute(() -> {
             List<Booking> created = bookings.createAllIfAvailable(occurrences.stream()
-                    .map(interval -> Booking.newConfirmedInSeries(user.id(), space.id(), interval, command.reason(), seriesId))
+                    .map(interval -> Booking.newConfirmedInSeries(user.id(), space.id(), interval, command.reason(), seriesId,
+                            command.color(), command.emoji()))
                     .toList());
             notifier.created(user, created); // un solo aviso para toda la serie
             return created;

@@ -13,9 +13,9 @@ description: Seguridad y privacidad en spabila: autenticación, sesión y CSRF, 
 - Secretos por variables `SPABILA_*`; `deployment/.env` no se versiona; sin valores reales en `.env.example`. La base de datos no publica puertos en producción.
 
 ## Privacidad por diseño
-- Reservas ajenas: tramo y nombre, **nunca** correo ni motivo (tipo de dominio sin esos campos, también en el frontend).
+- Reservas ajenas: tramo, nombre, motivo, color y emoji, **nunca** el correo (tipo de dominio sin ese campo, también en el frontend).
 - Foto de perfil: solo dueño y administradores. Lectura pública solo de `GET /api/site` y `/api/site/logo`.
-- El motivo de la reserva solo va al dueño; los logs no llevan correos ni contenido.
+- El motivo de la reserva solo va al dueño **en los correos**; los logs no llevan correos ni contenido.
 - Copias de seguridad: 14 días, coherente con `frontend/src/adapters/in/ui/pages/Privacy.tsx`.
 
 ## Cuándo actualizar `Privacy.tsx`

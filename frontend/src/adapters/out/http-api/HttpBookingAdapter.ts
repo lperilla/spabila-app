@@ -8,6 +8,7 @@ import type {
   UpdateBookingCommand,
 } from '@/domain/booking/command'
 import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '@/domain/booking/model'
+import { asBookingColor } from '@/domain/booking/bookingColor'
 import type { BookingPort } from '@/domain/booking/port/out/BookingPort'
 import type {
   BusySlotDto,
@@ -33,6 +34,8 @@ const toMyBooking = (d: MyBookingDto): MyBooking => ({
   reason: d.reason,
   recurring: d.recurring,
   status: d.status,
+  color: asBookingColor(d.color),
+  emoji: d.emoji ?? undefined,
 })
 
 // Mapeo explícito campo a campo: si la API añadiera datos de otras personas (correo…), no llegarían a la UI.
@@ -45,6 +48,8 @@ const toCalendarEntry = (d: CalendarEntryDto): CalendarEntry => ({
   bookedBy: d.bookedBy,
   reason: d.reason,
   recurring: d.recurring,
+  color: asBookingColor(d.color),
+  emoji: d.emoji ?? undefined,
 })
 
 const toUpcoming = (d: UpcomingBookingDto): UpcomingBooking => ({
@@ -56,6 +61,8 @@ const toUpcoming = (d: UpcomingBookingDto): UpcomingBooking => ({
   start: d.start,
   end: d.end,
   reason: d.reason,
+  color: asBookingColor(d.color),
+  emoji: d.emoji ?? undefined,
 })
 
 const toBusySlot = (d: BusySlotDto): BusySlot => ({ start: d.start, end: d.end })
@@ -143,6 +150,8 @@ export class HttpBookingAdapter implements BookingPort {
       start: command.start.toISOString(),
       end: command.end.toISOString(),
       reason: command.reason || undefined,
+      color: command.color ?? null,
+      emoji: command.emoji ?? null,
     }
   }
 }

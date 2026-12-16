@@ -18,6 +18,8 @@ describe('HttpBookingAdapter: contrato con la API (mismas peticiones que antes d
       start: start.toISOString(),
       end: end.toISOString(),
       reason: undefined,
+      color: null,
+      emoji: null,
     })
   })
 
@@ -33,6 +35,8 @@ describe('HttpBookingAdapter: contrato con la API (mismas peticiones que antes d
       start: start.toISOString(),
       end: end.toISOString(),
       reason: 'Catequesis',
+      color: null,
+      emoji: null,
       intervalWeeks: 1,
       daysOfWeek: [],
       occurrences: 2,
@@ -53,6 +57,8 @@ describe('HttpBookingAdapter: contrato con la API (mismas peticiones que antes d
       start: start.toISOString(),
       end: end.toISOString(),
       reason: undefined,
+      color: null,
+      emoji: null,
       intervalWeeks: 2,
       daysOfWeek: ['MONDAY', 'FRIDAY'],
       occurrences: undefined,
@@ -150,7 +156,27 @@ describe('modificar una reserva', () => {
       start: start.toISOString(),
       end: end.toISOString(),
       reason: undefined,
+      color: null,
+      emoji: null,
     })
+  })
+
+  it('update: color y emoji viajan en el cuerpo y su ausencia se envía como null (quitar)', async () => {
+    const { http, adapter } = adapterWith(null)
+    await adapter.update({ bookingId: 7, spaceId: 3, start, end, reason: 'Coro', color: 'rose', emoji: '👨‍👩‍👧' })
+    expect(http.mock.calls[0][2]).toMatchObject({ color: 'rose', emoji: '👨‍👩‍👧' })
+    await adapter.update({ bookingId: 7, spaceId: 3, start, end, reason: 'Coro' })
+    expect(http.mock.calls[1][2]).toMatchObject({ color: null, emoji: null })
+  })
+
+  it('create y createRecurring envían color y emoji', async () => {
+    const { http, adapter } = adapterWith({ id: 1 })
+    await adapter.create({ spaceId: 2, start, end, color: 'sky', emoji: '🎵' })
+    expect(http.mock.calls[0][2]).toMatchObject({ color: 'sky', emoji: '🎵' })
+    const pattern = { intervalWeeks: 1, daysOfWeek: [], end: { kind: 'count', occurrences: 2 } } as const
+    const series = adapterWith([{ id: 1 }, { id: 2 }])
+    await series.adapter.createRecurring({ spaceId: 2, start, end, pattern, color: 'teal', emoji: '🙏' })
+    expect(series.http.mock.calls[0][2]).toMatchObject({ color: 'teal', emoji: '🙏' })
   })
 })
 
@@ -166,5 +192,16 @@ describe('privacidad', () => {
     expect(entry).not.toHaveProperty('email')
     expect(entry.bookedBy).toBe('Ana')
     expect(entry.id).toBeNull()
+  })
+
+  it('el calendario de otras personas trae motivo, color y emoji, y un color desconocido se descarta', async () => {
+    const { adapter } = adapterWith([
+      { id: null, spaceId: 1, start: 'a', end: 'b', manageable: false, bookedBy: 'Ana', reason: 'Coro', color: 'emerald', emoji: '🎵' },
+      { id: null, spaceId: 1, start: 'c', end: 'd', manageable: false, bookedBy: 'Bea', reason: null, color: 'red;x:y', emoji: null },
+    ])
+    const [first, second] = await adapter.listCalendar({ locationId: 1, spaceId: null, from: start, to: end })
+    expect(first).toMatchObject({ reason: 'Coro', color: 'emerald', emoji: '🎵' })
+    expect(second.color).toBeUndefined()
+    expect(second.emoji).toBeUndefined()
   })
 })

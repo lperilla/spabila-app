@@ -1,3 +1,4 @@
+import type { BookingColor } from './bookingColor'
 import type { MyBookingsStatus, RecurrencePattern } from './model'
 
 export interface CreateBookingCommand {
@@ -5,6 +6,9 @@ export interface CreateBookingCommand {
   readonly start: Date
   readonly end: Date
   readonly reason?: string
+  /** Opcionales; al modificar, ausente o `null` los quita (hay que reenviar los vigentes). */
+  readonly color?: BookingColor | null
+  readonly emoji?: string | null
 }
 
 /** `start`/`end` son la primera reserva; el patrón dice cómo se repite. */
