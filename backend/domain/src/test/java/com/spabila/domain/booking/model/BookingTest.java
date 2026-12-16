@@ -65,6 +65,13 @@ class BookingTest {
     }
 
     @Test
+    void cannotExtendOrFinishOnceTheBookingHasEnded() {
+        assertEquals("NOT_IN_PROGRESS", code(() -> booking("10:00", "11:00").extend(at("13:00"), at("11:00"))));
+        assertEquals("NOT_IN_PROGRESS", code(() -> booking("10:00", "11:00").extend(at("13:00"), at("12:00"))));
+        assertEquals("NOT_IN_PROGRESS", code(() -> booking("10:00", "11:00").finish(at("12:00"))));
+    }
+
+    @Test
     void onlyOwnerOrAdminCanManage() {
         var b = booking("10:00", "11:00");
         b.requireManagedBy(new User(10L, "a@a.es", "A", Role.USER, UserStatus.ACTIVE));

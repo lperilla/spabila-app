@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { isInProgress } from '@/domain/booking/model'
+import { hasEnded, isInProgress } from '@/domain/booking/model'
 import { zonedInstant, zonedParts } from '@/domain/shared/time'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
-import { Badge, Button, Field } from '@/adapters/in/ui/kit'
+import { Badge, Button, Field, Muted } from '@/adapters/in/ui/kit'
 
 export type RunAction = (action: () => Promise<unknown>, message: string) => Promise<void>
 
@@ -22,10 +22,14 @@ export default function BookingActions({
   inTable?: boolean
 }) {
   const { cancelBooking, cancelBookingSeries, finishBooking, extendBooking } = useUseCases()
-  const inProgress = isInProgress(booking, new Date())
+  const now = new Date()
+  const inProgress = isInProgress(booking, now)
   const endParts = zonedParts(new Date(booking.end), booking.timezone)
   const [newEnd, setNewEnd] = useState(endParts.time)
   const top = inTable ? '' : 'mt-3 '
+
+  // Una reserva que ya terminó no admite acciones (ni ampliar, ni finalizar, ni cancelar).
+  if (hasEnded(booking, now)) return inTable ? null : <Muted className="mt-3">Esta reserva ya terminó.</Muted>
 
   if (!inProgress) {
     return (

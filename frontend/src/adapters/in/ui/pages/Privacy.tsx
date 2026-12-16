@@ -13,7 +13,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function Privacy({ onBack }: { onBack?: () => void }) {
   return (
-    <Page>
+    <Page width="wide">
       {onBack && (
         <Button variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={onBack} className="-ml-3 mb-2">
           Volver
@@ -21,7 +21,7 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
       )}
       <PageTitle title="Política de privacidad" />
       <Muted className="mb-5">Resumen de qué datos guarda este servicio de reserva de espacios y para qué.</Muted>
-      <Card className="grid gap-6 p-6">
+      <Card className="grid gap-x-12 gap-y-6 p-6 lg:grid-cols-2">
         <Section title="Qué datos guardamos">
           <ul className="list-disc space-y-1 pl-5">
             <li>Tu nombre y apellidos y tu correo electrónico, que das al crear la cuenta.</li>

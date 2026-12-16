@@ -62,7 +62,7 @@ export default function App() {
 
   if (me === undefined) {
     return (
-      <Page>
+      <Page width="wide">
         <Loading label="Cargando…" rows={2} />
       </Page>
     )

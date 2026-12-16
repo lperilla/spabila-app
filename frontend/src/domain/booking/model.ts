@@ -88,9 +88,17 @@ export interface CreatedBooking {
   readonly id: number
 }
 
-/** Una reserva ya empezada se puede finalizar o ampliar; una futura, cancelar. `now` lo aporta quien llama. */
-export function isInProgress(booking: { readonly start: string }, now: Date): boolean {
-  return new Date(booking.start).getTime() <= now.getTime()
+/**
+ * Una reserva en curso (ya empezó y aún no ha terminado) se puede finalizar o ampliar; una futura, cancelar; una que ya
+ * terminó no admite ninguna acción (mismo criterio que `Booking.requireInProgress`). `now` lo aporta quien llama.
+ */
+export function isInProgress(booking: { readonly start: string; readonly end: string }, now: Date): boolean {
+  return new Date(booking.start).getTime() <= now.getTime() && new Date(booking.end).getTime() > now.getTime()
+}
+
+/** La reserva ya terminó: no se puede ampliar, finalizar, modificar ni cancelar. */
+export function hasEnded(booking: { readonly end: string }, now: Date): boolean {
+  return new Date(booking.end).getTime() <= now.getTime()
 }
 
 /** Una reserva se puede gestionar (modificar, cancelar, finalizar, ampliar) si está confirmada y no ha terminado. */

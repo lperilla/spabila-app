@@ -10,7 +10,7 @@ import { Button, Card, Field, Input, Muted } from '@/adapters/in/ui/kit'
 /** Identidad del sitio: nombre de la compañía y logo, que se ven junto a la marca de spabila. */
 export default function AdminSite({ site, onChange }: { site: SiteInfo; onChange: (site: SiteInfo) => void }) {
   return (
-    <div className="grid gap-4">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <NameCard site={site} onChange={onChange} />
       <LogoCard site={site} onChange={onChange} />
     </div>

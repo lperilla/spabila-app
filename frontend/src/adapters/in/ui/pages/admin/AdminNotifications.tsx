@@ -38,7 +38,7 @@ export default function AdminNotifications() {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <Card aria-labelledby="notif-settings">
         <h2 id="notif-settings" className="mb-1 text-lg font-bold text-slate-900">
           Envío de correos

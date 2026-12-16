@@ -43,17 +43,8 @@ export default function Admin({
         {tab === 'users' && <AdminUsers role={role} />}
         {tab === 'places' && <AdminPlaces />}
         {tab === 'bookings' && <AdminBookings />}
-        {/* Formularios cortos: se limitan para que los campos no se estiren a todo el ancho. */}
-        {tab === 'site' && (
-          <div className="max-w-3xl">
-            <AdminSite site={site} onChange={onSiteChange} />
-          </div>
-        )}
-        {tab === 'notifications' && (
-          <div className="max-w-3xl">
-            <AdminNotifications />
-          </div>
-        )}
+        {tab === 'site' && <AdminSite site={site} onChange={onSiteChange} />}
+        {tab === 'notifications' && <AdminNotifications />}
         {tab === 'security' && <AdminSecurity />}
       </Tabs>
     </Page>
