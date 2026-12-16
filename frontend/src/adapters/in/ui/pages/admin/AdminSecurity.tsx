@@ -19,7 +19,7 @@ import { useLoginAttempts } from '../../hooks/useLoginAttempts'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { ErrorMessage, OkMessage } from '@/adapters/in/ui/components/Message'
 import Pagination from '@/adapters/in/ui/components/Pagination'
-import { Badge, Button, EmptyState, Field, Input, Loading, Muted, Select } from '@/adapters/in/ui/kit'
+import { Badge, Button, Card, EmptyState, Field, Input, Loading, Muted, Select } from '@/adapters/in/ui/kit'
 
 const LOCK_LABEL: Record<LoginAttemptLock, string> = {
   ALL: 'Todos',
@@ -101,50 +101,58 @@ export default function AdminSecurity() {
         Accesos con contraseña incorrecta. Tras 5 fallos seguidos, el correo queda bloqueado 15 minutos. Los registros se
         borran solos al día siguiente.
       </p>
-      <form role="search" aria-label="Filtrar intentos de acceso" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6" onSubmit={(e) => e.preventDefault()}>
-        <Field label="Correo" className="sm:col-span-2 lg:col-span-2">
-          <Input type="search" value={text} maxLength={100} placeholder="Buscar en el correo" onChange={(e) => { setConfirm(null); setText(e.target.value) }} />
-        </Field>
-        <Field label="Estado" className="lg:col-span-2">
-          <Select value={filter.lock} onChange={(e) => change({ lock: e.target.value as LoginAttemptLock })}>
-            {(Object.keys(LOCK_LABEL) as LoginAttemptLock[]).map((k) => (
-              <option key={k} value={k}>{LOCK_LABEL[k]}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Mínimo de fallos" className="lg:col-span-2">
-          <Input type="number" min={1} inputMode="numeric" value={filter.minFailures} onChange={(e) => change({ minFailures: e.target.value })} />
-        </Field>
-        <Field label="Último fallo desde" className="lg:col-span-2">
-          <Input type="date" value={filter.fromDate} max={filter.toDate || undefined} onChange={(e) => change({ fromDate: e.target.value })} />
-        </Field>
-        <Field label="Último fallo hasta" className="lg:col-span-2">
-          <Input type="date" value={filter.toDate} min={filter.fromDate || undefined} onChange={(e) => change({ toDate: e.target.value })} />
-        </Field>
-        <Field label="Ordenar por" className="lg:col-span-1">
-          <Select value={filter.sort} onChange={(e) => change({ sort: e.target.value as LoginAttemptSort })}>
-            {(Object.keys(SORT_LABEL) as LoginAttemptSort[]).map((k) => (
-              <option key={k} value={k}>{SORT_LABEL[k]}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Sentido" className="lg:col-span-1">
-          <Select value={filter.descending ? 'desc' : 'asc'} onChange={(e) => change({ descending: e.target.value === 'desc' })}>
-            <option value="desc">Descendente</option>
-            <option value="asc">Ascendente</option>
-          </Select>
-        </Field>
-        <div className="flex items-end sm:col-span-2 lg:col-span-6">
-          <Button
-            variant="ghost"
-            disabled={!active}
-            onClick={() => { setConfirm(null); setText(''); setFilter(clearFilters) }}
-            icon={<X className="size-4" aria-hidden="true" />}
-          >
-            Limpiar filtros
-          </Button>
-        </div>
-      </form>
+      <Card>
+        <form
+          role="search"
+          aria-label="Filtrar intentos de acceso"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <Field label="Estado" className="lg:col-span-2">
+            <Select value={filter.lock} onChange={(e) => change({ lock: e.target.value as LoginAttemptLock })}>
+              {(Object.keys(LOCK_LABEL) as LoginAttemptLock[]).map((k) => (
+                <option key={k} value={k}>{LOCK_LABEL[k]}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Fallo desde">
+            <Input type="date" value={filter.fromDate} max={filter.toDate || undefined} onChange={(e) => change({ fromDate: e.target.value })} />
+          </Field>
+          <Field label="Fallo hasta">
+            <Input type="date" value={filter.toDate} min={filter.fromDate || undefined} onChange={(e) => change({ toDate: e.target.value })} />
+          </Field>
+          <Field label="Mínimo de fallos">
+            <Input type="number" min={1} inputMode="numeric" value={filter.minFailures} onChange={(e) => change({ minFailures: e.target.value })} />
+          </Field>
+          <Field label="Correo" className="sm:col-span-2 lg:col-span-2">
+            <Input type="search" value={text} maxLength={100} placeholder="Buscar en el correo" onChange={(e) => { setConfirm(null); setText(e.target.value) }} />
+          </Field>
+          <Field label="Ordenar por" className="lg:col-span-2">
+            <Select value={filter.sort} onChange={(e) => change({ sort: e.target.value as LoginAttemptSort })}>
+              {(Object.keys(SORT_LABEL) as LoginAttemptSort[]).map((k) => (
+                <option key={k} value={k}>{SORT_LABEL[k]}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Sentido">
+            <Select value={filter.descending ? 'desc' : 'asc'} onChange={(e) => change({ descending: e.target.value === 'desc' })}>
+              <option value="desc">Descendente</option>
+              <option value="asc">Ascendente</option>
+            </Select>
+          </Field>
+          <div className="flex items-end">
+            <Button
+              variant="ghost"
+              className="w-full"
+              disabled={!active}
+              onClick={() => { setConfirm(null); setText(''); setFilter(clearFilters) }}
+              icon={<X className="size-4" aria-hidden="true" />}
+            >
+              Limpiar filtros
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       <ErrorMessage error={error} />
       <OkMessage text={notice} />
