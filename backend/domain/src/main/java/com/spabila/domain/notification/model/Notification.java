@@ -20,4 +20,8 @@ public record Notification(NotificationType type, String recipientEmail, String 
     public boolean hasInvite() {
         return invite != null;
     }
+
+    public Notification withoutInvite() {
+        return invite == null ? this : new Notification(type, recipientEmail, recipientName, data, null);
+    }
 }

@@ -59,6 +59,12 @@ class PostgresNotificationOutboxAdapter implements NotificationOutboxPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long countSentSince(Instant since) {
+        return jpa.countByStatusAndSentAtGreaterThanEqual("SENT", since);
+    }
+
+    @Override
     @Transactional
     public int purgeSentBefore(Instant before) {
         return jpa.deleteSentBefore(before);

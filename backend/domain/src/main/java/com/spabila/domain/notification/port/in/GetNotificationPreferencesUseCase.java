@@ -1,0 +1,8 @@
+package com.spabila.domain.notification.port.in;
+
+import com.spabila.domain.notification.model.NotificationPreferences;
+
+public interface GetNotificationPreferencesUseCase {
+
+    NotificationPreferences execute(long userId);
+}

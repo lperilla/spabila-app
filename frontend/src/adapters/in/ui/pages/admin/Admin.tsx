@@ -4,6 +4,7 @@ import { isSuperAdmin, type UserRole } from '@/domain/user/model'
 import Tabs from '@/adapters/in/ui/components/Tabs'
 import { Page, PageTitle } from '@/adapters/in/ui/kit'
 import AdminBookings from './AdminBookings'
+import AdminNotifications from './AdminNotifications'
 import AdminPlaces from './AdminPlaces'
 import AdminSecurity from './AdminSecurity'
 import AdminSite from './AdminSite'
@@ -14,13 +15,14 @@ const TABS = [
   { id: 'places', label: 'Lugares y espacios' },
   { id: 'bookings', label: 'Reservas' },
   { id: 'site', label: 'Sitio' },
+  { id: 'notifications', label: 'Correos' },
   { id: 'security', label: 'Seguridad' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
 
 /** Solo el superadministrador ve estas secciones (el servidor lo impone igualmente). */
-const SUPER_ADMIN_ONLY: readonly TabId[] = ['site', 'security']
+const SUPER_ADMIN_ONLY: readonly TabId[] = ['site', 'notifications', 'security']
 
 export default function Admin({
   role,
@@ -42,6 +44,7 @@ export default function Admin({
         {tab === 'places' && <AdminPlaces />}
         {tab === 'bookings' && <AdminBookings />}
         {tab === 'site' && <AdminSite site={site} onChange={onSiteChange} />}
+        {tab === 'notifications' && <AdminNotifications />}
         {tab === 'security' && <AdminSecurity />}
       </Tabs>
     </Page>

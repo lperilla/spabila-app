@@ -2,6 +2,20 @@ package com.spabila.config;
 
 import com.spabila.application.notification.AccountNotifier;
 import com.spabila.application.notification.BookingNotifier;
+import com.spabila.application.notification.NotificationGate;
+import com.spabila.application.notification.usecase.GetNotificationPreferencesService;
+import com.spabila.application.notification.usecase.GetNotificationSettingsService;
+import com.spabila.application.notification.usecase.GetNotificationUsageService;
+import com.spabila.application.notification.usecase.UpdateNotificationPreferencesService;
+import com.spabila.application.notification.usecase.UpdateNotificationSettingsService;
+import com.spabila.domain.notification.port.in.GetNotificationPreferencesUseCase;
+import com.spabila.domain.notification.port.in.GetNotificationSettingsUseCase;
+import com.spabila.domain.notification.port.in.GetNotificationUsageUseCase;
+import com.spabila.domain.notification.port.in.UpdateNotificationPreferencesUseCase;
+import com.spabila.domain.notification.port.in.UpdateNotificationSettingsUseCase;
+import com.spabila.domain.notification.port.out.NotificationPreferencesPort;
+import com.spabila.domain.notification.port.out.NotificationSettingsPort;
+import com.spabila.domain.notification.service.NotificationPolicy;
 import com.spabila.application.notification.usecase.DispatchPendingNotificationsService;
 import com.spabila.domain.notification.port.in.DispatchPendingNotificationsUseCase;
 import com.spabila.domain.notification.port.out.EmailSenderPort;
@@ -33,14 +47,45 @@ class NotificationUseCaseConfig {
     }
 
     @Bean
-    BookingNotifier bookingNotifier(UserPort users, SpacePort spaces, LocationPort locations,
-                                    NotificationPort notifications, NotificationFactory factory) {
-        return new BookingNotifier(users, spaces, locations, notifications, factory);
+    NotificationGate notificationGate(NotificationPort notifications, NotificationSettingsPort settings,
+                                      NotificationPreferencesPort preferences) {
+        return new NotificationGate(notifications, settings, preferences, new NotificationPolicy());
     }
 
     @Bean
-    AccountNotifier accountNotifier(UserPort users, NotificationPort notifications, NotificationFactory factory) {
-        return new AccountNotifier(users, notifications, factory);
+    BookingNotifier bookingNotifier(UserPort users, SpacePort spaces, LocationPort locations,
+                                    NotificationGate gate, NotificationFactory factory) {
+        return new BookingNotifier(users, spaces, locations, gate, factory);
+    }
+
+    @Bean
+    AccountNotifier accountNotifier(UserPort users, NotificationGate gate, NotificationFactory factory) {
+        return new AccountNotifier(users, gate, factory);
+    }
+
+    @Bean
+    GetNotificationPreferencesUseCase getNotificationPreferences(NotificationPreferencesPort preferences) {
+        return new GetNotificationPreferencesService(preferences);
+    }
+
+    @Bean
+    UpdateNotificationPreferencesUseCase updateNotificationPreferences(NotificationPreferencesPort preferences) {
+        return new UpdateNotificationPreferencesService(preferences);
+    }
+
+    @Bean
+    GetNotificationSettingsUseCase getNotificationSettings(NotificationSettingsPort settings) {
+        return new GetNotificationSettingsService(settings);
+    }
+
+    @Bean
+    UpdateNotificationSettingsUseCase updateNotificationSettings(NotificationSettingsPort settings) {
+        return new UpdateNotificationSettingsService(settings);
+    }
+
+    @Bean
+    GetNotificationUsageUseCase getNotificationUsage(NotificationOutboxPort outbox, Clock clock) {
+        return new GetNotificationUsageService(outbox, clock);
     }
 
     @Bean

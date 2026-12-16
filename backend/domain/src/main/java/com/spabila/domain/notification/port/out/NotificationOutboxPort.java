@@ -23,6 +23,9 @@ public interface NotificationOutboxPort {
     /** Anota un fallo y programa el siguiente intento; con {@code nextAttempt} nulo no hay más intentos. */
     void markFailed(long id, int attempts, Instant nextAttempt, String error);
 
+    /** Cuántos avisos se han enviado desde {@code since}. */
+    long countSentSince(Instant since);
+
     /** Borra lo enviado antes de {@code before}. Devuelve cuántos avisos borró. */
     int purgeSentBefore(Instant before);
 }

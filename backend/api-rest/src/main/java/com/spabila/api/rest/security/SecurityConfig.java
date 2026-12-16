@@ -55,6 +55,7 @@ class SecurityConfig {
                         // Solo el superadministrador: seguridad, identidad del sitio, y eliminar, restablecer o cambiar el rol de cuentas.
                         .requestMatchers("/api/admin/security", "/api/admin/security/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/site", "/api/admin/site/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/admin/notifications", "/api/admin/notifications/**").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/admin/users/*").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/admin/users/*/password-reset", "/api/admin/users/*/role")
                         .hasRole("SUPER_ADMIN")

@@ -44,6 +44,11 @@ import { listUsersUseCase } from '@/application/user/usecase/listUsers'
 import { removeClosureUseCase } from '@/application/location/usecase/removeClosure'
 import { replaceOpeningHoursUseCase } from '@/application/location/usecase/replaceOpeningHours'
 import { listCatalogClosuresUseCase } from '@/application/location/usecase/listCatalogClosures'
+import { getNotificationPreferencesUseCase } from '@/application/notification/usecase/getNotificationPreferences'
+import { getNotificationSettingsUseCase } from '@/application/notification/usecase/getNotificationSettings'
+import { getNotificationUsageUseCase } from '@/application/notification/usecase/getNotificationUsage'
+import { updateNotificationPreferencesUseCase } from '@/application/notification/usecase/updateNotificationPreferences'
+import { updateNotificationSettingsUseCase } from '@/application/notification/usecase/updateNotificationSettings'
 import { getSiteInfoUseCase } from '@/application/site/usecase/getSiteInfo'
 import { removeSiteLogoUseCase } from '@/application/site/usecase/removeSiteLogo'
 import { setSiteLogoUseCase } from '@/application/site/usecase/setSiteLogo'
@@ -57,6 +62,7 @@ import { HttpClosureAdapter } from '@/adapters/out/http-api/HttpClosureAdapter'
 import { httpRequest, type HttpClient } from '@/adapters/out/http-api/HttpClient'
 import { HttpLocationAdapter } from '@/adapters/out/http-api/HttpLocationAdapter'
 import { HttpLoginAttemptAdapter } from '@/adapters/out/http-api/HttpLoginAttemptAdapter'
+import { HttpNotificationAdapter } from '@/adapters/out/http-api/HttpNotificationAdapter'
 import { HttpOpeningHoursAdapter } from '@/adapters/out/http-api/HttpOpeningHoursAdapter'
 import { HttpProfileAdapter } from '@/adapters/out/http-api/HttpProfileAdapter'
 import { HttpSessionAdapter } from '@/adapters/out/http-api/HttpSessionAdapter'
@@ -77,6 +83,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
   const profile = new HttpProfileAdapter(http)
   const site = new HttpSiteAdapter(http)
   const loginAttempts = new HttpLoginAttemptAdapter(http)
+  const notifications = new HttpNotificationAdapter(http)
   return {
     authenticateUser: authenticateUserUseCase(session),
     getCurrentUser: getCurrentUserUseCase(session),
@@ -103,6 +110,11 @@ export function createUseCases(http: HttpClient = httpRequest) {
     extendBooking: extendBookingUseCase(bookings),
     finishBooking: finishBookingUseCase(bookings),
     getMyProfile: getMyProfileUseCase(profile),
+    getNotificationPreferences: getNotificationPreferencesUseCase(notifications),
+    getNotificationSettings: getNotificationSettingsUseCase(notifications),
+    getNotificationUsage: getNotificationUsageUseCase(notifications),
+    updateNotificationPreferences: updateNotificationPreferencesUseCase(notifications),
+    updateNotificationSettings: updateNotificationSettingsUseCase(notifications),
     getSiteInfo: getSiteInfoUseCase(site),
     getOpeningHours: getOpeningHoursUseCase(hours),
     listAgenda: listAgendaUseCase(bookings),

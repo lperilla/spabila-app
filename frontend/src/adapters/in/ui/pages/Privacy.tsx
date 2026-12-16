@@ -44,6 +44,11 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             calendario adjunta. Nunca incluyen tu contraseña. Los administradores reciben un aviso de cada solicitud
             de acceso nueva.
           </p>
+          <p>
+            Por defecto no te avisamos de lo que haces tú mismo (por ejemplo, crear tu propia reserva): solo de lo que
+            cambia otra persona en tus reservas y de lo que afecta a tu cuenta. Puedes cambiarlo en «Mi perfil»; los
+            avisos de cuenta y seguridad se envían siempre. Guardamos esas preferencias mientras exista tu cuenta.
+          </p>
         </Section>
         <Section title="Quién puede verlos">
           <p>

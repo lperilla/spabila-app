@@ -1,12 +1,15 @@
 import { Camera, Trash2 } from 'lucide-react'
 import { FormEvent, useRef, useState } from 'react'
-import { PROFILE_LIMITS, type UserProfile } from '@/domain/user/model'
+import type { NotificationPreferences } from '@/domain/notification/model'
+import { isAdmin, PROFILE_LIMITS, type UserProfile } from '@/domain/user/model'
 import { checkPassword } from '@/domain/user/passwordPolicy'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import Avatar from '../components/Avatar'
+import CheckOption from '../components/CheckOption'
 import PasswordRequirements, { passwordIssueText } from '../components/PasswordRequirements'
 import { ErrorMessage, OkMessage } from '../components/Message'
 import { useNotice } from '../hooks/useNotice'
+import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import { useProfile } from '../hooks/useProfile'
 import { ACCEPT_PHOTOS, prepareAvatar } from '../imageResize'
 import { Button, Card, Field, Input, Loading, Muted, Page, PageTitle } from '../kit'
@@ -37,10 +40,93 @@ export default function Profile({ onChanged }: { onChanged: () => void }) {
               onChanged()
             }}
           />
+          <NotificationsCard profile={profile} />
           <PasswordCard profile={profile} />
         </div>
       )}
     </Page>
+  )
+}
+
+function NotificationsCard({ profile }: { profile: UserProfile }) {
+  const { updateNotificationPreferences } = useUseCases()
+  const { preferences, setPreferences, error: loadError } = useNotificationPreferences()
+  const notice = useNotice()
+  const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<NotificationPreferences | null>(null)
+  const current = draft ?? preferences
+
+  function set(change: Partial<NotificationPreferences>) {
+    if (current) setDraft({ ...current, ...change })
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!current) return
+    notice.clear()
+    setBusy(true)
+    try {
+      const saved = await updateNotificationPreferences.execute(current)
+      setPreferences(saved)
+      setDraft(null)
+      notice.done('Preferencias de correo guardadas.')
+    } catch (err) {
+      notice.fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card aria-labelledby="profile-notifications">
+      <h2 id="profile-notifications" className="mb-1 text-lg font-bold text-slate-900">
+        Avisos por correo
+      </h2>
+      <Muted className="mb-4">
+        Los avisos de tu cuenta y de seguridad (aprobación, bloqueo, cambio de contraseña) se envían siempre.
+      </Muted>
+      {loadError ? (
+        <ErrorMessage error={loadError} />
+      ) : !current ? (
+        <Loading label="Cargando tus preferencias…" rows={2} />
+      ) : (
+        <form onSubmit={submit} className="grid gap-3">
+          <CheckOption
+            checked={current.notifyOwnActions}
+            onChange={(v) => set({ notifyOwnActions: v })}
+            title="Avisarme de lo que hago yo"
+            description="Un correo cuando creas, cambias o cancelas tus propias reservas o editas tu perfil."
+          />
+          <CheckOption
+            checked={current.notifyBookings}
+            onChange={(v) => set({ notifyBookings: v })}
+            title="Avisarme si otra persona cambia mis reservas"
+            description="Por ejemplo, cuando un gestor mueve o cancela una reserva tuya."
+          />
+          <CheckOption
+            checked={current.attachInvite}
+            onChange={(v) => set({ attachInvite: v })}
+            title="Adjuntar la invitación de calendario"
+            description="El archivo .ics añade o actualiza la reserva en tu calendario. Solo va en los avisos de reservas que recibas."
+          />
+          {isAdmin(profile.role) && (
+            <CheckOption
+              checked={current.notifyAdminAlerts}
+              onChange={(v) => set({ notifyAdminAlerts: v })}
+              title="Avisarme de solicitudes de acceso nuevas"
+              description="Un correo cada vez que alguien pide una cuenta."
+            />
+          )}
+          <ErrorMessage error={notice.error} />
+          <OkMessage text={notice.ok} />
+          <div>
+            <Button type="submit" loading={busy} disabled={draft === null}>
+              Guardar preferencias
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
   )
 }
 

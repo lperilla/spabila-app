@@ -139,6 +139,23 @@ CREATE TABLE booking (
 CREATE INDEX booking_user_idx ON booking (user_id, start_time);
 CREATE INDEX booking_series_idx ON booking (series_id) WHERE series_id IS NOT NULL;
 
+-- Ajustes globales del envío de correos (una sola fila, los fija el superadministrador). Sin fila valen los valores por defecto.
+CREATE TABLE notification_settings (
+    id                   SMALLINT PRIMARY KEY CHECK (id = 1),
+    emails_enabled       BOOLEAN NOT NULL DEFAULT TRUE,
+    bookings_enabled     BOOLEAN NOT NULL DEFAULT TRUE,
+    admin_alerts_enabled BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+-- Preferencias de correo de cada persona. Sin fila: por defecto no se avisa de lo que hace uno mismo.
+CREATE TABLE user_notification_preferences (
+    user_id             BIGINT PRIMARY KEY REFERENCES app_user (id) ON DELETE CASCADE,
+    notify_own_actions  BOOLEAN NOT NULL DEFAULT FALSE,
+    notify_bookings     BOOLEAN NOT NULL DEFAULT TRUE,
+    attach_invite       BOOLEAN NOT NULL DEFAULT TRUE,
+    notify_admin_alerts BOOLEAN NOT NULL DEFAULT TRUE
+);
+
 -- Bandeja de salida de correos: el aviso se guarda con la operación que lo origina y un proceso lo envía con reintentos.
 -- Contiene el correo y los datos del aviso: lo enviado se purga a los 14 días, como las copias de seguridad.
 CREATE TABLE notification_outbox (

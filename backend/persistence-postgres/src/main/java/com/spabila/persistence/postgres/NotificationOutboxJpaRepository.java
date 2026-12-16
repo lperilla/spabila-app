@@ -14,6 +14,8 @@ interface NotificationOutboxJpaRepository extends JpaRepository<NotificationOutb
             + "ORDER BY id LIMIT :limit FOR UPDATE SKIP LOCKED", nativeQuery = true)
     List<NotificationOutboxEntity> lockDue(Instant now, int limit);
 
+    long countByStatusAndSentAtGreaterThanEqual(String status, Instant since);
+
     @Modifying
     @Query("delete from NotificationOutboxEntity n where n.status = 'SENT' and n.sentAt < :before")
     int deleteSentBefore(Instant before);

@@ -188,3 +188,21 @@ export interface SiteDto {
 export interface RegistrationDto {
   status: 'PENDING' | 'ACTIVE' | 'REJECTED' | 'BLOCKED'
 }
+
+export interface NotificationPreferencesDto {
+  notifyOwnActions: boolean
+  notifyBookings: boolean
+  attachInvite: boolean
+  notifyAdminAlerts: boolean
+}
+
+export interface NotificationSettingsDto {
+  emailsEnabled: boolean
+  bookingsEnabled: boolean
+  adminAlertsEnabled: boolean
+}
+
+export interface NotificationUsageDto {
+  sentLast24Hours: number
+  sentLast14Days: number
+}
