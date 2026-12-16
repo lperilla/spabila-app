@@ -29,14 +29,14 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             <li>Tu contraseña, solo como huella cifrada (bcrypt): nadie, ni los administradores, puede leerla.</li>
             <li>Tus reservas: espacio, día y hora, y, si quieres, el motivo, un color y un emoji. Se guardan también las canceladas.</li>
             <li>El nombre y el logo de la compañía que administra el sitio, si los ha configurado: son públicos y los ve cualquiera, incluso sin cuenta.</li>
-            <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo.</li>
+            <li>Los avisos por correo pendientes de enviar, y los ya enviados durante 14 días como máximo. Una vez entregados a Resend, el proveedor puede conservar un registro del envío según sus propias condiciones.</li>
             <li>Los intentos fallidos de acceso (correo y hora del último), para bloquear temporalmente el acceso tras varios fallos seguidos. Se borran al día siguiente.</li>
           </ul>
         </Section>
         <Section title="Para qué los usamos">
           <p>
             Solo para gestionar el acceso al servicio y las reservas de los espacios. No se usan para publicidad ni se
-            ceden a terceros.
+            ceden a terceros; solo intervienen los proveedores técnicos que se explican en «Servicios que intervienen».
           </p>
           <p>
             Te enviamos correos técnicos, nunca publicidad: solicitud, aprobación, bloqueo o eliminación de tu cuenta, cambio o
@@ -51,6 +51,17 @@ export default function Privacy({ onBack }: { onBack?: () => void }) {
             conflictos. Tu teléfono, tu cargo y tu foto solo los ven tú y los administradores. El resto de usuarios con sesión ve en el calendario qué tramos horarios están ocupados, el nombre de
             quien reservó, el motivo, el color y el emoji de la reserva, pero no su correo. No escribas en el motivo
             datos que no quieras que vea cualquier persona que use el calendario.
+          </p>
+        </Section>
+        <Section title="Servicios que intervienen">
+          <p>
+            Para enviarte los correos técnicos usamos Resend, un proveedor de envío de correo. Recibe tu dirección de
+            correo y el contenido de cada aviso (por ejemplo, el espacio, el día y la hora de una reserva, su motivo si
+            lo escribiste y la invitación de calendario) solo para entregarlo. No lo usa para otros fines.
+          </p>
+          <p>
+            El acceso a este servicio pasa por Cloudflare, que enruta las conexiones y las cifra (HTTPS). Estos
+            proveedores pueden tratar datos fuera del Espacio Económico Europeo.
           </p>
         </Section>
         <Section title="Cookies">
