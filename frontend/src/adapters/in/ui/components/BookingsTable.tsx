@@ -23,7 +23,7 @@ function StatusBadges({ booking, now }: { booking: MyBooking; now: Date }) {
   )
 }
 
-const cell = 'max-md:block max-md:py-0.5 md:px-3 md:py-3 md:align-top'
+const cell = 'max-md:block max-md:py-0.5 md:px-3 md:py-3 md:align-middle'
 const label = (text: string) => (
   <span aria-hidden="true" className="mr-1 font-semibold text-slate-500 md:hidden">
     {text}:

@@ -47,12 +47,12 @@ export default function BookingActions({
     )
   }
   return (
-    <div className={`${top}flex flex-wrap items-end gap-3`}>
+    <div className={`${top}flex flex-wrap ${inTable ? 'items-center' : 'items-end'} gap-3`}>
       {!inTable && <Badge tone="accent">En curso</Badge>}
       <Button variant="secondary" onClick={() => run(() => finishBooking.execute(booking.id), 'Reserva finalizada')}>
         Finalizar ahora
       </Button>
-      <Field label="Nuevo fin" className="w-32">
+      <Field label="Nuevo fin" className={inTable ? 'w-auto grid-flow-col items-center' : 'w-32'}>
         <TimeSelect value={newEnd} min={endParts.time} onChange={setNewEnd} />
       </Field>
       <Button
