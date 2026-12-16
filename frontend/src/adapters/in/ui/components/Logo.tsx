@@ -26,7 +26,10 @@ function SiteIdentity({ site, tone, big }: { site: SiteInfo; tone: Tone; big: bo
   const light = tone === 'light'
   return (
     <>
-      <span aria-hidden="true" className={`h-8 w-px ${light ? 'bg-white/30' : 'bg-slate-300'} ${big ? 'h-12' : ''}`} />
+      <span
+        aria-hidden="true"
+        className={`w-px ${light ? 'bg-white/30' : 'bg-slate-300'} ${big ? 'hidden h-12 sm:block' : 'h-8'}`}
+      />
       {site.logoUrl && (
         // En fondos oscuros va sobre una pastilla blanca: un logo oscuro o transparente seguiría viéndose.
         <img
@@ -39,8 +42,12 @@ function SiteIdentity({ site, tone, big }: { site: SiteInfo; tone: Tone; big: bo
       )}
       {site.name && (
         <span
-          className={`sr-only font-semibold sm:not-sr-only sm:max-w-[12rem] sm:truncate ${
-            big ? 'text-xl sm:max-w-none' : 'text-base'
+          className={`font-semibold ${
+            // Portada y acceso: el nombre se ve siempre y completo, centrado y en varias líneas si hace falta.
+            // Cabecera: junto al icono solo en pantallas anchas, en hasta dos líneas (sin cortarlo con «…»).
+            big
+              ? 'max-w-full text-balance text-center text-xl'
+              : 'sr-only text-base leading-tight sm:not-sr-only sm:line-clamp-2 sm:max-w-[min(20rem,40vw)]'
           } ${light ? 'text-white' : 'text-slate-700'}`}
         >
           {site.name}
@@ -69,7 +76,13 @@ export function Logo({
   const big = size === 'lg'
   const hideWordmark = compact && Boolean(site.logoUrl || site.name)
   return (
-    <span className="inline-flex items-center gap-3">
+    <span
+      className={
+        big
+          ? 'inline-flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-3'
+          : 'inline-flex items-center gap-3'
+      }
+    >
       <span className="inline-flex items-center gap-2">
         <LogoMark tone={tone} className={big ? 'size-14' : compact ? 'size-9' : 'size-8'} />
         <span

@@ -88,7 +88,7 @@ export default function Auth({
         </Button>
       )}
       <div className="mb-8 grid justify-items-center gap-3 text-center">
-        <h1>
+        <h1 className="max-w-full">
           <Logo size="lg" site={site} />
         </h1>
         <Muted>Tu espacio, tu momento.</Muted>
