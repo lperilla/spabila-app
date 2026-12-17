@@ -9,7 +9,10 @@ import com.spabila.domain.booking.command.ExtendBookingCommand;
 import com.spabila.domain.booking.command.FinishBookingCommand;
 import com.spabila.domain.booking.command.SearchMyBookingsQuery;
 import com.spabila.domain.booking.command.UpdateBookingCommand;
+import com.spabila.domain.booking.command.UpdateBookingSeriesCommand;
 import com.spabila.domain.booking.command.UpdateBookingSeriesStyleCommand;
+import com.spabila.domain.booking.model.EditScope;
+import com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase;
 import com.spabila.domain.booking.command.ListCalendarQuery;
 import com.spabila.domain.booking.command.ListSpaceAgendaQuery;
 import com.spabila.domain.booking.model.BookingSearchCriteria;
@@ -85,6 +88,12 @@ class BookingController {
                                 @Size(max = 32) String emoji) {
     }
 
+    /** Como {@link UpdateBookingRequest}, con el alcance obligatorio: nunca se asume uno por omisión. */
+    record UpdateBookingSeriesRequest(@NotNull EditScope scope, @NotNull Long spaceId, @NotNull Instant start,
+                                      @NotNull Instant end, @Size(max = 255) String reason,
+                                      @Size(max = 16) String color, @Size(max = 32) String emoji) {
+    }
+
     /** Motivo, color y emoji sustituyen a los de las siguientes reservas: ausentes o null los quitan. */
     record SeriesStyleRequest(@Size(max = 255) String reason, @Size(max = 16) String color,
                               @Size(max = 32) String emoji) {
@@ -130,6 +139,7 @@ class BookingController {
     private final CancelBookingSeriesUseCase cancelBookingSeries;
     private final UpdateBookingUseCase updateBooking;
     private final UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
+    private final UpdateBookingSeriesUseCase updateBookingSeries;
     private final CancelBookingUseCase cancelBooking;
     private final FinishBookingUseCase finishBooking;
     private final ExtendBookingUseCase extendBooking;
@@ -141,6 +151,7 @@ class BookingController {
     BookingController(CreateBookingUseCase createBooking, CreateRecurringBookingUseCase createRecurringBooking,
                       CancelBookingSeriesUseCase cancelBookingSeries, UpdateBookingUseCase updateBooking,
                       UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle,
+                      UpdateBookingSeriesUseCase updateBookingSeries,
                       CancelBookingUseCase cancelBooking,
                       FinishBookingUseCase finishBooking, ExtendBookingUseCase extendBooking,
                       ListMyBookingsUseCase listMyBookings, SearchMyBookingsUseCase searchMyBookings,
@@ -151,6 +162,7 @@ class BookingController {
         this.cancelBookingSeries = cancelBookingSeries;
         this.updateBooking = updateBooking;
         this.updateBookingSeriesStyle = updateBookingSeriesStyle;
+        this.updateBookingSeries = updateBookingSeries;
         this.cancelBooking = cancelBooking;
         this.finishBooking = finishBooking;
         this.extendBooking = extendBooking;
@@ -212,6 +224,18 @@ class BookingController {
                            @Valid @RequestBody UpdateBookingRequest request) {
         return BookingResponse.from(updateBooking.execute(new UpdateBookingCommand(user.id(), id,
                 request.spaceId(), request.start(), request.end(), request.reason(), request.color(), request.emoji())));
+    }
+
+    /**
+     * Modifica la reserva y, según {@code scope} (THIS_OCCURRENCE, THIS_AND_FOLLOWING o ENTIRE_SERIES), las de su serie.
+     * Todo o nada: ante un conflicto responde 409 SERIES_UPDATE_CONFLICT con las ocurrencias afectadas.
+     */
+    @PutMapping("/{id}/series")
+    List<BookingResponse> updateSeries(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id,
+                                       @Valid @RequestBody UpdateBookingSeriesRequest request) {
+        return updateBookingSeries.execute(new UpdateBookingSeriesCommand(user.id(), id, request.scope(),
+                request.spaceId(), request.start(), request.end(), request.reason(), request.color(),
+                request.emoji())).stream().map(BookingResponse::from).toList();
     }
 
     /** Aplica motivo, color y emoji a las reservas siguientes de la serie (las que no han empezado). */

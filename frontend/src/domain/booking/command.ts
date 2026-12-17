@@ -21,6 +21,14 @@ export interface UpdateBookingCommand extends CreateBookingCommand {
   readonly bookingId: number
 }
 
+/** Qué reservas de una serie alcanza una modificación (igual que `EditScope` del backend). */
+export type EditScope = 'THIS_OCCURRENCE' | 'THIS_AND_FOLLOWING' | 'ENTIRE_SERIES'
+
+/** Modifica una reserva y, según el alcance, las siguientes o todas las de su serie (todo o nada). */
+export interface UpdateBookingSeriesCommand extends UpdateBookingCommand {
+  readonly scope: EditScope
+}
+
 /** Aplica motivo, color y emoji de una reserva a las siguientes de su serie (ausentes o `null` los quitan). */
 export interface UpdateBookingSeriesStyleCommand {
   readonly bookingId: number

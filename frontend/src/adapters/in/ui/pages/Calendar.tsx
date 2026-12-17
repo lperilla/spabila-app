@@ -23,6 +23,8 @@ import { useCalendar } from '../hooks/useCalendar'
 import { useCatalog } from '../hooks/useCatalog'
 import { useCatalogClosures } from '../hooks/useCatalogClosures'
 import { useCatalogRecurringClosures } from '../hooks/useCatalogRecurringClosures'
+import EditScopeDialog from '../components/EditScopeDialog'
+import type { EditScope } from '@/domain/booking/command'
 import BookingForm, { type BookingDraft } from './BookingForm'
 
 const HOUR_PX = 48
@@ -97,6 +99,7 @@ export default function Calendar() {
   const [view, setView] = useState<'week' | 'day'>('week')
   const [dayChoice, setDayChoice] = useState<string | null>(null)
   const [selected, setSelected] = useState<CalendarEntry | null>(null)
+  const [askScope, setAskScope] = useState(false)
   const [draft, setDraft] = useState<(BookingDraft & { n: number }) | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState<unknown>(null)
@@ -240,6 +243,12 @@ export default function Calendar() {
 
   function editSelected() {
     if (!location || !selected?.id) return
+    if (selected.recurring) setAskScope(true)
+    else openEdit()
+  }
+
+  function openEdit(scope?: EditScope) {
+    if (!location || !selected?.id) return
     const start = zonedParts(new Date(selected.start), location.timezone)
     setDraft({
       spaceId: selected.spaceId,
@@ -251,9 +260,11 @@ export default function Calendar() {
       emoji: selected.emoji,
       bookingId: selected.id,
       recurring: selected.recurring,
+      scope,
       n: Date.now(),
     })
     setSelected(null)
+    setAskScope(false)
     setOk(null)
   }
 
@@ -432,6 +443,16 @@ export default function Calendar() {
         <ErrorMessage error={error ?? calendarError} />
         <OkMessage text={ok} />
       </div>
+
+      {askScope && (
+        <EditScopeDialog
+          onCancel={() => setAskScope(false)}
+          onConfirm={(scope) => {
+            setAskScope(false)
+            openEdit(scope)
+          }}
+        />
+      )}
 
       {draft && (
         <div ref={panelRef} tabIndex={-1} className="my-4">

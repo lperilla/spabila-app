@@ -1,4 +1,6 @@
 import { FormEvent, useState } from 'react'
+import type { EditScope } from '@/domain/booking/command'
+import { DomainError } from '@/domain/shared/errors'
 import type { BookingColor } from '@/domain/booking/bookingColor'
 import { endOptions, normalizeRange, openSlots, startOptions } from '@/domain/booking/availability'
 import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure } from '@/domain/location/model'
@@ -7,12 +9,23 @@ import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
 import { Button, Card, Field, Input, Muted, Select } from '@/adapters/in/ui/kit'
-import CheckOption from '../components/CheckOption'
+import { EDIT_SCOPE_LABELS } from '../components/EditScopeDialog'
 import ColorPicker from '../components/ColorPicker'
 import EmojiPicker from '../components/EmojiPicker'
 import RecurrenceFields from '../components/RecurrenceFields'
 import { useAgenda } from '../hooks/useAgenda'
 import { useRecurrenceDraft } from '../hooks/useRecurrenceDraft'
+
+const CONFLICT_REASONS: Record<string, string> = {
+  SLOT_UNAVAILABLE: 'la sala ya está reservada',
+  OUTSIDE_OPENING_HOURS: 'fuera del horario del sitio',
+  LOCATION_CLOSED: 'el lugar está cerrado',
+  START_IN_PAST: 'ya ha pasado',
+  ALREADY_STARTED: 'ya ha empezado',
+  TOO_SHORT: 'dura menos del mínimo de la sala',
+  SPACE_INACTIVE: 'la sala no admite reservas',
+  NOT_CONFIRMED: 'la reserva está cancelada',
+}
 
 export interface BookingDraft {
   spaceId: number
@@ -25,8 +38,9 @@ export interface BookingDraft {
   /** Personalización actual de la reserva (al modificar). */
   color?: BookingColor
   emoji?: string
-  /** Solo al modificar: la reserva forma parte de una serie (se ofrece aplicar el estilo a las siguientes). */
+  /** Solo al modificar: la reserva forma parte de una serie. Entonces `scope` (elegido antes en el diálogo) es obligatorio. */
   recurring?: boolean
+  scope?: EditScope
 }
 
 /** Formulario de reserva dentro de un lugar: sala, día y tramo en pasos de 15 minutos, dentro del horario. */
@@ -47,7 +61,7 @@ export default function BookingForm({
   onBooked: (count: number) => void
 }) {
   // "Hoy" y "ahora" son los del lugar, no los del navegador: nunca se ofrece una fecha ni una hora pasadas.
-  const { createBooking, createRecurringBooking, updateBooking, updateBookingSeriesStyle } = useUseCases()
+  const { createBooking, createRecurringBooking, updateBooking, updateBookingSeries } = useUseCases()
   const location = { ...baseLocation, closures, recurringClosures }
   const editing = draft.bookingId !== undefined
   const now = new Date()
@@ -67,7 +81,6 @@ export default function BookingForm({
   const [reason, setReason] = useState(draft.reason ?? '')
   const [color, setColor] = useState<BookingColor | null>(draft.color ?? null)
   const [emoji, setEmoji] = useState<string | null>(draft.emoji ?? null)
-  const [styleSeries, setStyleSeries] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [reloadAgenda, setReloadAgenda] = useState(0)
@@ -116,9 +129,12 @@ export default function BookingForm({
       const command = { spaceId: space.id, start: from, end: to, reason, color, emoji }
       let count = 1
       if (draft.bookingId !== undefined) {
-        await updateBooking.execute({ ...command, bookingId: draft.bookingId })
-        if (draft.recurring && styleSeries) {
-          await updateBookingSeriesStyle.execute({ bookingId: draft.bookingId, reason, color, emoji })
+        if (draft.recurring) {
+          // Nunca se envía un cambio sobre una serie sin alcance explícito.
+          if (!draft.scope) throw new Error('Elige qué reservas de la serie quieres modificar')
+          await updateBookingSeries.execute({ ...command, bookingId: draft.bookingId, scope: draft.scope })
+        } else {
+          await updateBooking.execute({ ...command, bookingId: draft.bookingId })
         }
       } else if (recurrence.repeat) {
         count = (await createRecurringBooking.execute({ ...command, pattern: recurrence.pattern })).length
@@ -194,13 +210,12 @@ export default function BookingForm({
             <span className="min-w-0 truncate">{reason || 'Motivo'}</span>
           </div>
         </div>
-        {editing && draft.recurring && (
-          <CheckOption
-            checked={styleSeries}
-            onChange={setStyleSeries}
-            title="Aplicar motivo, color y emoji a esta y a las siguientes"
-            description="Las siguientes reservas de la serie que aún no han empezado tomarán estos valores. Su día, hora y sala no cambian."
-          />
+        {editing && draft.recurring && draft.scope && (
+          <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900" data-testid="edit-scope">
+            <span className="font-semibold">Se modificará: {EDIT_SCOPE_LABELS[draft.scope]}.</span>{' '}
+            {draft.scope !== 'THIS_OCCURRENCE' &&
+              'Solo cambian los campos que edites. Las reservas que ya han empezado (pasadas o en curso) no se modifican nunca.'}
+          </p>
         )}
         {!editing && <RecurrenceFields draft={recurrence} />}
         <Muted>
@@ -219,8 +234,22 @@ export default function BookingForm({
                 .join(', ')}
         </p>
         <ErrorMessage error={error} />
+        {error instanceof DomainError && error.conflicts && error.conflicts.length > 0 && (
+          <ul className="grid gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {error.conflicts.map((c) => (
+              <li key={c.bookingId}>
+                {formatDate(zonedParts(new Date(c.start), location.timezone).date, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                })}{' '}
+                {zonedParts(new Date(c.start), location.timezone).time}: {CONFLICT_REASONS[c.code] ?? c.code}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={busy} disabled={!start || !end || (!editing && recurrence.problem !== null)}>
+          <Button type="submit" loading={busy} disabled={!start || !end || (!editing && recurrence.problem !== null) || (editing && !!draft.recurring && !draft.scope)}>
             {editing ? 'Guardar cambios' : 'Reservar'}
           </Button>
           <Button variant="secondary" onClick={onClose}>

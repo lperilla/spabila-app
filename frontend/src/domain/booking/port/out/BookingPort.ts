@@ -6,6 +6,7 @@ import type {
   ListCalendarQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
+  UpdateBookingSeriesCommand,
   UpdateBookingSeriesStyleCommand,
 } from '../../command'
 import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '../../model'
@@ -18,6 +19,7 @@ export interface BookingPort {
   finish(bookingId: number): Promise<void>
   extend(command: ExtendBookingCommand): Promise<void>
   update(command: UpdateBookingCommand): Promise<void>
+  updateSeries(command: UpdateBookingSeriesCommand): Promise<void>
   updateSeriesStyle(command: UpdateBookingSeriesStyleCommand): Promise<void>
   listMine(): Promise<readonly MyBooking[]>
   searchMine(query: SearchMyBookingsQuery): Promise<Page<MyBooking>>

@@ -3,6 +3,7 @@ package com.spabila.api.rest;
 import com.spabila.domain.shared.error.AffectsBookingsException;
 import com.spabila.domain.shared.error.NotFoundException;
 import com.spabila.domain.shared.error.RuleViolationException;
+import com.spabila.domain.shared.error.SeriesUpdateConflictException;
 import com.spabila.domain.shared.error.TooManyAttemptsException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,15 @@ class ApiExceptionHandler {
     ProblemDetail affectsBookings(AffectsBookingsException e) {
         var problem = problem(HttpStatus.CONFLICT, e.code(), e.getMessage());
         problem.setProperty("bookingIds", e.bookingIds());
+        return problem;
+    }
+
+    @ExceptionHandler(SeriesUpdateConflictException.class)
+    ProblemDetail seriesUpdateConflict(SeriesUpdateConflictException e) {
+        var problem = problem(HttpStatus.CONFLICT, e.code(), e.getMessage());
+        problem.setProperty("conflicts", e.conflicts().stream()
+                .map(c -> java.util.Map.of("bookingId", c.bookingId(), "start", c.start().toString(), "code", c.code()))
+                .toList());
         return problem;
     }
 

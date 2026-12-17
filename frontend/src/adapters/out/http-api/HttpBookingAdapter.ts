@@ -6,6 +6,7 @@ import type {
   ListCalendarQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
+  UpdateBookingSeriesCommand,
   UpdateBookingSeriesStyleCommand,
 } from '@/domain/booking/command'
 import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '@/domain/booking/model'
@@ -107,6 +108,13 @@ export class HttpBookingAdapter implements BookingPort {
 
   async update(command: UpdateBookingCommand): Promise<void> {
     await this.http<unknown>(`/api/bookings/${command.bookingId}`, 'PUT', this.body(command))
+  }
+
+  async updateSeries(command: UpdateBookingSeriesCommand): Promise<void> {
+    await this.http<unknown>(`/api/bookings/${command.bookingId}/series`, 'PUT', {
+      ...this.body(command),
+      scope: command.scope,
+    })
   }
 
   async updateSeriesStyle(command: UpdateBookingSeriesStyleCommand): Promise<void> {

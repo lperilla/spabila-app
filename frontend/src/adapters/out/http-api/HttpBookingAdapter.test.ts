@@ -177,6 +177,29 @@ describe('modificar una reserva', () => {
     expect(http.mock.calls[1][2]).toEqual({ reason: undefined, color: null, emoji: null })
   })
 
+  it('updateSeries: PUT /api/bookings/{id}/series con el alcance explícito y los campos de la reserva', async () => {
+    const { http, adapter } = adapterWith(null)
+    await adapter.updateSeries({
+      bookingId: 7,
+      scope: 'THIS_AND_FOLLOWING',
+      spaceId: 2,
+      start,
+      end,
+      reason: 'Yoga',
+      color: 'teal',
+      emoji: '🧘',
+    })
+    expect(http).toHaveBeenCalledWith('/api/bookings/7/series', 'PUT', {
+      scope: 'THIS_AND_FOLLOWING',
+      spaceId: 2,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      reason: 'Yoga',
+      color: 'teal',
+      emoji: '🧘',
+    })
+  })
+
   it('create y createRecurring envían color y emoji', async () => {
     const { http, adapter } = adapterWith({ id: 1 })
     await adapter.create({ spaceId: 2, start, end, color: 'sky', emoji: '🎵' })

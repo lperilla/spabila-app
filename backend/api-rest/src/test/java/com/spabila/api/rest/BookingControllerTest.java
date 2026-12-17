@@ -57,6 +57,7 @@ class BookingControllerTest extends ApiTestSupport {
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
+    @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase updateBookingSeries;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
     @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
@@ -297,6 +298,41 @@ class BookingControllerTest extends ApiTestSupport {
         assertThat(captor.getValue().reason()).isEqualTo("Yoga");
         assertThat(captor.getValue().color()).isEqualTo("teal");
         assertThat(captor.getValue().emoji()).isEqualTo("🧘");
+    }
+
+    @Test
+    void modificarLaSerieEnviaElAlcanceExplicito() throws Exception {
+        when(updateBookingSeries.execute(any())).thenReturn(List.of(stored(10), stored(11)));
+
+        mvc.perform(put("/api/bookings/10/series").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"scope":"THIS_AND_FOLLOWING","spaceId":3,"start":"2030-02-01T09:00:00Z",
+                         "end":"2030-02-01T10:00:00Z","reason":"Yoga"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.UpdateBookingSeriesCommand.class);
+        verify(updateBookingSeries).execute(captor.capture());
+        assertThat(captor.getValue().scope()).isEqualTo(com.spabila.domain.booking.model.EditScope.THIS_AND_FOLLOWING);
+        assertThat(captor.getValue().bookingId()).isEqualTo(10);
+    }
+
+    @Test
+    void modificarLaSerieSinAlcanceOConUnoInvalidoEs400SinLlamarAlCasoDeUso() throws Exception {
+        for (String scope : new String[]{"", "\"scope\":null,", "\"scope\":\"ALL\","}) {
+            mvc.perform(put("/api/bookings/10/series").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{" + scope + "\"spaceId\":3,\"start\":\"2030-02-01T09:00:00Z\",\"end\":\"2030-02-01T10:00:00Z\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(updateBookingSeries);
+    }
+
+    @Test
+    void modificarLaSerieExigeSesionYCsrf() throws Exception {
+        mvc.perform(put("/api/bookings/10/series").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/bookings/10/series").with(user()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isForbidden());
     }
 
     @Test

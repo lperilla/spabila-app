@@ -24,6 +24,8 @@ import { useCatalogClosures } from '../hooks/useCatalogClosures'
 import { useCatalogRecurringClosures } from '../hooks/useCatalogRecurringClosures'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useMyBookingsSearch } from '../hooks/useMyBookingsSearch'
+import EditScopeDialog from '../components/EditScopeDialog'
+import type { EditScope } from '@/domain/booking/command'
 import BookingForm, { type BookingDraft } from './BookingForm'
 
 const STATUS_TABS: readonly { id: MyBookingsStatus; label: string }[] = [
@@ -40,6 +42,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
   const debouncedText = useDebouncedValue(text)
   const [actionError, setError] = useState<unknown>(null)
   const [ok, setOk] = useState<string | null>(null)
+  const [askScope, setAskScope] = useState<MyBooking | null>(null)
   const [editing, setEditing] = useState<{ booking: MyBooking; draft: BookingDraft; n: number } | null>(null)
 
   // Las fechas del filtro se leen en la zona horaria del lugar de la sala elegida (o del primero).
@@ -81,6 +84,12 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
   }
 
   function edit(b: MyBooking) {
+    if (b.recurring) setAskScope(b)
+    else openEdit(b)
+  }
+
+  function openEdit(b: MyBooking, scope?: EditScope) {
+    setAskScope(null)
     const start = zonedParts(new Date(b.start), b.timezone)
     setOk(null)
     setEditing({
@@ -96,6 +105,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
         emoji: b.emoji,
         bookingId: b.id,
         recurring: b.recurring,
+        scope,
       },
     })
   }
@@ -114,6 +124,9 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
       <div className="grid gap-4">
         <ErrorMessage error={error} />
         <OkMessage text={ok} />
+        {askScope && (
+          <EditScopeDialog onCancel={() => setAskScope(null)} onConfirm={(scope) => openEdit(askScope, scope)} />
+        )}
         {editing && editingLocation && (
           <BookingForm
             key={editing.n}

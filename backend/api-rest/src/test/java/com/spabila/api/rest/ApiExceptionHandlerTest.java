@@ -42,6 +42,7 @@ class ApiExceptionHandlerTest extends ApiTestSupport {
     @MockitoBean CreateRecurringBookingUseCase createRecurringBooking;
     @MockitoBean CancelBookingSeriesUseCase cancelBookingSeries;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
+    @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase updateBookingSeries;
     @MockitoBean CancelBookingUseCase cancelBooking;
     @MockitoBean FinishBookingUseCase finishBooking;
     @MockitoBean ExtendBookingUseCase extendBooking;
@@ -92,6 +93,19 @@ class ApiExceptionHandlerTest extends ApiTestSupport {
         cancel().andExpect(status().isConflict())
                 .andExpect(jsonPath("$.bookingIds[0]").value(3))
                 .andExpect(jsonPath("$.bookingIds[1]").value(4));
+    }
+
+    @Test
+    void losConflictosDeUnaSerieVanEnLaRespuesta() throws Exception {
+        when(cancelBooking.execute(any())).thenThrow(new com.spabila.domain.shared.error.SeriesUpdateConflictException(
+                List.of(new com.spabila.domain.shared.error.SeriesUpdateConflictException.Conflict(
+                        3L, java.time.Instant.parse("2030-02-01T09:00:00Z"), "SLOT_UNAVAILABLE"))));
+
+        cancel().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SERIES_UPDATE_CONFLICT"))
+                .andExpect(jsonPath("$.conflicts[0].bookingId").value(3))
+                .andExpect(jsonPath("$.conflicts[0].code").value("SLOT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.conflicts[0].start").value("2030-02-01T09:00:00Z"));
     }
 
     @Test

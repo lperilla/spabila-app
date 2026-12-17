@@ -24,7 +24,7 @@ export const httpRequest: HttpClient = async <T>(path: string, method = 'GET', b
   const text = await res.text()
   const data = text ? JSON.parse(text) : null
   if (!res.ok) {
-    throw new DomainError(data?.detail ?? 'Error inesperado', data?.code, data?.bookingIds)
+    throw new DomainError(data?.detail ?? 'Error inesperado', data?.code, data?.bookingIds, data?.conflicts)
   }
   return data as T
 }
