@@ -223,6 +223,8 @@ La interfaz cumple lo básico de WCAG 2.1 AA: etiquetas en todos los campos, foc
 pestañas operables con flechas, foco y título de página al cambiar de pantalla, mensajes con `role="alert"/"status"`,
 contraste suficiente, sin scroll horizontal a 320 px y horas en pasos de 30 minutos. Se audita con axe-core en cada pantalla.
 
+La portada pública (`frontend/src/adapters/in/ui/pages/Landing.tsx`) es una landing comercial con el lema «Tus espacios, mejor organizados.»: hero, problema/solución, funcionalidades, casos de uso ilustrativos, cómo funciona, preguntas frecuentes y cierre, con anclas en la cabecera. «Crear cuenta» abre el registro e «Iniciar sesión» el acceso; las personas con sesión no la ven. El título y la descripción para buscadores están en `frontend/index.html`.
+
 `frontend/src/adapters/in/ui/pages/Privacy.tsx` contiene la política de privacidad (accesible sin sesión desde la portada y desde el acceso). Es un texto
 genérico: la organización que despliegue el servicio debe revisarlo y, si procede, indicar su identidad y un contacto.
 
