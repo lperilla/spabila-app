@@ -34,7 +34,7 @@ export default function App() {
   const previousScreen = useRef('loading')
   useEffect(() => {
     const titles: Record<string, string> = {
-      landing: 'Tu espacio, tu momento',
+      landing: 'Tus espacios, mejor organizados',
       auth: 'Acceso',
       book: 'Calendario',
       mine: 'Reservas',
