@@ -32,11 +32,13 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     const when = new Date('2026-12-24T10:00:00Z')
 
     await uc.updateBooking.execute({ bookingId: 6, spaceId: 2, start: when, end: when })
+    await uc.listMyBookingSpaces.execute({ status: 'ALL', from: null, to: null, recurring: null, text: '' })
     await uc.updateBookingSeries.execute({ bookingId: 6, spaceId: 2, start: when, end: when, scope: 'ENTIRE_SERIES' })
     await uc.listCatalogClosures.execute(2)
 
     expect(http.mock.calls.map((c) => `${c[1] ?? 'GET'} ${c[0]}`)).toEqual([
       'PUT /api/bookings/6',
+      'GET /api/bookings/mine/spaces?status=ALL',
       'PUT /api/bookings/6/series',
       'GET /api/catalog/locations/2/closures',
     ])

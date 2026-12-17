@@ -200,6 +200,14 @@ describe('modificar una reserva', () => {
     })
   })
 
+  it('listMySpaces: GET /api/bookings/mine/spaces con los filtros, sin sala, orden ni página', async () => {
+    const rows = [{ spaceId: 3, spaceName: 'Sala 3', locationId: 1, locationName: 'Templo' }]
+    const { http, adapter } = adapterWith(rows)
+    const result = await adapter.listMySpaces({ status: 'PAST', from: null, to: null, recurring: true, text: 'yoga' })
+    expect(http).toHaveBeenCalledWith('/api/bookings/mine/spaces?status=PAST&recurring=true&q=yoga')
+    expect(result).toEqual(rows)
+  })
+
   it('create y createRecurring envían color y emoji', async () => {
     const { http, adapter } = adapterWith({ id: 1 })
     await adapter.create({ spaceId: 2, start, end, color: 'sky', emoji: '🎵' })

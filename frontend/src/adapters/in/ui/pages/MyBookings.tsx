@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MyBooking, MyBookingsStatus } from '@/domain/booking/model'
 import { isManageable } from '@/domain/booking/model'
 import {
@@ -6,7 +6,9 @@ import {
   DEFAULT_MY_BOOKINGS_FILTER,
   hasActiveFilters,
   pageRange,
+  isSpaceStillAvailable,
   toSearchQuery,
+  toSpacesQuery,
   withFilter,
   withStatus,
   type MyBookingsFilter,
@@ -23,6 +25,7 @@ import { useCatalog } from '../hooks/useCatalog'
 import { useCatalogClosures } from '../hooks/useCatalogClosures'
 import { useCatalogRecurringClosures } from '../hooks/useCatalogRecurringClosures'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { useMyBookingSpaces } from '../hooks/useMyBookingSpaces'
 import { useMyBookingsSearch } from '../hooks/useMyBookingsSearch'
 import EditScopeDialog from '../components/EditScopeDialog'
 import type { EditScope } from '@/domain/booking/command'
@@ -49,15 +52,35 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
   const timeZone =
     locations?.find((l) => l.spaces.some((s) => s.id === filter.spaceId))?.timezone ?? locations?.[0]?.timezone ?? 'UTC'
   const query = toSearchQuery(filter, timeZone)
-  const { result, error: loadError, loading, reload } = useMyBookingsSearch(query)
+  const { result, error: loadError, loading, reload: reloadResults } = useMyBookingsSearch(query)
+  const reload = () => {
+    reloadResults()
+    setSpacesVersion((v) => v + 1)
+  }
 
   const editingLocation = locations?.find((l) => l.spaces.some((s) => s.id === editing?.booking.spaceId)) ?? null
   const closures = useCatalogClosures(editingLocation?.id ?? null)
   const recurringClosures = useCatalogRecurringClosures(editingLocation?.id ?? null)
-  const groups = useMemo(
-    () => (locations ?? []).map((l) => ({ locationName: l.name, spaces: l.spaces.map((s) => ({ id: s.id, name: s.name })) })),
-    [locations],
-  )
+  // Solo las salas con reservas propias que cumplen el resto de filtros (de todas las páginas, no solo la visible).
+  const [spacesVersion, setSpacesVersion] = useState(0)
+  const spaceOptions = useMyBookingSpaces(toSpacesQuery(filter, timeZone), spacesVersion)
+  const groups = useMemo(() => {
+    const byLocation = new Map<string, { id: number; name: string }[]>()
+    for (const s of spaceOptions ?? []) {
+      byLocation.set(s.locationName, [...(byLocation.get(s.locationName) ?? []), { id: s.spaceId, name: s.spaceName }])
+    }
+    return [...byLocation].map(([locationName, spaces]) => ({ locationName, spaces }))
+  }, [spaceOptions])
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const [spaceNotice, setSpaceNotice] = useState<string | null>(null)
+
+  // Si la sala elegida ya no tiene reservas con los demás filtros, se quita del filtro y se avisa.
+  useEffect(() => {
+    if (spaceOptions && !isSpaceStillAvailable(filter.spaceId, spaceOptions.map((s) => ({ spaceId: s.spaceId })))) {
+      setSpaceNotice('La sala elegida ya no tiene reservas con estos filtros: se muestran todas las salas.')
+      setFilter((f) => withFilter(f, { spaceId: null }))
+    }
+  }, [spaceOptions, filter.spaceId])
   const error = actionError ?? loadError
 
   useEffect(() => {
@@ -111,6 +134,7 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
   }
 
   function clear() {
+    setSpaceNotice(null)
     setText('')
     setFilter(clearFilters)
   }
@@ -120,10 +144,15 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
 
   return (
     <Page width="wide">
-      <PageTitle title="Mis reservas" />
+      <PageTitle title="Reservas" />
       <div className="grid gap-4">
         <ErrorMessage error={error} />
         <OkMessage text={ok} />
+        {spaceNotice && (
+          <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+            {spaceNotice}
+          </p>
+        )}
         {askScope && (
           <EditScopeDialog onCancel={() => setAskScope(null)} onConfirm={(scope) => openEdit(askScope, scope)} />
         )}
@@ -155,7 +184,10 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
                 filter={filter}
                 text={text}
                 groups={groups}
-                onChange={(change) => setFilter((f) => withFilter(f, change))}
+                onChange={(change) => {
+                  setSpaceNotice(null)
+                  setFilter((f) => withFilter(f, change))
+                }}
                 onText={setText}
                 onClear={clear}
               />
@@ -178,7 +210,13 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
               </EmptyState>
             )}
             {result && result.items.length > 0 && (
-              <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={loading}>
+              <div
+                ref={resultsRef}
+                tabIndex={-1}
+                aria-label="Resultados"
+                className={`outline-none ${loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}`}
+                aria-busy={loading}
+              >
                 <BookingsTable
                   bookings={result.items}
                   now={now}
@@ -198,7 +236,10 @@ export default function MyBookings({ onGoToCalendar }: { onGoToCalendar: () => v
                 size={result.size}
                 total={result.total}
                 count={result.items.length}
-                onPage={(page) => setFilter((f) => ({ ...f, page }))}
+                onPage={(page) => {
+                  setFilter((f) => ({ ...f, page }))
+                  resultsRef.current?.focus() // el foco vuelve al inicio de los resultados
+                }}
                 onSize={(size) => setFilter((f) => withFilter(f, { size }))}
               />
             )}

@@ -56,6 +56,7 @@ class BookingControllerTest extends ApiTestSupport {
     @MockitoBean FinishBookingUseCase finishBooking;
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
+    @MockitoBean com.spabila.domain.booking.port.in.ListMyBookingSpacesUseCase listMyBookingSpaces;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase updateBookingSeries;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
@@ -120,6 +121,31 @@ class BookingControllerTest extends ApiTestSupport {
         assertThat(c.page()).isZero();
         assertThat(c.size()).isEqualTo(10);
         assertThat(c.newestFirst()).isFalse();
+    }
+
+    @Test
+    void lasSalasConReservasPropiasUsanLosFiltrosYElUsuarioDeLaSesion() throws Exception {
+        when(listMyBookingSpaces.execute(any())).thenReturn(java.util.List.of(
+                new com.spabila.domain.booking.model.MyBookingSpace(3, "Sala 3", 1, "Templo")));
+
+        mvc.perform(get("/api/bookings/mine/spaces").with(user()).param("status", "PAST").param("q", "yoga")
+                        .param("spaceId", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].spaceId").value(3))
+                .andExpect(jsonPath("$[0].locationName").value("Templo"));
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.SearchMyBookingsQuery.class);
+        verify(listMyBookingSpaces).execute(captor.capture());
+        assertThat(captor.getValue().userId()).isEqualTo(7);
+        assertThat(captor.getValue().criteria().status())
+                .isEqualTo(com.spabila.domain.booking.model.BookingStatusFilter.PAST);
+        assertThat(captor.getValue().criteria().spaceIds()).isEmpty(); // el filtro de sala no limita las opciones
+    }
+
+    @Test
+    void lasSalasConReservasPropiasRequierenSesion() throws Exception {
+        mvc.perform(get("/api/bookings/mine/spaces")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(listMyBookingSpaces);
     }
 
     @Test

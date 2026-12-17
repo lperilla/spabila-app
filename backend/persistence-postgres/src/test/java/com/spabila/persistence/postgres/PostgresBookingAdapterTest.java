@@ -255,6 +255,22 @@ class PostgresBookingAdapterTest extends PostgresTestSupport {
     }
 
     @Test
+    void lasSalasSalenDeTodasLasReservasPropiasQueCumplenLosFiltrosYNoDeLasAjenas() {
+        book(spaceId, hours(0, 1)); // pasada
+        book(spaceId, hours(20, 21)); // próxima
+        bookings.createIfAvailable(Booking.newConfirmed(otherUserId, otherSpaceId, hours(20, 21), "ajena"));
+
+        assertThat(bookings.findSpaceIds(userId, search(BookingStatusFilter.UPCOMING), NOW)).containsExactly(spaceId);
+        assertThat(bookings.findSpaceIds(userId, search(BookingStatusFilter.CANCELLED), NOW)).isEmpty();
+        assertThat(bookings.findSpaceIds(otherUserId, search(BookingStatusFilter.ALL), NOW))
+                .containsExactly(otherSpaceId);
+        // El filtro de sala no limita las opciones: se calculan con el resto de filtros.
+        assertThat(bookings.findSpaceIds(userId,
+                search(BookingStatusFilter.ALL, Set.of(otherSpaceId), null, null, null, null, false, 0, 50), NOW))
+                .containsExactly(spaceId);
+    }
+
+    @Test
     void busquedaSeparaProximasPasadasYCanceladasSoloDelUsuario() {
         Booking past = book(spaceId, hours(0, 1));
         Booking inProgress = book(spaceId, hours(9, 11));

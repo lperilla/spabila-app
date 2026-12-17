@@ -50,7 +50,7 @@ export default function BookingsTable({
   const SortIcon = newestFirst ? ArrowDown : ArrowUp
   return (
     <table className="w-full text-left text-sm">
-      <caption className="sr-only">Mis reservas</caption>
+      <caption className="sr-only">Reservas</caption>
       <thead className="max-md:sr-only md:border-b md:border-slate-200 md:text-slate-500">
         <tr>
           <th scope="col" className="px-3 py-2" aria-sort={newestFirst ? 'descending' : 'ascending'}>

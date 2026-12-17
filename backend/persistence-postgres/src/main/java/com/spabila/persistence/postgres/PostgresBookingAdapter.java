@@ -6,6 +6,7 @@ import com.spabila.domain.booking.model.BookingStatus;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.PageResult;
+import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,8 +15,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 class PostgresBookingAdapter implements BookingPort {
@@ -23,9 +26,11 @@ class PostgresBookingAdapter implements BookingPort {
     private static final String OVERLAP_CONSTRAINT = "booking_no_overlap";
 
     private final BookingJpaRepository jpa;
+    private final EntityManager entityManager;
 
-    PostgresBookingAdapter(BookingJpaRepository jpa) {
+    PostgresBookingAdapter(BookingJpaRepository jpa, EntityManager entityManager) {
         this.jpa = jpa;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -102,6 +107,17 @@ class PostgresBookingAdapter implements BookingPort {
                 PageRequest.of(criteria.page(), criteria.size(), sort));
         return new PageResult<>(page.getContent().stream().map(BookingEntity::toDomain).toList(),
                 criteria.page(), criteria.size(), page.getTotalElements());
+    }
+
+    @Override
+    public Set<Long> findSpaceIds(long userId, BookingSearchCriteria criteria, Instant now) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Long.class);
+        var root = query.from(BookingEntity.class);
+        query.select(root.<Long>get("spaceId")).distinct(true)
+                .where(BookingSpecifications.of(userId, criteria.withSpaceIds(Set.of()), now)
+                        .toPredicate(root, query, cb));
+        return new HashSet<>(entityManager.createQuery(query).getResultList());
     }
 
     @Override

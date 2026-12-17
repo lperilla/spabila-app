@@ -8,6 +8,14 @@ export type BookingStatus = 'CONFIRMED' | 'CANCELLED'
 /** Qué reservas propias se buscan: próximas (incluye en curso), pasadas, canceladas o todas. */
 export type MyBookingsStatus = 'UPCOMING' | 'PAST' | 'CANCELLED' | 'ALL'
 
+/** Sala en la que la persona tiene reservas que cumplen unos filtros (para el selector de sala de «Reservas»). */
+export interface MyBookingSpace {
+  readonly spaceId: number
+  readonly spaceName: string
+  readonly locationId: number
+  readonly locationName: string
+}
+
 export interface MyBooking {
   readonly id: number
   readonly spaceId: number

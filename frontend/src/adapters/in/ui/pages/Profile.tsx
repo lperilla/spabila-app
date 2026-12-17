@@ -1,4 +1,4 @@
-import { Camera, Trash2 } from 'lucide-react'
+import { Camera, ShieldCheck, Trash2 } from 'lucide-react'
 import { FormEvent, useRef, useState } from 'react'
 import type { NotificationPreferences } from '@/domain/notification/model'
 import { isAdmin, PROFILE_LIMITS, type UserProfile } from '@/domain/user/model'
@@ -14,7 +14,7 @@ import { useProfile } from '../hooks/useProfile'
 import { ACCEPT_PHOTOS, prepareAvatar } from '../imageResize'
 import { Button, Card, Field, Input, Loading, Muted, Page, PageTitle } from '../kit'
 
-export default function Profile({ onChanged }: { onChanged: () => void }) {
+export default function Profile({ onChanged, onShowPrivacy }: { onChanged: () => void; onShowPrivacy: () => void }) {
   const { profile, setProfile, error: loadError } = useProfile()
 
   return (
@@ -42,9 +42,27 @@ export default function Profile({ onChanged }: { onChanged: () => void }) {
           />
           <NotificationsCard profile={profile} />
           <PasswordCard profile={profile} />
+          <PrivacyCard onShowPrivacy={onShowPrivacy} />
         </div>
       )}
     </Page>
+  )
+}
+
+function PrivacyCard({ onShowPrivacy }: { onShowPrivacy: () => void }) {
+  return (
+    <Card aria-labelledby="profile-privacy">
+      <h2 id="profile-privacy" className="mb-1 text-lg font-bold text-slate-900">
+        Privacidad
+      </h2>
+      <Muted className="mb-4">
+        Tus datos personales, tu foto y tus avisos por correo los gestionas en esta página. La política de privacidad
+        explica qué datos guarda el servicio y para qué; también está disponible sin iniciar sesión.
+      </Muted>
+      <Button variant="secondary" onClick={onShowPrivacy} icon={<ShieldCheck className="size-4" aria-hidden="true" />}>
+        Ver la política de privacidad
+      </Button>
+    </Card>
   )
 }
 

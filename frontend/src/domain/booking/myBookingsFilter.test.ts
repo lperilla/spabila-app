@@ -4,8 +4,11 @@ import {
   clearFilters,
   DEFAULT_MY_BOOKINGS_FILTER as base,
   hasActiveFilters,
+  isSpaceStillAvailable,
   pageRange,
+  pageWindow,
   toSearchQuery,
+  toSpacesQuery,
   withFilter,
   withStatus,
 } from './myBookingsFilter'
@@ -72,5 +75,30 @@ describe('isManageable', () => {
     expect(isManageable({ status: 'CONFIRMED', end: '2026-12-05T13:00:00Z' }, now)).toBe(true)
     expect(isManageable({ status: 'CONFIRMED', end: '2026-12-05T12:00:00Z' }, now)).toBe(false)
     expect(isManageable({ status: 'CANCELLED', end: '2026-12-06T13:00:00Z' }, now)).toBe(false)
+  })
+})
+
+describe('salas con reservas propias y paginación', () => {
+  it('toSpacesQuery usa los demás filtros pero no la sala, el orden ni la página', () => {
+    const filter = { ...base, spaceId: 5, status: 'PAST' as const, recurring: 'series' as const, text: ' yoga ', page: 3, newestFirst: true }
+    expect(toSpacesQuery(filter, 'Europe/Madrid')).toEqual({ status: 'PAST', from: null, to: null, recurring: true, text: 'yoga' })
+  })
+
+  it('isSpaceStillAvailable: sin sala siempre vale; con sala, solo si sigue entre las opciones', () => {
+    expect(isSpaceStillAvailable(null, [])).toBe(true)
+    expect(isSpaceStillAvailable(2, [{ spaceId: 2 }, { spaceId: 3 }])).toBe(true)
+    expect(isSpaceStillAvailable(4, [{ spaceId: 2 }])).toBe(false)
+    expect(isSpaceStillAvailable(4, [])).toBe(false)
+  })
+
+  it('pageWindow: pocas páginas se muestran todas; muchas, con elipsis y siempre primera y última', () => {
+    expect(pageWindow(0, 1)).toEqual([0])
+    expect(pageWindow(0, 0)).toEqual([])
+    expect(pageWindow(3, 7)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(pageWindow(0, 20)).toEqual([0, 1, 2, 3, '…', 19])
+    expect(pageWindow(10, 20)).toEqual([0, '…', 9, 10, 11, '…', 19])
+    expect(pageWindow(19, 20)).toEqual([0, '…', 16, 17, 18, 19])
+    expect(pageWindow(2, 9)).toEqual([0, 1, 2, 3, '…', 8])
+    expect(pageWindow(6, 9)).toEqual([0, '…', 5, 6, 7, 8])
   })
 })

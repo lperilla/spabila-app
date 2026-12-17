@@ -4,12 +4,13 @@ import type {
   ExtendBookingCommand,
   ListAgendaQuery,
   ListCalendarQuery,
+  ListMyBookingSpacesQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
   UpdateBookingSeriesCommand,
   UpdateBookingSeriesStyleCommand,
 } from '@/domain/booking/command'
-import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, Page, UpcomingBooking } from '@/domain/booking/model'
+import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, MyBookingSpace, Page, UpcomingBooking } from '@/domain/booking/model'
 import { asBookingColor } from '@/domain/booking/bookingColor'
 import type { BookingPort } from '@/domain/booking/port/out/BookingPort'
 import type {
@@ -17,6 +18,7 @@ import type {
   CalendarEntryDto,
   CreatedBookingDto,
   MyBookingDto,
+  MyBookingSpaceDto,
   MyBookingsPageDto,
   UpcomingBookingDto,
 } from './dto'
@@ -140,6 +142,15 @@ export class HttpBookingAdapter implements BookingPort {
     params.set('size', String(query.size))
     const data = await this.http<MyBookingsPageDto>(`/api/bookings/mine/search?${params}`)
     return { items: data.items.map(toMyBooking), page: data.page, size: data.size, total: data.total }
+  }
+
+  async listMySpaces(query: ListMyBookingSpacesQuery): Promise<readonly MyBookingSpace[]> {
+    const params = new URLSearchParams({ status: query.status })
+    if (query.from) params.set('from', query.from.toISOString())
+    if (query.to) params.set('to', query.to.toISOString())
+    if (query.recurring !== null) params.set('recurring', String(query.recurring))
+    if (query.text) params.set('q', query.text)
+    return await this.http<MyBookingSpaceDto[]>(`/api/bookings/mine/spaces?${params}`)
   }
 
   async listCalendar(query: ListCalendarQuery): Promise<readonly CalendarEntry[]> {

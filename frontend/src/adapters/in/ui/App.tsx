@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, LogOut, Settings, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CalendarRange, LogOut, Settings, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { isAdmin } from '@/domain/user/model'
 import { useSession } from './hooks/useSession'
@@ -37,7 +37,7 @@ export default function App() {
       landing: 'Tu espacio, tu momento',
       auth: 'Acceso',
       book: 'Calendario',
-      mine: 'Mis reservas',
+      mine: 'Reservas',
       admin: 'Administración',
       privacy: 'Política de privacidad',
       profile: 'Mi perfil',
@@ -126,10 +126,10 @@ export default function App() {
             <Logo tone="light" compact site={site} />
             <button
               type="button"
-              aria-current={view === 'profile' ? 'page' : undefined}
+              aria-current={view === 'profile' || view === 'privacy' ? 'page' : undefined}
               onClick={() => setView('profile')}
               className={`flex min-h-11 items-center gap-2 rounded-xl px-1.5 text-sm font-medium text-white transition-colors md:px-2 ${
-                view === 'profile' ? 'bg-white/15' : 'hover:bg-white/10'
+                view === 'profile' || view === 'privacy' ? 'bg-white/15' : 'hover:bg-white/10'
               }`}
             >
               <Avatar name={me.fullName} src={me.photoUrl} size="sm" />
@@ -146,11 +146,10 @@ export default function App() {
             className="pb-safe fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white shadow-[0_-4px_16px_rgb(15_23_42/0.06)] md:static md:mx-auto md:max-w-6xl md:gap-1 md:border-0 md:px-3 md:shadow-none"
           >
             <NavItem icon={CalendarRange} label="Calendario" active={view === 'book'} onClick={() => setView('book')} />
-            <NavItem icon={CalendarDays} label="Mis reservas" active={view === 'mine'} onClick={() => setView('mine')} />
+            <NavItem icon={CalendarDays} label="Reservas" active={view === 'mine'} onClick={() => setView('mine')} />
             {isAdmin(me.role) && (
               <NavItem icon={Settings} label="Administración" active={view === 'admin'} onClick={() => setView('admin')} />
             )}
-            <NavItem icon={ShieldCheck} label="Privacidad" active={view === 'privacy'} onClick={() => setView('privacy')} />
             <NavItem icon={LogOut} label="Salir" onClick={signOut} />
           </nav>
         </div>
@@ -160,9 +159,9 @@ export default function App() {
       ) : view === 'mine' ? (
         <MyBookings onGoToCalendar={() => setView('book')} />
       ) : view === 'privacy' ? (
-        <Privacy />
+        <Privacy onBack={() => setView('profile')} />
       ) : view === 'profile' ? (
-        <Profile onChanged={refresh} />
+        <Profile onChanged={refresh} onShowPrivacy={() => setView('privacy')} />
       ) : (
         <Calendar />
       )}

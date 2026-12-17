@@ -16,6 +16,13 @@ export interface MyBookingDto {
   emoji?: string | null
 }
 
+export interface MyBookingSpaceDto {
+  spaceId: number
+  spaceName: string
+  locationId: number
+  locationName: string
+}
+
 export interface MyBookingsPageDto {
   items: MyBookingDto[]
   page: number

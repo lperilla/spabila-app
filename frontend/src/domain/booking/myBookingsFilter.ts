@@ -1,4 +1,4 @@
-import type { SearchMyBookingsQuery } from './command'
+import type { ListMyBookingSpacesQuery, SearchMyBookingsQuery } from './command'
 import type { MyBookingsStatus } from './model'
 import { dayRange } from '../shared/time'
 
@@ -49,6 +49,20 @@ export function toSearchQuery(filter: MyBookingsFilter, timeZone: string): Searc
   }
 }
 
+/**
+ * Consulta de las salas que se ofrecen en el filtro: todos los filtros menos la sala (si no, la sala elegida
+ * limitaría sus propias opciones), el orden y la página.
+ */
+export function toSpacesQuery(filter: MyBookingsFilter, timeZone: string): ListMyBookingSpacesQuery {
+  const { status, from, to, recurring, text } = toSearchQuery(filter, timeZone)
+  return { status, from, to, recurring, text }
+}
+
+/** Si la sala elegida ya no tiene reservas con los demás filtros, hay que quitarla del filtro. */
+export function isSpaceStillAvailable(spaceId: number | null, options: readonly { spaceId: number }[]): boolean {
+  return spaceId === null || options.some((o) => o.spaceId === spaceId)
+}
+
 /** ¿Hay algún filtro aparte del estado y la ordenación? Sirve para «Limpiar filtros» y para el mensaje de vacío. */
 export function hasActiveFilters(filter: MyBookingsFilter): boolean {
   return (
@@ -86,4 +100,23 @@ export function pageRange(page: { page: number; size: number; total: number; cou
   const last = page.page * page.size + page.count
   const pages = Math.max(1, Math.ceil(page.total / page.size))
   return { first, last, pages, hasPrevious: page.page > 0, hasNext: page.page + 1 < pages }
+}
+
+/**
+ * Números de página que se muestran (a partir de 0) con elipsis: siempre la primera y la última, la actual y sus
+ * vecinas; hasta 7 páginas se muestran todas. `'…'` marca un salto.
+ */
+export function pageWindow(page: number, pages: number): ReadonlyArray<number | '…'> {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i)
+  const keep = new Set([0, pages - 1, page - 1, page, page + 1])
+  // Cerca de los extremos se amplía la ventana para que la fila mida siempre lo mismo.
+  if (page <= 2) [1, 2, 3].forEach((n) => keep.add(n))
+  if (page >= pages - 3) [pages - 2, pages - 3, pages - 4].forEach((n) => keep.add(n))
+  const sorted = [...keep].filter((n) => n >= 0 && n < pages).sort((a, b) => a - b)
+  const result: Array<number | '…'> = []
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) result.push('…')
+    result.push(n)
+  })
+  return result
 }

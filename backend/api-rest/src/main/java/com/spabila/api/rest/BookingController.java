@@ -25,6 +25,7 @@ import com.spabila.domain.booking.port.in.CancelBookingUseCase;
 import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
 import com.spabila.domain.booking.port.in.ExtendBookingUseCase;
 import com.spabila.domain.booking.port.in.FinishBookingUseCase;
+import com.spabila.domain.booking.port.in.ListMyBookingSpacesUseCase;
 import com.spabila.domain.booking.port.in.SearchMyBookingsUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
@@ -121,6 +122,9 @@ class BookingController {
         }
     }
 
+    record MyBookingSpaceResponse(long spaceId, String spaceName, long locationId, String locationName) {
+    }
+
     record BusySlot(Instant start, Instant end) {
     }
 
@@ -145,6 +149,7 @@ class BookingController {
     private final ExtendBookingUseCase extendBooking;
     private final ListMyBookingsUseCase listMyBookings;
     private final SearchMyBookingsUseCase searchMyBookings;
+    private final ListMyBookingSpacesUseCase listMyBookingSpaces;
     private final ListSpaceAgendaUseCase listSpaceAgenda;
     private final ListCalendarUseCase listCalendar;
 
@@ -155,6 +160,7 @@ class BookingController {
                       CancelBookingUseCase cancelBooking,
                       FinishBookingUseCase finishBooking, ExtendBookingUseCase extendBooking,
                       ListMyBookingsUseCase listMyBookings, SearchMyBookingsUseCase searchMyBookings,
+                      ListMyBookingSpacesUseCase listMyBookingSpaces,
                       ListSpaceAgendaUseCase listSpaceAgenda,
                       ListCalendarUseCase listCalendar) {
         this.createBooking = createBooking;
@@ -168,6 +174,7 @@ class BookingController {
         this.extendBooking = extendBooking;
         this.listMyBookings = listMyBookings;
         this.searchMyBookings = searchMyBookings;
+        this.listMyBookingSpaces = listMyBookingSpaces;
         this.listSpaceAgenda = listSpaceAgenda;
         this.listCalendar = listCalendar;
     }
@@ -197,6 +204,23 @@ class BookingController {
                 "desc".equalsIgnoreCase(dir), page, size);
         return MyBookingsPageResponse.from(
                 searchMyBookings.execute(new SearchMyBookingsQuery(user.id(), locationId, criteria)));
+    }
+
+    /**
+     * Salas con reservas propias que cumplen los filtros (los mismos que {@code /mine/search}, salvo sala, orden y
+     * página): alimenta el selector de sala de «Reservas» sin cargar todas las reservas.
+     */
+    @GetMapping("/mine/spaces")
+    List<MyBookingSpaceResponse> mineSpaces(@AuthenticationPrincipal AppPrincipal user,
+                                            @RequestParam(required = false) Instant from,
+                                            @RequestParam(required = false) Instant to,
+                                            @RequestParam(required = false) BookingStatusFilter status,
+                                            @RequestParam(required = false) Boolean recurring,
+                                            @RequestParam(required = false) String q) {
+        var criteria = new BookingSearchCriteria(null, from, to, status, recurring, q, false, 0, 1);
+        return listMyBookingSpaces.execute(new SearchMyBookingsQuery(user.id(), null, criteria)).stream()
+                .map(s -> new MyBookingSpaceResponse(s.spaceId(), s.spaceName(), s.locationId(), s.locationName()))
+                .toList();
     }
 
     /** Tramos ocupados de un espacio en un rango, para pintar la agenda del día. */

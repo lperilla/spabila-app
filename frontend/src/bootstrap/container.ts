@@ -16,6 +16,7 @@ import { getCurrentUserUseCase } from '@/application/user/usecase/getCurrentUser
 import { logoutUserUseCase } from '@/application/user/usecase/logoutUser'
 import { registerUserUseCase } from '@/application/user/usecase/registerUser'
 import { cancelBookingUseCase } from '@/application/booking/usecase/cancelBooking'
+import { listMyBookingSpacesUseCase } from '@/application/booking/usecase/listMyBookingSpaces'
 import { updateBookingSeriesUseCase } from '@/application/booking/usecase/updateBookingSeries'
 import { updateBookingSeriesStyleUseCase } from '@/application/booking/usecase/updateBookingSeriesStyle'
 import { cancelBookingSeriesUseCase } from '@/application/booking/usecase/cancelBookingSeries'
@@ -143,6 +144,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     setSiteLogo: setSiteLogoUseCase(site),
     setProfilePhoto: setProfilePhotoUseCase(profile),
     updateBooking: updateBookingUseCase(bookings),
+    listMyBookingSpaces: listMyBookingSpacesUseCase(bookings),
     updateBookingSeries: updateBookingSeriesUseCase(bookings),
     updateBookingSeriesStyle: updateBookingSeriesStyleUseCase(bookings),
     updateLocation: updateLocationUseCase(locations),

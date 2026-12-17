@@ -47,6 +47,7 @@ class ApiExceptionHandlerTest extends ApiTestSupport {
     @MockitoBean FinishBookingUseCase finishBooking;
     @MockitoBean ExtendBookingUseCase extendBooking;
     @MockitoBean UpdateBookingUseCase updateBooking;
+    @MockitoBean com.spabila.domain.booking.port.in.ListMyBookingSpacesUseCase listMyBookingSpaces;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
     @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
