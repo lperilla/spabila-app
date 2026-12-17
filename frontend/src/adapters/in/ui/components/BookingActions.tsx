@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { hasEnded, isInProgress } from '@/domain/booking/model'
 import { zonedInstant, zonedParts } from '@/domain/shared/time'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
+import CancelBookingDialog from '@/adapters/in/ui/components/CancelBookingDialog'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
 import { Badge, Button, Field, Muted } from '@/adapters/in/ui/kit'
 
@@ -26,6 +27,7 @@ export default function BookingActions({
   const inProgress = isInProgress(booking, now)
   const endParts = zonedParts(new Date(booking.end), booking.timezone)
   const [newEnd, setNewEnd] = useState(endParts.time)
+  const [asking, setAsking] = useState(false)
   const top = inTable ? '' : 'mt-3 '
 
   // Una reserva que ya terminó no admite acciones (ni ampliar, ni finalizar, ni cancelar).
@@ -39,13 +41,19 @@ export default function BookingActions({
             Modificar
           </Button>
         )}
-        <Button variant="danger" onClick={() => run(() => cancelBooking.execute(booking.id), 'Reserva cancelada')}>
-          {booking.recurring ? 'Cancelar solo esta' : 'Cancelar'}
+        <Button variant="danger" onClick={() => setAsking(true)}>
+          Cancelar
         </Button>
-        {booking.recurring && (
-          <Button variant="danger" onClick={() => run(() => cancelBookingSeries.execute(booking.id), 'Serie cancelada')}>
-            Cancelar esta y las siguientes
-          </Button>
+        {asking && (
+          <CancelBookingDialog
+            recurring={!!booking.recurring}
+            onCancel={() => setAsking(false)}
+            onConfirm={(scope) => {
+              setAsking(false)
+              if (scope === 'THIS_AND_FOLLOWING') void run(() => cancelBookingSeries.execute(booking.id), 'Reservas canceladas')
+              else void run(() => cancelBooking.execute(booking.id), 'Reserva cancelada')
+            }}
+          />
         )}
       </div>
     )
