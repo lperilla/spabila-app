@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { SLOT_MINUTES } from '@/domain/shared/time'
 import type { ManagedLocation } from '@/domain/location/model'
 import type { ManagedSpace } from '@/domain/space/model'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
@@ -292,7 +293,7 @@ function SpaceForm({
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [capacity, setCapacity] = useState(String(initial?.capacity ?? 10))
-  const [minMinutes, setMinMinutes] = useState(String(initial?.minBookingMinutes ?? 15))
+  const [minMinutes, setMinMinutes] = useState(String(initial?.minBookingMinutes ?? SLOT_MINUTES))
   const [error, setError] = useState<unknown>(null)
 
   async function submit(e: FormEvent) {
@@ -326,8 +327,8 @@ function SpaceForm({
         <Field label="Duración mínima (min)">
           <Input
             type="number"
-            min={15}
-            step={15}
+            min={SLOT_MINUTES}
+            step={SLOT_MINUTES}
             value={minMinutes}
             onChange={(e) => setMinMinutes(e.target.value)}
             required

@@ -57,6 +57,6 @@ abstract class PostgresTestSupport {
     }
 
     Space newSpace(long locationId, String name) {
-        return spaces.save(new Space(null, locationId, name, null, 4, true, 15));
+        return spaces.save(new Space(null, locationId, name, null, 4, true, 30));
     }
 }

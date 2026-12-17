@@ -27,7 +27,7 @@ class NotificationFactoryTest {
     private final User ana = new User(1L, "ana@a.es", "Ana", Role.USER, UserStatus.ACTIVE);
     private final User admin = new User(2L, "ad@a.es", "Admin", Role.ADMIN, UserStatus.ACTIVE);
     private final Location place = new Location(3L, "Templo nuevo", null, "Calle 1", ZoneId.of("Europe/Madrid"), true);
-    private final Space room = new Space(4L, 3L, "Sala 1", null, 10, true, 15);
+    private final Space room = new Space(4L, 3L, "Sala 1", null, 10, true, 30);
 
     private BookingDetail detail(long id, String start, String reason) {
         var interval = new TimeInterval(Instant.parse(start), Instant.parse(start).plusSeconds(3600));

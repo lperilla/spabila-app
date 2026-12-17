@@ -24,18 +24,19 @@ describe('openSlots', () => {
 })
 
 describe('startOptions', () => {
-  it('ofrece pasos de 15 minutos dentro del horario y deja caber la duración mínima', () => {
+  it('ofrece pasos de 30 minutos dentro del horario y deja caber la duración mínima', () => {
     const starts = startOptions(location, space, FRIDAY, '2026-12-01', NOON)
     expect(starts[0]).toBe('09:00')
     expect(starts).toContain('13:30')
-    expect(starts).not.toContain('13:45') // 13:45 + 30 min pasaría de las 14:00
+    expect(starts).not.toContain('13:15') // fuera de la rejilla de 30 minutos
+    expect(starts).not.toContain('13:45')
     expect(starts).not.toContain('14:00')
     expect(starts).toContain('16:00')
     expect(starts[starts.length - 1]).toBe('19:30')
   })
-  it('si es hoy, no ofrece horas pasadas (siguiente múltiplo de 15 min del reloj del lugar)', () => {
+  it('si es hoy, no ofrece horas pasadas (siguiente múltiplo de 30 min del reloj del lugar)', () => {
     const starts = startOptions(location, space, FRIDAY, FRIDAY, NOON)
-    expect(starts[0]).toBe('12:15')
+    expect(starts[0]).toBe('12:30')
   })
   it('un día cerrado no tiene horas', () => {
     expect(startOptions(location, space, SATURDAY, '2026-12-01', NOON)).toEqual([])
@@ -44,7 +45,7 @@ describe('startOptions', () => {
 
 describe('endOptions', () => {
   it('respeta la duración mínima y no cruza el cierre del tramo', () => {
-    expect(endOptions(location, space, FRIDAY, '13:00')).toEqual(['13:30', '13:45', '14:00'])
+    expect(endOptions(location, space, FRIDAY, '13:00')).toEqual(['13:30', '14:00'])
   })
   it('un inicio fuera de horario no tiene fin', () => {
     expect(endOptions(location, space, FRIDAY, '15:00')).toEqual([])

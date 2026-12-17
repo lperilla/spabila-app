@@ -1,5 +1,5 @@
 import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure, CatalogSpace } from '../location/model'
-import { addDays, DAYS, hhmm, minutesOf, nextSlotStart, weekdayIndex, zonedInstant, zonedParts } from '../shared/time'
+import { addDays, DAYS, hhmm, minutesOf, nextSlotStart, SLOT_MINUTES, weekdayIndex, zonedInstant, zonedParts } from '../shared/time'
 
 /** Cierres puntuales del lugar (festivos, obras). Sin ellos, solo cuenta el horario semanal. */
 interface WithClosures {
@@ -99,7 +99,7 @@ export function startOptions(location: Place, space: MinimumDuration, date: stri
   const earliest = date === today ? minutesOf(nextSlotStart(location.timezone, now).time) : 0
   const result: string[] = []
   for (const [open, close] of openSlots(location, date)) {
-    for (let t = Math.ceil(open / 15) * 15; t + space.minBookingMinutes <= close && t < 24 * 60; t += 15) {
+    for (let t = Math.ceil(open / SLOT_MINUTES) * SLOT_MINUTES; t + space.minBookingMinutes <= close && t < 24 * 60; t += SLOT_MINUTES) {
       if (t >= earliest) result.push(hhmm(t))
     }
   }
@@ -112,7 +112,7 @@ export function endOptions(location: OpeningHours, space: MinimumDuration, date:
   const slot = openSlots(location, date).find(([open, close]) => open <= s && s < close)
   if (!slot) return []
   const result: string[] = []
-  for (let t = s + space.minBookingMinutes; t <= slot[1] && t < 24 * 60; t += 15) result.push(hhmm(t))
+  for (let t = s + space.minBookingMinutes; t <= slot[1] && t < 24 * 60; t += SLOT_MINUTES) result.push(hhmm(t))
   return result
 }
 

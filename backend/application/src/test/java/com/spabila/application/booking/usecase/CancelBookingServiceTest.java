@@ -52,7 +52,7 @@ class CancelBookingServiceTest {
         when(users.findById(7L)).thenReturn(Optional.of(new User(7L, "a@b.es", "Ana", Role.USER, UserStatus.ACTIVE)));
         when(users.findById(8L)).thenReturn(Optional.of(new User(8L, "o@b.es", "Otro", Role.USER, UserStatus.ACTIVE)));
         when(users.findById(1L)).thenReturn(Optional.of(new User(1L, "ad@b.es", "Admin", Role.ADMIN, UserStatus.ACTIVE)));
-        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 15)));
+        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 30)));
         when(locations.findById(1L)).thenReturn(Optional.of(new Location(1L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true)));
         when(bookings.update(any())).thenAnswer(inv -> inv.getArgument(0));
     }

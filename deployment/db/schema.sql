@@ -109,7 +109,7 @@ CREATE TABLE space (
     description         TEXT,
     capacity            INTEGER      NOT NULL CHECK (capacity > 0),
     active              BOOLEAN      NOT NULL DEFAULT TRUE,
-    min_booking_minutes INTEGER      NOT NULL DEFAULT 15 CHECK (min_booking_minutes > 0)
+    min_booking_minutes INTEGER      NOT NULL DEFAULT 30 CHECK (min_booking_minutes > 0)
 );
 
 CREATE TABLE booking (

@@ -64,7 +64,7 @@ class PostgresCatalogAdaptersTest extends PostgresTestSupport {
         assertThat(spaces.findAll()).hasSize(1);
         assertThat(spaces.findAllActive()).isEmpty();
         assertThat(spaces.findAllByIds(List.of(space.id()))).hasSize(1);
-        assertThat(space.minBookingMinutes()).isEqualTo(15);
+        assertThat(space.minBookingMinutes()).isEqualTo(30);
     }
 
     @Test

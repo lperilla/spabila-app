@@ -38,15 +38,15 @@ class BookingTest {
     }
 
     @Test
-    void finishEndsAtNextQuarterHour() {
+    void finishEndsAtNextHalfHour() {
         var finished = booking("10:00", "13:00").finish(at("11:07"));
-        assertEquals(at("11:15"), finished.interval().end());
+        assertEquals(at("11:30"), finished.interval().end());
         assertEquals(at("10:00"), finished.interval().start());
     }
 
     @Test
-    void finishRightAtStartKeepsMinimumQuarterHour() {
-        assertEquals(at("10:15"), booking("10:00", "13:00").finish(at("10:00")).interval().end());
+    void finishRightAtStartKeepsMinimumHalfHour() {
+        assertEquals(at("10:30"), booking("10:00", "13:00").finish(at("10:00")).interval().end());
     }
 
     @Test

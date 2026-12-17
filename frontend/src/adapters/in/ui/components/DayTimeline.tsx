@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react'
 import { Plus } from 'lucide-react'
 import type { ClosureRange } from '@/domain/booking/availability'
 import type { CalendarEntry } from '@/domain/booking/model'
-import { hhmm } from '@/domain/shared/time'
+import { hhmm, SLOT_MINUTES } from '@/domain/shared/time'
 import CalendarEvent, { eventClass } from './CalendarEvent'
 
 /** Ancho en píxeles de una hora en la línea de tiempo del día. */
@@ -62,7 +62,7 @@ export default function DayTimeline({
   function onTrackClick(spaceId: number, e: MouseEvent<HTMLDivElement>) {
     if (!canBook) return
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left
-    const minute = gridStart + Math.floor(((x / HOUR_WIDTH) * 60) / 15) * 15
+    const minute = gridStart + Math.floor(((x / HOUR_WIDTH) * 60) / SLOT_MINUTES) * SLOT_MINUTES
     onSlot(spaceId, Math.min(Math.max(minute, 0), 23 * 60 + 30))
   }
 

@@ -40,8 +40,8 @@ class ListMyBookingSpacesServiceTest {
     void returnsDistinctSpacesOfTheUsersBookingsSortedByLocationAndName() {
         when(bookings.findSpaceIds(eq(7L), any(), eq(NOW))).thenReturn(Set.of(1L, 2L, 3L));
         when(spaces.findAllByIds(Set.of(1L, 2L, 3L))).thenReturn(List.of(
-                new Space(1L, 10L, "Zeta", null, 5, true, 15), new Space(2L, 20L, "Alfa", null, 5, true, 15),
-                new Space(3L, 10L, "Beta", null, 5, true, 15)));
+                new Space(1L, 10L, "Zeta", null, 5, true, 30), new Space(2L, 20L, "Alfa", null, 5, true, 30),
+                new Space(3L, 10L, "Beta", null, 5, true, 30)));
         when(locations.findAll()).thenReturn(List.of(
                 new Location(10L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true),
                 new Location(20L, "Anexo", null, null, ZoneId.of("Europe/Madrid"), true)));

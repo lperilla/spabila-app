@@ -27,7 +27,7 @@ class DeactivateSpaceServiceTest {
     private final BookingPort bookings = mock(BookingPort.class);
     private final DeactivateSpaceService service = new DeactivateSpaceService(spaces, bookings,
             Clock.fixed(now, ZoneOffset.UTC));
-    private final Space space = new Space(3L, 1L, "Sala", null, 10, true, 15);
+    private final Space space = new Space(3L, 1L, "Sala", null, 10, true, 30);
 
     @Test
     void deactivatesWhenNoFutureBookings() {

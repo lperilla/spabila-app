@@ -60,8 +60,8 @@ class UpdateBookingServiceTest {
         when(users.findById(7L)).thenReturn(Optional.of(new User(7L, "a@b.es", "Ana", Role.USER, UserStatus.ACTIVE)));
         when(users.findById(8L)).thenReturn(Optional.of(new User(8L, "o@b.es", "Otro", Role.USER, UserStatus.ACTIVE)));
         when(users.findById(1L)).thenReturn(Optional.of(new User(1L, "ad@b.es", "Admin", Role.ADMIN, UserStatus.ACTIVE)));
-        when(spaces.findById(1L)).thenReturn(Optional.of(new Space(1L, 1L, "Sala", null, 10, true, 15)));
-        when(spaces.findById(2L)).thenReturn(Optional.of(new Space(2L, 1L, "Sala 2", null, 10, true, 15)));
+        when(spaces.findById(1L)).thenReturn(Optional.of(new Space(1L, 1L, "Sala", null, 10, true, 30)));
+        when(spaces.findById(2L)).thenReturn(Optional.of(new Space(2L, 1L, "Sala 2", null, 10, true, 30)));
         when(locations.findById(1L)).thenReturn(Optional.of(new Location(1L, "Centro", null, null, MADRID, true)));
         when(schedules.load(1L)).thenReturn(new LocationSchedule(MADRID,
                 List.of(new OpeningSlot(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(20, 0))), List.of()));
@@ -84,6 +84,21 @@ class UpdateBookingServiceTest {
         assertEquals("Después", result.reason());
         assertEquals("serie", result.seriesId());
         verify(bookings).update(any());
+    }
+
+    @Test
+    void aBookingMadeOnTheOldQuarterHourGridCanChangeItsReasonButNotMoveOffTheGrid() {
+        var start = Instant.parse("2027-01-11T11:15:00Z");
+        var end = Instant.parse("2027-01-11T11:45:00Z");
+        when(bookings.findById(9L)).thenReturn(Optional.of(
+                new Booking(9L, 7, 1, new TimeInterval(start, end), BookingStatus.CONFIRMED, "Antes")));
+
+        var result = service.execute(new UpdateBookingCommand(7, 9, 1, start, end, "Otro motivo"));
+        assertEquals("Otro motivo", result.reason());
+
+        var moved = assertThrows(RuleViolationException.class, () -> service.execute(
+                new UpdateBookingCommand(7, 9, 1, start.plusSeconds(600), end.plusSeconds(600), "Otro motivo")));
+        assertEquals("NOT_ALIGNED", moved.code());
     }
 
     @Test

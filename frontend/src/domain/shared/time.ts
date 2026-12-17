@@ -46,16 +46,27 @@ export function zonedParts(instant: Date, timeZone: string): { date: string; tim
   return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` }
 }
 
-/** Hoy y la próxima hora válida para reservar (siguiente múltiplo de 15 min), según el reloj del lugar. */
+/**
+ * Granularidad de los huecos de reserva (inicio, fin y duración mínima): única fuente en el frontend.
+ * Debe coincidir con `TimeSlot.MINUTES` del backend.
+ */
+export const SLOT_MINUTES = 30
+
+/** ¿La hora "HH:MM" cae en la rejilla de huecos? */
+export function isOnSlotGrid(time: string): boolean {
+  return Number(time.split(':')[1]) % SLOT_MINUTES === 0
+}
+
+/** Hoy y la próxima hora válida para reservar (siguiente múltiplo del hueco), según el reloj del lugar. */
 export function nextSlotStart(timeZone: string, now: Date): { date: string; time: string } {
-  const SLOT = 15 * 60 * 1000
+  const SLOT = SLOT_MINUTES * 60 * 1000
   return zonedParts(new Date(Math.ceil((now.getTime() + 1) / SLOT) * SLOT), timeZone)
 }
 
-/** Suma minutos a una hora "HH:MM" (sin pasar de las 23:45, porque no se reserva cruzando la medianoche). */
+/** Suma minutos a una hora "HH:MM" (sin pasar del último hueco del día, porque no se reserva cruzando la medianoche). */
 export function addMinutes(time: string, minutes: number): string {
   const [h, m] = time.split(':').map(Number)
-  const total = Math.min(h * 60 + m + minutes, 23 * 60 + 45)
+  const total = Math.min(h * 60 + m + minutes, 24 * 60 - SLOT_MINUTES)
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 

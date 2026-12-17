@@ -221,7 +221,7 @@ contra la base restaurada. Conviene repetir la prueba de restauración de vez en
 
 La interfaz cumple lo básico de WCAG 2.1 AA: etiquetas en todos los campos, foco visible, enlace "Saltar al contenido",
 pestañas operables con flechas, foco y título de página al cambiar de pantalla, mensajes con `role="alert"/"status"`,
-contraste suficiente, sin scroll horizontal a 320 px y horas en pasos de 15 minutos. Se audita con axe-core en cada pantalla.
+contraste suficiente, sin scroll horizontal a 320 px y horas en pasos de 30 minutos. Se audita con axe-core en cada pantalla.
 
 `frontend/src/adapters/in/ui/pages/Privacy.tsx` contiene la política de privacidad (accesible sin sesión desde la portada y desde el acceso). Es un texto
 genérico: la organización que despliegue el servicio debe revisarlo y, si procede, indicar su identidad y un contacto.

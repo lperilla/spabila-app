@@ -52,7 +52,7 @@ class ExtendBookingServiceTest {
         when(users.findById(10L)).thenReturn(Optional.of(new User(10L, "a@a.es", "A", Role.USER, UserStatus.ACTIVE)));
         when(locations.findById(1L)).thenReturn(Optional.of(
                 new Location(1L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true)));
-        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 15)));
+        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 30)));
         var slots = Arrays.stream(DayOfWeek.values())
                 .map(d -> new OpeningSlot(d, LocalTime.of(8, 0), LocalTime.of(22, 0))).toList();
         when(schedules.load(1L)).thenReturn(new LocationSchedule(ZoneId.of("Europe/Madrid"), slots, List.of()));
@@ -70,9 +70,9 @@ class ExtendBookingServiceTest {
 
     @Test
     void rejectsExtensionBeyondClosingTime() {
-        // 22:00 Madrid = 21:00Z; 21:15Z queda fuera de horario
+        // 22:00 Madrid = 21:00Z; 21:30Z queda fuera de horario
         var ex = assertThrows(RuleViolationException.class,
-                () -> service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T21:15:00Z"))));
+                () -> service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T21:30:00Z"))));
         assertEquals(LocationSchedule.OUTSIDE_HOURS, ex.code());
         verify(bookings, never()).update(any());
     }
@@ -98,7 +98,7 @@ class ExtendBookingServiceTest {
     @Test
     void aRejectedExtensionSendsNothing() {
         assertThrows(RuleViolationException.class,
-                () -> service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T21:15:00Z"))));
+                () -> service.execute(new ExtendBookingCommand(10L, 1L, Instant.parse("2030-01-01T21:30:00Z"))));
         verifyNoInteractions(notifications);
     }
 }

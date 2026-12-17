@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayRange, hhmm, mondayOf, nextSlotStart, weekdayIndex, zonedInstant, zonedParts } from './time'
+import { addDays, dayRange, hhmm, isOnSlotGrid, mondayOf, nextSlotStart, SLOT_MINUTES, weekdayIndex, zonedInstant, zonedParts } from './time'
 
 describe('time (zona del lugar)', () => {
   it('interpreta fecha y hora en la zona del lugar, no en la del navegador', () => {
@@ -17,9 +17,9 @@ describe('time (zona del lugar)', () => {
     expect((to.getTime() - from.getTime()) / 3_600_000).toBe(23)
   })
 
-  it('nextSlotStart sube al siguiente múltiplo de 15 minutos con el reloj recibido', () => {
-    expect(nextSlotStart('Europe/Madrid', new Date('2026-12-04T10:07:00Z'))).toEqual({ date: '2026-12-04', time: '11:15' })
-    expect(nextSlotStart('Europe/Madrid', new Date('2026-12-04T10:15:00Z'))).toEqual({ date: '2026-12-04', time: '11:30' })
+  it('nextSlotStart sube al siguiente múltiplo de 30 minutos con el reloj recibido', () => {
+    expect(nextSlotStart('Europe/Madrid', new Date('2026-12-04T10:07:00Z'))).toEqual({ date: '2026-12-04', time: '11:30' })
+    expect(nextSlotStart('Europe/Madrid', new Date('2026-12-04T10:30:00Z'))).toEqual({ date: '2026-12-04', time: '12:00' })
   })
 
   it('calendario: lunes de la semana, días y posición', () => {
@@ -33,5 +33,15 @@ describe('time (zona del lugar)', () => {
     expect(hhmm(0)).toBe('00:00')
     expect(hhmm(9 * 60 + 5)).toBe('09:05')
     expect(hhmm(23 * 60 + 45)).toBe('23:45')
+  })
+})
+
+describe('rejilla de huecos', () => {
+  it('SLOT_MINUTES es 30 y isOnSlotGrid distingue las horas de la rejilla', () => {
+    expect(SLOT_MINUTES).toBe(30)
+    expect(isOnSlotGrid('10:00')).toBe(true)
+    expect(isOnSlotGrid('10:30')).toBe(true)
+    expect(isOnSlotGrid('10:15')).toBe(false)
+    expect(isOnSlotGrid('10:45')).toBe(false)
   })
 })

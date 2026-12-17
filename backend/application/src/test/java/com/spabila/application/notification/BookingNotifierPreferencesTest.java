@@ -54,7 +54,7 @@ class BookingNotifierPreferencesTest {
         when(settings.find()).thenReturn(NotificationSettings.DEFAULTS);
         when(preferences.find(7L)).thenReturn(NotificationPreferences.DEFAULTS);
         when(users.findById(7L)).thenReturn(Optional.of(ana));
-        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 15)));
+        when(spaces.findById(3L)).thenReturn(Optional.of(new Space(3L, 1L, "Sala", null, 10, true, 30)));
         when(locations.findById(1L)).thenReturn(Optional.of(
                 new Location(1L, "Templo", null, null, ZoneId.of("Europe/Madrid"), true)));
         var gate = new NotificationGate(notifications, settings, preferences, new NotificationPolicy());

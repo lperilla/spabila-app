@@ -1,6 +1,7 @@
 import { MouseEvent, useEffect, useCallback, useMemo, useRef, useState } from 'react'
 import { CalendarOff, ChevronLeft, ChevronRight, Clock, Info, Plus, User } from 'lucide-react'
 import { closedRanges, closuresOn } from '@/domain/booking/availability'
+import { SLOT_MINUTES } from '@/domain/shared/time'
 import type { CalendarEntry } from '@/domain/booking/model'
 import {
   addDays,
@@ -214,7 +215,7 @@ export default function Calendar() {
   function onColumnClick(dayIndex: number, e: MouseEvent<HTMLDivElement>) {
     if (weekDates[dayIndex] < today) return
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-    const minute = gridStart + Math.floor(((y / HOUR_PX) * 60) / 15) * 15
+    const minute = gridStart + Math.floor(((y / HOUR_PX) * 60) / SLOT_MINUTES) * SLOT_MINUTES
     if (!location) return
     // En horas cerradas no se reserva: se avisa en vez de abrir un formulario que no podría completarse.
     const closedNote = closedMessage(weekDates[dayIndex], minute, closedRanges(location, dayIndex, gridStart, gridEnd))

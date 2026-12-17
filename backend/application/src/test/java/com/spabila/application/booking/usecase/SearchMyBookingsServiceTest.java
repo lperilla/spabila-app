@@ -38,8 +38,8 @@ class SearchMyBookingsServiceTest {
     private final SearchMyBookingsService service =
             new SearchMyBookingsService(bookings, spaces, locations, Clock.fixed(NOW, ZoneOffset.UTC));
 
-    private final Space sala1 = new Space(5L, 1L, "Sala 1", null, 4, true, 15);
-    private final Space sala2 = new Space(6L, 2L, "Sala 2", null, 4, true, 15);
+    private final Space sala1 = new Space(5L, 1L, "Sala 1", null, 4, true, 30);
+    private final Space sala2 = new Space(6L, 2L, "Sala 2", null, 4, true, 30);
 
     private static BookingSearchCriteria criteria(Set<Long> spaceIds) {
         return new BookingSearchCriteria(spaceIds, null, null, BookingStatusFilter.ALL, null, null, false, 1, 10);

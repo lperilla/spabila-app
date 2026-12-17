@@ -1,3 +1,4 @@
+import { SLOT_MINUTES } from '@/domain/shared/time'
 import { Select } from '../kit'
 
 interface TimeSelectProps {
@@ -12,16 +13,15 @@ interface TimeSelectProps {
   options?: string[]
 }
 
-/** Todas las horas del día de 15 en 15 minutos (00:00, 00:15… 23:45). */
-const QUARTERS = Array.from({ length: 96 }, (_, i) => {
-  const h = String(Math.floor(i / 4)).padStart(2, '0')
-  const m = String((i % 4) * 15).padStart(2, '0')
-  return `${h}:${m}`
+/** Todas las horas del día en pasos de `SLOT_MINUTES` (00:00, 00:30… 23:30). */
+const SLOTS = Array.from({ length: (24 * 60) / SLOT_MINUTES }, (_, i) => {
+  const minutes = i * SLOT_MINUTES
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 })
 
-/** Selector de hora en pasos de 15 minutos, como el de Teams. Va dentro de un <label>. */
+/** Selector de hora en pasos de `SLOT_MINUTES`, como el de Teams. Va dentro de un <label>. */
 export default function TimeSelect({ value, onChange, min, max, required = true, options: allowed }: TimeSelectProps) {
-  const options = allowed ? [...allowed] : QUARTERS.filter((t) => (!min || t >= min) && (!max || t <= max))
+  const options = allowed ? [...allowed] : SLOTS.filter((t) => (!min || t >= min) && (!max || t <= max))
   // Un valor que no esté en la rejilla (datos antiguos) no se oculta: se muestra tal cual. Con lista cerrada sí
   // se respeta la lista: el formulario ya corrige el valor para que esté en ella.
   if (!allowed && value && !options.includes(value)) options.push(value)

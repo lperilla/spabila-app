@@ -9,7 +9,7 @@ Dónde se implementan: `spabila-back-domain`. Esta skill recoge **qué** dicen l
 
 ## Reservas
 - No se solapan en un mismo espacio (dominio **y** restricción `booking_no_overlap`).
-- Solo dentro del horario del sitio y fuera de cierres (`LocationSchedule.violation`, `LOCATION_CLOSED`). Pasos de 15 minutos, duración mínima, siempre en futuro.
+- Solo dentro del horario del sitio y fuera de cierres (`LocationSchedule.violation`, `LOCATION_CLOSED`). Huecos de 30 minutos (`TimeSlot`), duración mínima, siempre en futuro.
 - Modificar (`UpdateBooking`): solo reservas que aún no empezaron; en una serie solo cambia esa ocurrencia. Una reserva en curso solo se finaliza o amplía.
 - «Mis reservas»: `BookingSearchCriteria` valida (`INVALID_SEARCH`, 422); filtros y paginación en el servidor.
 - Las reservas ajenas muestran tramo, nombre, motivo, color y emoji, nunca el correo.

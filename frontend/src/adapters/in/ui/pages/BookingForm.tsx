@@ -5,7 +5,7 @@ import { DomainError } from '@/domain/shared/errors'
 import type { BookingColor } from '@/domain/booking/bookingColor'
 import { endOptions, normalizeRange, openSlots, startOptions } from '@/domain/booking/availability'
 import type { CatalogClosure, CatalogLocation, CatalogRecurringClosure } from '@/domain/location/model'
-import { addDays, DAYS, formatDate, hhmm, nextSlotStart, summarizeHours, weekdayIndex, zonedInstant, zonedParts } from '@/domain/shared/time'
+import { addDays, DAYS, formatDate, hhmm, isOnSlotGrid, nextSlotStart, SLOT_MINUTES, summarizeHours, weekdayIndex, zonedInstant, zonedParts } from '@/domain/shared/time'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
 import TimeSelect from '@/adapters/in/ui/components/TimeSelect'
@@ -45,7 +45,7 @@ export interface BookingDraft {
   scope?: EditScope
 }
 
-/** Formulario de reserva dentro de un lugar: sala, día y tramo en pasos de 15 minutos, dentro del horario. */
+/** Formulario de reserva dentro de un lugar: sala, día y tramo en pasos de 30 minutos, dentro del horario. */
 export default function BookingForm({
   location: baseLocation,
   closures,
@@ -83,6 +83,10 @@ export default function BookingForm({
     let date = draft.date && draft.date >= today ? draft.date : today
     // Si ese día ya no hay horas disponibles (p. ej. hoy tras el cierre), se propone el siguiente día con hueco.
     for (let i = 0; i < 14 && startOptions(location, space, date, today, now).length === 0; i++) date = addDays(date, 1)
+    // Una reserva hecha con una granularidad anterior (p. ej. 10:15) se abre tal cual: solo se ajusta si se mueve.
+    if (editing && draft.date === date && draft.start && draft.end && !(isOnSlotGrid(draft.start) && isOnSlotGrid(draft.end))) {
+      return { date, start: draft.start, end: draft.end }
+    }
     return { date, ...normalizeRange(location, space, date, today, now, draft.start ?? '', draft.end ?? '') }
   })
   const [date, setDate] = useState(initial.date)
@@ -120,6 +124,11 @@ export default function BookingForm({
 
   const starts = startOptions(location, space, date, today, now)
   const ends = start ? endOptions(location, space, date, start) : []
+  // Las horas antiguas fuera de la rejilla de la propia reserva se ofrecen para poder conservarlas.
+  const legacy = (list: string[], value: string, original: string) =>
+    editing && value !== '' && value === original && !list.includes(value) ? [...list, value].sort() : list
+  const startChoices = legacy(starts, start, initial.start)
+  const endChoices = legacy(ends, end, initial.end)
   const closedAllDay = openSlots(location, date).length === 0
 
   function apply(next: { start: string; end: string }) {
@@ -265,10 +274,10 @@ export default function BookingForm({
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Desde">
-            <TimeSelect value={start} options={starts} onChange={changeStart} />
+            <TimeSelect value={start} options={startChoices} onChange={changeStart} />
           </Field>
           <Field label="Hasta">
-            <TimeSelect value={end} options={ends} onChange={setEnd} />
+            <TimeSelect value={end} options={endChoices} onChange={setEnd} />
           </Field>
         </div>
         <Field label="Motivo (opcional)">
@@ -298,8 +307,8 @@ export default function BookingForm({
         )}
         {(!editing || canChangePattern) && <RecurrenceFields draft={recurrence} editing={editing} />}
         <Muted>
-          Duración mínima: {space.minBookingMinutes} minutos. Las horas van de 15 en 15 minutos y dentro del horario del
-          sitio.
+          Duración mínima: {space.minBookingMinutes} minutos. Las horas van de {SLOT_MINUTES} en {SLOT_MINUTES} minutos y dentro del
+          horario del sitio.
         </Muted>
         <p className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600" aria-live="polite">
           {busySlots.length === 0

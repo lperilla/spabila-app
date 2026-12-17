@@ -2,6 +2,7 @@ package com.spabila.domain.booking.model;
 
 import com.spabila.domain.shared.error.RuleViolationException;
 import com.spabila.domain.shared.vo.TimeInterval;
+import com.spabila.domain.shared.vo.TimeSlot;
 import com.spabila.domain.user.model.User;
 
 import java.time.Duration;
@@ -15,7 +16,6 @@ import java.time.Instant;
 public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
                       BookingStatus status, String reason, String seriesId, String color, String emoji) {
 
-    private static final long SLOT_SECONDS = 15 * 60;
 
     public Booking {
         color = BookingColor.normalize(color);
@@ -106,15 +106,15 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
         return new Booking(id, userId, spaceId, interval, status, newReason, seriesId, newColor, newEmoji);
     }
 
-    /** Acorta una reserva en curso: termina en el siguiente múltiplo de 15 minutos desde ahora. */
+    /** Acorta una reserva en curso: termina en el siguiente múltiplo del hueco (30 minutos) desde ahora. */
     public Booking finish(Instant now) {
         requireInProgress(now);
-        Instant end = roundUp(now);
+        Instant end = TimeSlot.roundUp(now);
         if (!end.isAfter(interval.start())) {
-            end = interval.start().plus(Duration.ofSeconds(SLOT_SECONDS));
+            end = interval.start().plus(Duration.ofSeconds(TimeSlot.SECONDS));
         }
         if (!end.isBefore(interval.end())) {
-            throw new RuleViolationException("ALREADY_ENDING", "La reserva termina en menos de 15 minutos");
+            throw new RuleViolationException("ALREADY_ENDING", "La reserva termina en menos de " + TimeSlot.MINUTES + " minutos");
         }
         return withInterval(new TimeInterval(interval.start(), end));
     }
@@ -125,8 +125,8 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
         if (newEnd == null || !newEnd.isAfter(interval.end())) {
             throw new RuleViolationException("NOT_LATER", "El nuevo fin debe ser posterior al actual");
         }
-        if (newEnd.getEpochSecond() % SLOT_SECONDS != 0 || newEnd.getNano() != 0) {
-            throw new RuleViolationException("NOT_ALIGNED", "El fin debe ser múltiplo de 15 minutos");
+        if (!TimeSlot.isAligned(newEnd)) {
+            throw new RuleViolationException("NOT_ALIGNED", "El fin debe ser múltiplo de " + TimeSlot.MINUTES + " minutos");
         }
         return withInterval(new TimeInterval(interval.start(), newEnd));
     }
@@ -146,11 +146,5 @@ public record Booking(Long id, long userId, long spaceId, TimeInterval interval,
         if (interval.start().isAfter(now) || !interval.end().isAfter(now)) {
             throw new RuleViolationException("NOT_IN_PROGRESS", "La reserva no está en curso");
         }
-    }
-
-    private static Instant roundUp(Instant instant) {
-        long seconds = instant.getEpochSecond() + (instant.getNano() > 0 ? 1 : 0);
-        long rounded = (seconds + SLOT_SECONDS - 1) / SLOT_SECONDS * SLOT_SECONDS;
-        return Instant.ofEpochSecond(rounded);
     }
 }

@@ -197,7 +197,7 @@ final class SeriesChangePlanner {
                 result.add(change);
                 continue;
             }
-            String code = violation(change.result(), ignored, claimed, now);
+            String code = violation(change.result(), change.existing(), ignored, claimed, now);
             if (code == null) {
                 claimed.add(change.result());
                 result.add(change);
@@ -208,14 +208,16 @@ final class SeriesChangePlanner {
         return result;
     }
 
-    private String violation(Booking candidate, Set<Long> ignored, List<Booking> claimed, Instant now) {
+    private String violation(Booking candidate, Booking existing, Set<Long> ignored, List<Booking> claimed, Instant now) {
         Space space = space(candidate.spaceId());
         Location location = location(space.locationId());
         if (!location.active()) {
             return "LOCATION_INACTIVE";
         }
         try {
-            policy.validate(space, candidate.interval(), now);
+            boolean timeUnchanged = existing != null && existing.spaceId() == space.id()
+                    && existing.interval().equals(candidate.interval());
+            policy.validate(space, candidate.interval(), now, timeUnchanged);
             scheduleCache.computeIfAbsent(location.id(), schedules::load).validate(candidate.interval());
         } catch (DomainException e) {
             return e.code();

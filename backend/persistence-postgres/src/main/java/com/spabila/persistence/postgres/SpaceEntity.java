@@ -1,5 +1,6 @@
 package com.spabila.persistence.postgres;
 
+import com.spabila.domain.shared.vo.TimeSlot;
 import com.spabila.domain.space.model.Space;
 import jakarta.persistence.*;
 
@@ -41,6 +42,9 @@ class SpaceEntity {
     }
 
     Space toDomain() {
-        return new Space(id, locationId, name, description, capacity, active, minBookingMinutes);
+        // Las salas guardadas con una granularidad anterior (15 min) se suben al siguiente múltiplo del hueco actual.
+        int slot = TimeSlot.MINUTES;
+        int minimum = Math.max(slot, (minBookingMinutes + slot - 1) / slot * slot);
+        return new Space(id, locationId, name, description, capacity, active, minimum);
     }
 }

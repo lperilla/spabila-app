@@ -10,7 +10,7 @@ description: Accesibilidad WCAG 2.1 AA, diseño mobile-first e identidad visual 
 - Pestañas con flechas; foco y título al cambiar de pantalla.
 - `role="alert"` / `role="status"` en mensajes.
 - Contraste suficiente; sin scroll horizontal a 320 px.
-- Horas en pasos de 15 minutos.
+- Horas en pasos de 30 minutos (`SLOT_MINUTES`).
 
 ## Diseño
 - Mobile-first: las tablas pasan a tarjetas en móvil (`BookingsTable`).
