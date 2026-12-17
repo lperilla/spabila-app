@@ -12,6 +12,7 @@ import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -81,6 +82,43 @@ public record RecurrencePattern(int intervalWeeks, Set<DayOfWeek> daysOfWeek, In
                 result.add(new TimeInterval(s.toInstant(), e.toInstant()));
             }
         }
+    }
+
+    /**
+     * Deduce el patrón de unas ocurrencias ya existentes (por orden de inicio): los días de la semana, cada cuántas
+     * semanas y hasta la fecha de la última. Es solo una ayuda para precargar el formulario: devuelve vacío si son menos
+     * de 2 o si no siguen un patrón regular (por ejemplo, tras cancelar alguna a mano).
+     */
+    public static Optional<RecurrencePattern> infer(List<TimeInterval> existing, ZoneId zone) {
+        if (existing.size() < MIN_OCCURRENCES) {
+            return Optional.empty();
+        }
+        List<LocalDate> dates = existing.stream().map(i -> i.start().atZone(zone).toLocalDate()).toList();
+        Set<DayOfWeek> days = dates.stream().map(LocalDate::getDayOfWeek)
+                .collect(java.util.stream.Collectors.toSet());
+        List<Long> weeks = dates.stream()
+                .map(d -> ChronoUnit.WEEKS.between(mondayOf(dates.get(0)), mondayOf(d))).distinct().sorted().toList();
+        long gcd = 0;
+        for (int i = 1; i < weeks.size(); i++) {
+            gcd = gcd(gcd, weeks.get(i) - weeks.get(i - 1));
+        }
+        int interval = (int) Math.max(1, Math.min(gcd, MAX_INTERVAL_WEEKS));
+        try {
+            var candidate = new RecurrencePattern(interval, days, null, dates.get(dates.size() - 1));
+            var regenerated = candidate.occurrences(existing.get(0), zone).stream()
+                    .map(i -> i.start().atZone(zone).toLocalDate()).toList();
+            return regenerated.equals(dates) ? Optional.of(candidate) : Optional.empty();
+        } catch (RuleViolationException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static LocalDate mondayOf(LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    private static long gcd(long a, long b) {
+        return b == 0 ? a : gcd(b, a % b);
     }
 
     private static List<TimeInterval> finish(List<TimeInterval> result) {

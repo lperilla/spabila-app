@@ -11,7 +11,13 @@ import com.spabila.domain.booking.command.SearchMyBookingsQuery;
 import com.spabila.domain.booking.command.UpdateBookingCommand;
 import com.spabila.domain.booking.command.UpdateBookingSeriesCommand;
 import com.spabila.domain.booking.command.UpdateBookingSeriesStyleCommand;
+import com.spabila.domain.booking.model.ConflictPolicy;
 import com.spabila.domain.booking.model.EditScope;
+import com.spabila.domain.booking.model.SeriesPreview;
+import com.spabila.domain.booking.command.GetBookingSeriesPatternQuery;
+import com.spabila.domain.booking.port.in.GetBookingSeriesPatternUseCase;
+import com.spabila.domain.booking.port.in.PreviewBookingSeriesUpdateUseCase;
+import com.spabila.domain.booking.port.in.PreviewRecurringBookingUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase;
 import com.spabila.domain.booking.command.ListCalendarQuery;
 import com.spabila.domain.booking.command.ListSpaceAgendaQuery;
@@ -67,7 +73,8 @@ class BookingController {
     record CreateRecurringBookingRequest(@NotNull Long spaceId, @NotNull Instant start, @NotNull Instant end,
                                          @Size(max = 255) String reason, @Min(2) @Max(52) Integer occurrences,
                                          @Min(1) @Max(52) Integer intervalWeeks, @Size(max = 7) Set<DayOfWeek> daysOfWeek,
-                                         LocalDate until, @Size(max = 16) String color, @Size(max = 32) String emoji) {
+                                         LocalDate until, @Size(max = 16) String color, @Size(max = 32) String emoji,
+                                         ConflictPolicy conflictPolicy) {
 
         RecurrencePattern pattern() {
             return new RecurrencePattern(intervalWeeks == null ? 1 : intervalWeeks, daysOfWeek, occurrences, until);
@@ -92,7 +99,43 @@ class BookingController {
     /** Como {@link UpdateBookingRequest}, con el alcance obligatorio: nunca se asume uno por omisión. */
     record UpdateBookingSeriesRequest(@NotNull EditScope scope, @NotNull Long spaceId, @NotNull Instant start,
                                       @NotNull Instant end, @Size(max = 255) String reason,
-                                      @Size(max = 16) String color, @Size(max = 32) String emoji) {
+                                      @Size(max = 16) String color, @Size(max = 32) String emoji,
+                                      @Valid NewPattern pattern, ConflictPolicy conflictPolicy) {
+
+        UpdateBookingSeriesCommand toCommand(long actorId, long bookingId) {
+            return new UpdateBookingSeriesCommand(actorId, bookingId, scope, spaceId, start, end, reason, color, emoji,
+                    pattern == null ? null : pattern.toDomain(), conflictPolicy);
+        }
+    }
+
+    /** Patrón nuevo de la serie (solo con THIS_AND_FOLLOWING): las mismas reglas que al crearla. */
+    record NewPattern(@Min(1) @Max(52) Integer intervalWeeks, @Size(max = 7) Set<DayOfWeek> daysOfWeek,
+                      @Min(2) @Max(52) Integer occurrences, LocalDate until) {
+
+        RecurrencePattern toDomain() {
+            return new RecurrencePattern(intervalWeeks == null ? 1 : intervalWeeks, daysOfWeek, occurrences, until);
+        }
+    }
+
+    /** Patrón deducido de la serie; {@code pattern} es null si no se puede deducir. */
+    record SeriesPatternResponse(NewPatternView pattern) {
+    }
+
+    record NewPatternView(int intervalWeeks, Set<DayOfWeek> daysOfWeek, LocalDate until) {
+    }
+
+    record PreviewItemResponse(Long bookingId, Instant start, Instant end, String state, String code,
+                               boolean skippable) {
+    }
+
+    record SeriesPreviewResponse(List<PreviewItemResponse> items, boolean hasConflicts, boolean hasBlockingConflicts) {
+
+        static SeriesPreviewResponse from(SeriesPreview p) {
+            return new SeriesPreviewResponse(p.items().stream()
+                    .map(i -> new PreviewItemResponse(i.bookingId(), i.interval().start(), i.interval().end(),
+                            i.state().name(), i.code(), i.skippable())).toList(),
+                    p.hasConflicts(), p.hasBlockingConflicts());
+        }
     }
 
     /** Motivo, color y emoji sustituyen a los de las siguientes reservas: ausentes o null los quitan. */
@@ -144,6 +187,9 @@ class BookingController {
     private final UpdateBookingUseCase updateBooking;
     private final UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     private final UpdateBookingSeriesUseCase updateBookingSeries;
+    private final GetBookingSeriesPatternUseCase getBookingSeriesPattern;
+    private final PreviewBookingSeriesUpdateUseCase previewBookingSeriesUpdate;
+    private final PreviewRecurringBookingUseCase previewRecurringBooking;
     private final CancelBookingUseCase cancelBooking;
     private final FinishBookingUseCase finishBooking;
     private final ExtendBookingUseCase extendBooking;
@@ -157,6 +203,9 @@ class BookingController {
                       CancelBookingSeriesUseCase cancelBookingSeries, UpdateBookingUseCase updateBooking,
                       UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle,
                       UpdateBookingSeriesUseCase updateBookingSeries,
+                      GetBookingSeriesPatternUseCase getBookingSeriesPattern,
+                      PreviewBookingSeriesUpdateUseCase previewBookingSeriesUpdate,
+                      PreviewRecurringBookingUseCase previewRecurringBooking,
                       CancelBookingUseCase cancelBooking,
                       FinishBookingUseCase finishBooking, ExtendBookingUseCase extendBooking,
                       ListMyBookingsUseCase listMyBookings, SearchMyBookingsUseCase searchMyBookings,
@@ -169,6 +218,9 @@ class BookingController {
         this.updateBooking = updateBooking;
         this.updateBookingSeriesStyle = updateBookingSeriesStyle;
         this.updateBookingSeries = updateBookingSeries;
+        this.getBookingSeriesPattern = getBookingSeriesPattern;
+        this.previewBookingSeriesUpdate = previewBookingSeriesUpdate;
+        this.previewRecurringBooking = previewRecurringBooking;
         this.cancelBooking = cancelBooking;
         this.finishBooking = finishBooking;
         this.extendBooking = extendBooking;
@@ -257,9 +309,28 @@ class BookingController {
     @PutMapping("/{id}/series")
     List<BookingResponse> updateSeries(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id,
                                        @Valid @RequestBody UpdateBookingSeriesRequest request) {
-        return updateBookingSeries.execute(new UpdateBookingSeriesCommand(user.id(), id, request.scope(),
-                request.spaceId(), request.start(), request.end(), request.reason(), request.color(),
-                request.emoji())).stream().map(BookingResponse::from).toList();
+        return updateBookingSeries.execute(request.toCommand(user.id(), id)).stream().map(BookingResponse::from).toList();
+    }
+
+    /** Patrón de la serie de esta reserva (y las siguientes), deducido de sus fechas, para precargar el formulario. */
+    @GetMapping("/{id}/series")
+    SeriesPatternResponse seriesPattern(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id) {
+        return new SeriesPatternResponse(getBookingSeriesPattern.execute(new GetBookingSeriesPatternQuery(user.id(), id))
+                .map(p -> new NewPatternView(p.intervalWeeks(), p.daysOfWeek(), p.until())).orElse(null));
+    }
+
+    /** Qué pasaría con cada fecha al aplicar el cambio a la serie, sin guardar nada. */
+    @PostMapping("/{id}/series/preview")
+    SeriesPreviewResponse previewSeriesUpdate(@AuthenticationPrincipal AppPrincipal user, @PathVariable long id,
+                                              @Valid @RequestBody UpdateBookingSeriesRequest request) {
+        return SeriesPreviewResponse.from(previewBookingSeriesUpdate.execute(request.toCommand(user.id(), id)));
+    }
+
+    /** Las fechas de una serie nueva y cuáles tienen conflicto, sin guardar nada. */
+    @PostMapping("/recurring/preview")
+    SeriesPreviewResponse previewRecurring(@AuthenticationPrincipal AppPrincipal user,
+                                           @Valid @RequestBody CreateRecurringBookingRequest request) {
+        return SeriesPreviewResponse.from(previewRecurringBooking.execute(recurringCommand(user.id(), request)));
     }
 
     /** Aplica motivo, color y emoji a las reservas siguientes de la serie (las que no han empezado). */
@@ -306,8 +377,12 @@ class BookingController {
     @ResponseStatus(HttpStatus.CREATED)
     List<BookingResponse> createRecurring(@AuthenticationPrincipal AppPrincipal user,
                                           @Valid @RequestBody CreateRecurringBookingRequest request) {
-        return createRecurringBooking.execute(new CreateRecurringBookingCommand(user.id(), request.spaceId(),
-                request.start(), request.end(), request.reason(), request.pattern(), request.color(), request.emoji())).stream()
+        return createRecurringBooking.execute(recurringCommand(user.id(), request)).stream()
                 .map(BookingResponse::from).toList();
+    }
+
+    private static CreateRecurringBookingCommand recurringCommand(long userId, CreateRecurringBookingRequest request) {
+        return new CreateRecurringBookingCommand(userId, request.spaceId(), request.start(), request.end(),
+                request.reason(), request.pattern(), request.color(), request.emoji(), request.conflictPolicy());
     }
 }

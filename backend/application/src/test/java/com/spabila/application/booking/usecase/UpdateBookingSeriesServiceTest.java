@@ -5,6 +5,9 @@ import com.spabila.domain.availability.port.out.LocationSchedulePort;
 import com.spabila.domain.booking.command.UpdateBookingSeriesCommand;
 import com.spabila.domain.booking.model.Booking;
 import com.spabila.domain.booking.model.BookingStatus;
+import com.spabila.domain.booking.model.ConflictPolicy;
+import com.spabila.domain.booking.model.PreviewState;
+import com.spabila.domain.booking.model.RecurrencePattern;
 import com.spabila.domain.booking.model.EditScope;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.booking.service.BookingPolicy;
@@ -50,6 +53,8 @@ class UpdateBookingSeriesServiceTest {
     private final LocationSchedulePort schedules = mock(LocationSchedulePort.class);
     private final BookingPort bookings = mock(BookingPort.class);
     private final NotificationPort notifications = mock(NotificationPort.class);
+    private final PreviewBookingSeriesUpdateService previewService = new PreviewBookingSeriesUpdateService(users, spaces,
+            locations, schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC));
     private final UpdateBookingSeriesService service = new UpdateBookingSeriesService(users, spaces, locations,
             schedules, bookings, new BookingPolicy(), Clock.fixed(NOW, ZoneOffset.UTC), directUnitOfWork(),
             bookingNotifier(users, spaces, locations, notifications, Clock.fixed(NOW, ZoneOffset.UTC)));
@@ -268,5 +273,149 @@ class UpdateBookingSeriesServiceTest {
 
         assertEquals("ALREADY_STARTED", ex.conflicts().get(0).code());
         verify(bookings, never()).updateAll(anyList());
+    }
+
+    // ---- Cambio de patrón y política de conflictos ----
+
+    private UpdateBookingSeriesCommand withPattern(Booking selected, Instant start, RecurrencePattern pattern,
+                                                   ConflictPolicy policy) {
+        return new UpdateBookingSeriesCommand(7, selected.id(), EditScope.THIS_AND_FOLLOWING, 1, start,
+                start.plusSeconds(3600), "Antiguo", null, null, pattern, policy);
+    }
+
+    private static RecurrencePattern monAndTue(int occurrences) {
+        return new RecurrencePattern(1, java.util.Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), occurrences, null);
+    }
+
+    @Test
+    void addingADayKeepsTheExistingOccurrencesAndCreatesTheNewOnes() {
+        when(bookings.createAllIfAvailable(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        var result = service.execute(withPattern(second, second.interval().start(), monAndTue(6), null));
+
+        assertEquals(6, result.size());
+        assertEquals(3, result.stream().filter(b -> b.id() != null).count()); // las 3 que ya existían
+        assertEquals(List.of("2027-01-11", "2027-01-12", "2027-01-18", "2027-01-19", "2027-01-25", "2027-01-26"),
+                result.stream().map(b -> b.interval().start().toString().substring(0, 10)).toList());
+        assertTrue(result.stream().allMatch(b -> "s1".equals(b.seriesId()) && b.userId() == 7));
+        verify(notifications, times(1)).enqueue(any()); // un solo aviso: no hay cancelaciones
+    }
+
+    @Test
+    void changingTheDaysCancelsTheOccurrencesThatNoLongerFit() {
+        when(bookings.createAllIfAvailable(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        Instant tuesday = Instant.parse("2027-01-12T11:00:00Z");
+        var solo = new RecurrencePattern(1, java.util.Set.of(DayOfWeek.TUESDAY), 3, null);
+
+        var result = service.execute(withPattern(second, tuesday, solo, null));
+
+        assertEquals(3, result.size());
+        verify(bookings).updateAll(argThat(l -> ((List<Booking>) l).size() == 3
+                && ((List<Booking>) l).stream().allMatch(b -> b.status() == BookingStatus.CANCELLED)));
+        verify(notifications, times(2)).enqueue(any()); // modificadas/creadas y canceladas
+    }
+
+    @Test
+    void aConflictOnANewDateBlocksEverythingByDefault() {
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-19T11:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-19T11:00:00Z")));
+
+        var ex = assertThrows(SeriesUpdateConflictException.class,
+                () -> service.execute(withPattern(second, second.interval().start(), monAndTue(6), null)));
+
+        assertEquals(List.of("SLOT_UNAVAILABLE"), ex.conflicts().stream().map(c -> c.code()).toList());
+        assertEquals(Instant.parse("2027-01-19T11:00:00Z"), ex.conflicts().get(0).start());
+        verify(bookings, never()).updateAll(anyList());
+        verify(bookings, never()).createAllIfAvailable(anyList());
+    }
+
+    @Test
+    void skippingConflictsCreatesTheRestAndLeavesTheOccupiedDateOut() {
+        when(bookings.createAllIfAvailable(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-19T11:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-19T11:00:00Z")));
+
+        var result = service.execute(withPattern(second, second.interval().start(), monAndTue(6),
+                ConflictPolicy.SKIP_CONFLICTS));
+
+        assertEquals(5, result.size());
+        assertTrue(result.stream().noneMatch(b -> b.interval().start().equals(Instant.parse("2027-01-19T11:00:00Z"))));
+    }
+
+    @Test
+    void errorsThatAffectEveryDateAreNeverSkipped() {
+        // Miércoles el lugar está cerrado todo el día: no es un conflicto puntual.
+        var wed = new RecurrencePattern(1, java.util.Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), 4, null);
+
+        var ex = assertThrows(SeriesUpdateConflictException.class,
+                () -> service.execute(withPattern(second, second.interval().start(), wed, ConflictPolicy.SKIP_CONFLICTS)));
+
+        assertTrue(ex.conflicts().stream().allMatch(c -> c.code().equals("OUTSIDE_OPENING_HOURS")));
+        verify(bookings, never()).createAllIfAvailable(anyList());
+    }
+
+    @Test
+    void skippingAnExistingOccurrenceLeavesItUntouched() {
+        // Mover 3 h más tarde: la del 25 choca con otra reserva; se omite y se queda como estaba.
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-25T14:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-25T14:00:00Z")));
+        var command = new UpdateBookingSeriesCommand(7, 3, EditScope.THIS_AND_FOLLOWING, 1,
+                Instant.parse("2027-01-18T14:00:00Z"), Instant.parse("2027-01-18T15:00:00Z"), "Antiguo", null, null,
+                null, ConflictPolicy.SKIP_CONFLICTS);
+
+        var result = service.execute(command);
+
+        assertEquals(List.of(3L), ids(result));
+        verify(bookings).updateAll(argThat(l -> ((List<Booking>) l).size() == 1));
+    }
+
+    @Test
+    void theSelectedOccurrenceCanNeverBeSkipped() {
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-18T14:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-18T14:00:00Z")));
+        var command = new UpdateBookingSeriesCommand(7, 3, EditScope.THIS_AND_FOLLOWING, 1,
+                Instant.parse("2027-01-18T14:00:00Z"), Instant.parse("2027-01-18T15:00:00Z"), "X", null, null,
+                null, ConflictPolicy.SKIP_CONFLICTS);
+
+        assertThrows(SeriesUpdateConflictException.class, () -> service.execute(command));
+        verify(bookings, never()).updateAll(anyList());
+    }
+
+    @Test
+    void aSeriesCannotEndUpWithFewerThanTwoReservations() {
+        when(bookings.findConfirmedBySeries("s1")).thenReturn(List.of(fourth));
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-26T11:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-26T11:00:00Z")));
+
+        var ex = assertThrows(RuleViolationException.class, () -> service.execute(
+                withPattern(fourth, fourth.interval().start(), monAndTue(2), ConflictPolicy.SKIP_CONFLICTS)));
+
+        assertEquals("INVALID_RECURRENCE", ex.code());
+        verify(bookings, never()).updateAll(anyList());
+    }
+
+    @Test
+    void aNewPatternOnlyWorksWithThisAndFollowing() {
+        for (EditScope scope : List.of(EditScope.THIS_OCCURRENCE, EditScope.ENTIRE_SERIES)) {
+            var command = new UpdateBookingSeriesCommand(7, 3, scope, 1, third.interval().start(),
+                    third.interval().end(), "X", null, null, monAndTue(4), null);
+            assertEquals("INVALID_SCOPE", assertThrows(RuleViolationException.class, () -> service.execute(command)).code());
+        }
+    }
+
+    @Test
+    void thePreviewSaysWhatWouldHappenWithoutSavingAnything() {
+        when(bookings.findConfirmedBySpaceBetween(eq(1L), eq(Instant.parse("2027-01-19T11:00:00Z")), any()))
+                .thenReturn(List.of(occurrence(99, "2027-01-19T11:00:00Z")));
+
+        var preview = previewService.execute(withPattern(second, second.interval().start(), monAndTue(6), null));
+
+        assertEquals(List.of(PreviewState.KEEP, PreviewState.CREATE, PreviewState.KEEP, PreviewState.CONFLICT,
+                PreviewState.KEEP, PreviewState.CREATE), preview.items().stream().map(i -> i.state()).toList());
+        assertTrue(preview.hasConflicts());
+        assertFalse(preview.hasBlockingConflicts()); // sala ocupada: se puede omitir
+        verify(bookings, never()).updateAll(anyList());
+        verify(bookings, never()).createAllIfAvailable(anyList());
+        verifyNoInteractions(notifications);
     }
 }

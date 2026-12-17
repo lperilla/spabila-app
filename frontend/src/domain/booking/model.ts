@@ -92,6 +92,32 @@ export interface RecurrencePattern {
   readonly end: RecurrenceEnd
 }
 
+/** Qué pasaría con una fecha de la serie al aplicar un cambio (igual que `PreviewState` del backend). */
+export type PreviewState = 'KEEP' | 'CREATE' | 'CANCEL' | 'CONFLICT'
+
+export interface SeriesPreviewItem {
+  /** `null` si la reserva aún no existe (se crearía). */
+  readonly bookingId: number | null
+  readonly start: string
+  readonly end: string
+  readonly state: PreviewState
+  /** Regla incumplida (solo en `CONFLICT`). */
+  readonly code?: string
+  /** Un conflicto puntual (sala ocupada, cierre) que se puede omitir; los demás bloquean. */
+  readonly skippable: boolean
+}
+
+/** Resultado, sin guardar nada, de aplicar un cambio a una serie. La autoridad es el servidor. */
+export interface SeriesPreview {
+  readonly items: readonly SeriesPreviewItem[]
+  readonly hasConflicts: boolean
+  readonly hasBlockingConflicts: boolean
+}
+
+/** ¿La vista previa pide que la persona la revise antes de guardar (conflictos o reservas que se cancelarían)? */
+export const needsReview = (preview: SeriesPreview): boolean =>
+  preview.hasConflicts || preview.items.some((i) => i.state === 'CANCEL')
+
 export interface CreatedBooking {
   readonly id: number
 }

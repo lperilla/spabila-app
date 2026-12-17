@@ -58,8 +58,12 @@ public final class SeriesEdit {
 
     /** La ocurrencia {@code target} tal como quedaría; la validez del resultado la comprueba quien la use. */
     public Booking applyTo(Booking target, ZoneId zone, Instant now) {
+        return applyOnDate(target, target.interval().start().atZone(zone).toLocalDate().plusDays(dayShift), zone, now);
+    }
+
+    /** Como {@link #applyTo}, pero la ocurrencia queda en {@code date} (el desplazamiento de día lo decide el patrón). */
+    public Booking applyOnDate(Booking target, LocalDate date, ZoneId zone, Instant now) {
         var start = target.interval().start().atZone(zone);
-        LocalDate date = start.toLocalDate().plusDays(dayShift);
         LocalTime time = newTime != null ? newTime : start.toLocalTime();
         Duration duration = newDuration != null ? newDuration : target.interval().duration();
         Instant from = date.atTime(time).atZone(zone).toInstant();

@@ -14,6 +14,9 @@ import com.spabila.application.booking.usecase.SearchMyBookingsService;
 import com.spabila.application.booking.usecase.ListMyBookingSpacesService;
 import com.spabila.application.booking.usecase.ListSpaceAgendaService;
 import com.spabila.application.booking.usecase.ListUpcomingBookingsService;
+import com.spabila.application.booking.usecase.GetBookingSeriesPatternService;
+import com.spabila.application.booking.usecase.PreviewBookingSeriesUpdateService;
+import com.spabila.application.booking.usecase.PreviewRecurringBookingService;
 import com.spabila.application.booking.usecase.UpdateBookingSeriesService;
 import com.spabila.application.booking.usecase.UpdateBookingSeriesStyleService;
 import com.spabila.application.booking.usecase.UpdateBookingService;
@@ -31,6 +34,9 @@ import com.spabila.domain.booking.port.in.ListMyBookingSpacesUseCase;
 import com.spabila.domain.booking.port.in.ListSpaceAgendaUseCase;
 import com.spabila.domain.booking.port.in.ListUpcomingBookingsUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase;
+import com.spabila.domain.booking.port.in.GetBookingSeriesPatternUseCase;
+import com.spabila.domain.booking.port.in.PreviewBookingSeriesUpdateUseCase;
+import com.spabila.domain.booking.port.in.PreviewRecurringBookingUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase;
 import com.spabila.domain.booking.port.in.UpdateBookingUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
@@ -74,6 +80,27 @@ class BookingUseCaseConfig {
     UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle(UserPort users, BookingPort bookings, Clock clock,
                                                              UnitOfWorkPort unitOfWork, BookingNotifier notifier) {
         return new UpdateBookingSeriesStyleService(users, bookings, clock, unitOfWork, notifier);
+    }
+
+    @Bean
+    GetBookingSeriesPatternUseCase getBookingSeriesPattern(UserPort users, SpacePort spaces, LocationPort locations,
+                                                           BookingPort bookings, Clock clock) {
+        return new GetBookingSeriesPatternService(users, spaces, locations, bookings, clock);
+    }
+
+    @Bean
+    PreviewBookingSeriesUpdateUseCase previewBookingSeriesUpdate(UserPort users, SpacePort spaces,
+                                                                 LocationPort locations, LocationSchedulePort schedules,
+                                                                 BookingPort bookings, BookingPolicy policy,
+                                                                 Clock clock) {
+        return new PreviewBookingSeriesUpdateService(users, spaces, locations, schedules, bookings, policy, clock);
+    }
+
+    @Bean
+    PreviewRecurringBookingUseCase previewRecurringBooking(UserPort users, SpacePort spaces, LocationPort locations,
+                                                           LocationSchedulePort schedules, BookingPort bookings,
+                                                           BookingPolicy policy, Clock clock) {
+        return new PreviewRecurringBookingService(users, spaces, locations, schedules, bookings, policy, clock);
     }
 
     @Bean

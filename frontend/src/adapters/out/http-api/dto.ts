@@ -16,6 +16,23 @@ export interface MyBookingDto {
   emoji?: string | null
 }
 
+export interface SeriesPreviewDto {
+  items: {
+    bookingId: number | null
+    start: string
+    end: string
+    state: 'KEEP' | 'CREATE' | 'CANCEL' | 'CONFLICT'
+    code: string | null
+    skippable: boolean
+  }[]
+  hasConflicts: boolean
+  hasBlockingConflicts: boolean
+}
+
+export interface SeriesPatternDto {
+  pattern: { intervalWeeks: number; daysOfWeek: import('@/domain/shared/time').Day[]; until: string } | null
+}
+
 export interface MyBookingSpaceDto {
   spaceId: number
   spaceName: string

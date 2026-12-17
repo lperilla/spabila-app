@@ -4,6 +4,10 @@ import com.spabila.application.notification.BookingNotifier;
 import com.spabila.domain.availability.port.out.LocationSchedulePort;
 import com.spabila.domain.booking.command.CreateRecurringBookingCommand;
 import com.spabila.domain.booking.model.Booking;
+import com.spabila.domain.booking.model.ConflictPolicy;
+import com.spabila.domain.booking.model.PreviewState;
+import com.spabila.domain.booking.model.RecurrencePattern;
+import com.spabila.domain.shared.error.SeriesUpdateConflictException;
 import com.spabila.domain.booking.port.in.CreateRecurringBookingUseCase;
 import com.spabila.domain.booking.port.out.BookingPort;
 import com.spabila.domain.booking.service.BookingPolicy;
@@ -70,6 +74,10 @@ public class CreateRecurringBookingService implements CreateRecurringBookingUseC
             throw new RuleViolationException("LOCATION_INACTIVE", "El lugar no admite reservas");
         }
 
+        if (ConflictPolicy.orDefault(command.conflictPolicy()) == ConflictPolicy.SKIP_CONFLICTS) {
+            return createSkippingConflicts(command);
+        }
+
         ZoneId zone = location.timezone();
         List<TimeInterval> occurrences = command.pattern().occurrences(
                 new TimeInterval(command.start(), command.end()), zone);
@@ -100,6 +108,31 @@ public class CreateRecurringBookingService implements CreateRecurringBookingUseC
                             command.color(), command.emoji()))
                     .toList());
             notifier.created(user, created); // un solo aviso para toda la serie
+            return created;
+        });
+    }
+
+    /** Crea solo las fechas sin conflicto; si hay un error no omitible o quedarían menos de 2 reservas, no crea nada. */
+    private List<Booking> createSkippingConflicts(CreateRecurringBookingCommand command) {
+        var plan = new RecurringSeriesPlanner(users, spaces, locations, schedules, bookings, policy, clock).plan(command);
+        var blocking = plan.items().stream()
+                .filter(i -> i.state() == PreviewState.CONFLICT && !i.skippable()).toList();
+        if (!blocking.isEmpty()) {
+            throw new SeriesUpdateConflictException(blocking.stream()
+                    .map(i -> new SeriesUpdateConflictException.Conflict(0, i.interval().start(), i.code())).toList());
+        }
+        List<TimeInterval> free = plan.free();
+        if (free.size() < RecurrencePattern.MIN_OCCURRENCES) {
+            throw new RuleViolationException("INVALID_RECURRENCE",
+                    "Quedarían menos de " + RecurrencePattern.MIN_OCCURRENCES + " reservas tras omitir las fechas en conflicto");
+        }
+        String seriesId = UUID.randomUUID().toString();
+        return unitOfWork.execute(() -> {
+            List<Booking> created = bookings.createAllIfAvailable(free.stream()
+                    .map(interval -> Booking.newConfirmedInSeries(plan.user().id(), plan.space().id(), interval,
+                            command.reason(), seriesId, command.color(), command.emoji()))
+                    .toList());
+            notifier.created(plan.user(), created);
             return created;
         });
     }

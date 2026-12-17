@@ -1,5 +1,6 @@
-import { FormEvent, useState } from 'react'
-import type { EditScope } from '@/domain/booking/command'
+import { FormEvent, useEffect, useState } from 'react'
+import type { ConflictPolicy, EditScope } from '@/domain/booking/command'
+import { needsReview, type SeriesPreview } from '@/domain/booking/model'
 import { DomainError } from '@/domain/shared/errors'
 import type { BookingColor } from '@/domain/booking/bookingColor'
 import { endOptions, normalizeRange, openSlots, startOptions } from '@/domain/booking/availability'
@@ -13,6 +14,7 @@ import { EDIT_SCOPE_LABELS } from '../components/EditScopeDialog'
 import ColorPicker from '../components/ColorPicker'
 import EmojiPicker from '../components/EmojiPicker'
 import RecurrenceFields from '../components/RecurrenceFields'
+import SeriesPreviewPanel from '../components/SeriesPreviewPanel'
 import { useAgenda } from '../hooks/useAgenda'
 import { useRecurrenceDraft } from '../hooks/useRecurrenceDraft'
 
@@ -61,7 +63,15 @@ export default function BookingForm({
   onBooked: (count: number) => void
 }) {
   // "Hoy" y "ahora" son los del lugar, no los del navegador: nunca se ofrece una fecha ni una hora pasadas.
-  const { createBooking, createRecurringBooking, updateBooking, updateBookingSeries } = useUseCases()
+  const {
+    createBooking,
+    createRecurringBooking,
+    updateBooking,
+    updateBookingSeries,
+    previewRecurringBooking,
+    previewBookingSeriesUpdate,
+    getBookingSeriesPattern,
+  } = useUseCases()
   const location = { ...baseLocation, closures, recurringClosures }
   const editing = draft.bookingId !== undefined
   const now = new Date()
@@ -84,7 +94,25 @@ export default function BookingForm({
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [reloadAgenda, setReloadAgenda] = useState(0)
+  const [preview, setPreview] = useState<SeriesPreview | null>(null)
   const recurrence = useRecurrenceDraft(date)
+  // Con «esta y las siguientes» se puede cambiar el patrón de la serie; parte del vigente (deducido en el servidor).
+  const canChangePattern = editing && !!draft.recurring && draft.scope === 'THIS_AND_FOLLOWING'
+  const bookingId = draft.bookingId
+  useEffect(() => {
+    if (!canChangePattern || bookingId === undefined) return
+    let current = true
+    getBookingSeriesPattern
+      .execute(bookingId)
+      .then((p) => current && p && recurrence.load(p))
+      .catch(() => undefined) // sin patrón deducible se parte de los valores por defecto
+    return () => {
+      current = false
+    }
+  }, [canChangePattern, bookingId, getBookingSeriesPattern])
+  // Cualquier cambio en el formulario invalida la revisión mostrada.
+  const inputsKey = JSON.stringify([spaceId, date, start, end, reason, color, emoji, recurrence.repeat, recurrence.pattern])
+  useEffect(() => setPreview(null), [inputsKey])
   const agenda = useAgenda(space?.id, date, location.timezone, reloadAgenda)
   // Al modificar, el hueco de la propia reserva no cuenta como ocupado.
   const ownStart = editing && draft.date && draft.start ? zonedInstant(draft.date, draft.start, location.timezone).getTime() : null
@@ -119,35 +147,86 @@ export default function BookingForm({
     setEnd(valid.includes(end) ? end : (valid[0] ?? ''))
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  function currentCommand() {
+    const from = zonedInstant(date, start, location.timezone)
+    const to = zonedInstant(date, end, location.timezone)
+    return { spaceId: space.id, start: from, end: to, reason, color, emoji }
+  }
+
+  /** Cambio de patrón de una serie existente: solo si la persona lo ha pedido. */
+  const editedPattern = canChangePattern && recurrence.repeat ? recurrence.pattern : undefined
+
+  function seriesCommand(policy: ConflictPolicy) {
+    return {
+      ...currentCommand(),
+      bookingId: draft.bookingId as number,
+      // Nunca se envía un cambio sobre una serie sin alcance explícito.
+      scope: draft.scope as EditScope,
+      pattern: editedPattern,
+      conflictPolicy: policy,
+    }
+  }
+
+  /** Escribe de verdad. Con `SKIP_CONFLICTS` el servidor omite solo las fechas con conflicto puntual. */
+  async function save(policy: ConflictPolicy) {
+    let count = 1
+    if (draft.bookingId !== undefined) {
+      if (draft.recurring) {
+        if (!draft.scope) throw new Error('Elige qué reservas de la serie quieres modificar')
+        await updateBookingSeries.execute(seriesCommand(policy))
+      } else {
+        await updateBooking.execute({ ...currentCommand(), bookingId: draft.bookingId })
+      }
+    } else if (recurrence.repeat) {
+      count = (
+        await createRecurringBooking.execute({ ...currentCommand(), pattern: recurrence.pattern, conflictPolicy: policy })
+      ).length
+    } else {
+      await createBooking.execute(currentCommand())
+    }
+    setReloadAgenda((n) => n + 1)
+    onBooked(count)
+  }
+
+  /** Antes de crear una serie o cambiar su patrón se calcula qué pasaría; si hay algo que revisar, se muestra. */
+  async function reviewFirst(): Promise<SeriesPreview | null> {
+    let result: SeriesPreview | null = null
+    if (draft.bookingId !== undefined && editedPattern && draft.recurring) {
+      result = await previewBookingSeriesUpdate.execute(seriesCommand('FAIL'))
+    } else if (draft.bookingId === undefined && recurrence.repeat) {
+      result = await previewRecurringBooking.execute({ ...currentCommand(), pattern: recurrence.pattern })
+    }
+    return result && needsReview(result) ? result : null
+  }
+
+  async function run(action: () => Promise<void>) {
     setError(null)
     setBusy(true)
     try {
-      const from = zonedInstant(date, start, location.timezone)
-      const to = zonedInstant(date, end, location.timezone)
-      const command = { spaceId: space.id, start: from, end: to, reason, color, emoji }
-      let count = 1
-      if (draft.bookingId !== undefined) {
-        if (draft.recurring) {
-          // Nunca se envía un cambio sobre una serie sin alcance explícito.
-          if (!draft.scope) throw new Error('Elige qué reservas de la serie quieres modificar')
-          await updateBookingSeries.execute({ ...command, bookingId: draft.bookingId, scope: draft.scope })
-        } else {
-          await updateBooking.execute({ ...command, bookingId: draft.bookingId })
-        }
-      } else if (recurrence.repeat) {
-        count = (await createRecurringBooking.execute({ ...command, pattern: recurrence.pattern })).length
-      } else {
-        await createBooking.execute(command)
-      }
-      setReloadAgenda((n) => n + 1)
-      onBooked(count)
+      await action()
     } catch (err) {
+      // Un conflicto al modificar una serie se explica fecha a fecha (y permite omitir las omitibles).
+      if (err instanceof DomainError && err.code === 'SERIES_UPDATE_CONFLICT' && draft.recurring && draft.scope) {
+        try {
+          setPreview(await previewBookingSeriesUpdate.execute(seriesCommand('FAIL')))
+          return
+        } catch {
+          // si tampoco se puede calcular la vista previa, se enseña el error original
+        }
+      }
       setError(err)
     } finally {
       setBusy(false)
     }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void run(async () => {
+      const review = await reviewFirst()
+      if (review) setPreview(review)
+      else await save('FAIL')
+    })
   }
 
   const dayName = DAYS[weekdayIndex(date)].long
@@ -217,7 +296,7 @@ export default function BookingForm({
               'Solo cambian los campos que edites. Las reservas que ya han empezado (pasadas o en curso) no se modifican nunca.'}
           </p>
         )}
-        {!editing && <RecurrenceFields draft={recurrence} />}
+        {(!editing || canChangePattern) && <RecurrenceFields draft={recurrence} editing={editing} />}
         <Muted>
           Duración mínima: {space.minBookingMinutes} minutos. Las horas van de 15 en 15 minutos y dentro del horario del
           sitio.
@@ -233,6 +312,16 @@ export default function BookingForm({
                 )
                 .join(', ')}
         </p>
+        {preview && (
+          <SeriesPreviewPanel
+            preview={preview}
+            timeZone={location.timezone}
+            busy={busy}
+            onBack={() => setPreview(null)}
+            onConfirm={() => void run(() => save('FAIL'))}
+            onConfirmSkipping={() => void run(() => save('SKIP_CONFLICTS'))}
+          />
+        )}
         <ErrorMessage error={error} />
         {error instanceof DomainError && error.conflicts && error.conflicts.length > 0 && (
           <ul className="grid gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -249,7 +338,12 @@ export default function BookingForm({
           </ul>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={busy} disabled={!start || !end || (!editing && recurrence.problem !== null) || (editing && !!draft.recurring && !draft.scope)}>
+          <Button type="submit" loading={busy} disabled={
+              !start ||
+              !end ||
+              ((!editing || !!editedPattern) && recurrence.repeat && recurrence.problem !== null) ||
+              (editing && !!draft.recurring && !draft.scope)
+            }>
             {editing ? 'Guardar cambios' : 'Reservar'}
           </Button>
           <Button variant="secondary" onClick={onClose}>

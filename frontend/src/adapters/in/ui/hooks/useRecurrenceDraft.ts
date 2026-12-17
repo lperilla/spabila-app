@@ -28,7 +28,21 @@ export function useRecurrenceDraft(date: string) {
   }
   const dates = repeat ? recurrenceDates(date, pattern) : []
 
+  /** Precarga los valores de un patrón existente (sin activar «repetir»): al editar una serie, parte de lo vigente. */
+  function load(current: RecurrencePattern) {
+    setIntervalWeeksRaw(clamp(current.intervalWeeks, 1, MAX_INTERVAL_WEEKS, 1))
+    setChosenDays(current.daysOfWeek.length > 0 ? current.daysOfWeek : null)
+    if (current.end.kind === 'until') {
+      setEndKind('until')
+      setUntil(current.end.until)
+    } else {
+      setEndKind('count')
+      setOccurrencesRaw(clamp(current.end.occurrences, MIN_OCCURRENCES, MAX_OCCURRENCES, MIN_OCCURRENCES))
+    }
+  }
+
   return {
+    load,
     repeat,
     setRepeat,
     intervalWeeks,

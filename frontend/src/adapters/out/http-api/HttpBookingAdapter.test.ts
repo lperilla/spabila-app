@@ -208,6 +208,52 @@ describe('modificar una reserva', () => {
     expect(result).toEqual(rows)
   })
 
+  it('updateSeries envía el patrón nuevo y la política de conflictos', async () => {
+    const { http, adapter } = adapterWith(null)
+    await adapter.updateSeries({
+      bookingId: 7,
+      scope: 'THIS_AND_FOLLOWING',
+      spaceId: 2,
+      start,
+      end,
+      pattern: { intervalWeeks: 2, daysOfWeek: ['MONDAY', 'FRIDAY'], end: { kind: 'count', occurrences: 6 } },
+      conflictPolicy: 'SKIP_CONFLICTS',
+    })
+    expect(http.mock.calls[0][2]).toMatchObject({
+      scope: 'THIS_AND_FOLLOWING',
+      conflictPolicy: 'SKIP_CONFLICTS',
+      pattern: { intervalWeeks: 2, daysOfWeek: ['MONDAY', 'FRIDAY'], occurrences: 6, until: undefined },
+    })
+  })
+
+  it('previewRecurring y previewSeriesUpdate: POST a su vista previa y mapea las fechas', async () => {
+    const dto = {
+      items: [{ bookingId: null, start: '2030-01-01T10:00:00Z', end: '2030-01-01T11:00:00Z', state: 'CONFLICT', code: 'SLOT_UNAVAILABLE', skippable: true }],
+      hasConflicts: true,
+      hasBlockingConflicts: false,
+    }
+    const { http, adapter } = adapterWith(dto)
+    const pattern = { intervalWeeks: 1, daysOfWeek: [], end: { kind: 'count', occurrences: 3 } } as const
+    const preview = await adapter.previewRecurring({ spaceId: 2, start, end, pattern })
+    expect(http.mock.calls[0][0]).toBe('/api/bookings/recurring/preview')
+    expect(http.mock.calls[0][1]).toBe('POST')
+    expect(preview.items[0]).toMatchObject({ bookingId: null, state: 'CONFLICT', code: 'SLOT_UNAVAILABLE', skippable: true })
+    expect(preview.hasConflicts).toBe(true)
+    await adapter.previewSeriesUpdate({ bookingId: 9, scope: 'ENTIRE_SERIES', spaceId: 2, start, end })
+    expect(http.mock.calls[1][0]).toBe('/api/bookings/9/series/preview')
+  })
+
+  it('getSeriesPattern: GET /api/bookings/{id}/series; sin patrón devuelve null', async () => {
+    const withPattern = adapterWith({ pattern: { intervalWeeks: 2, daysOfWeek: ['MONDAY'], until: '2030-03-01' } })
+    expect(await withPattern.adapter.getSeriesPattern(4)).toEqual({
+      intervalWeeks: 2,
+      daysOfWeek: ['MONDAY'],
+      end: { kind: 'until', until: '2030-03-01' },
+    })
+    expect(withPattern.http).toHaveBeenCalledWith('/api/bookings/4/series')
+    expect(await adapterWith({ pattern: null }).adapter.getSeriesPattern(4)).toBeNull()
+  })
+
   it('create y createRecurring envían color y emoji', async () => {
     const { http, adapter } = adapterWith({ id: 1 })
     await adapter.create({ spaceId: 2, start, end, color: 'sky', emoji: '🎵' })

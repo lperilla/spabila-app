@@ -43,6 +43,9 @@ class ApiExceptionHandlerTest extends ApiTestSupport {
     @MockitoBean CancelBookingSeriesUseCase cancelBookingSeries;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase updateBookingSeries;
+    @MockitoBean com.spabila.domain.booking.port.in.GetBookingSeriesPatternUseCase getBookingSeriesPattern;
+    @MockitoBean com.spabila.domain.booking.port.in.PreviewBookingSeriesUpdateUseCase previewBookingSeriesUpdate;
+    @MockitoBean com.spabila.domain.booking.port.in.PreviewRecurringBookingUseCase previewRecurringBooking;
     @MockitoBean CancelBookingUseCase cancelBooking;
     @MockitoBean FinishBookingUseCase finishBooking;
     @MockitoBean ExtendBookingUseCase extendBooking;

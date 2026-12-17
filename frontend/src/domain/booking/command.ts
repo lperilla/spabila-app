@@ -1,6 +1,9 @@
 import type { BookingColor } from './bookingColor'
 import type { MyBookingsStatus, RecurrencePattern } from './model'
 
+/** Qué hacer si alguna fecha de una serie no se puede reservar: nada (`FAIL`) u omitirla (`SKIP_CONFLICTS`). */
+export type ConflictPolicy = 'FAIL' | 'SKIP_CONFLICTS'
+
 export interface CreateBookingCommand {
   readonly spaceId: number
   readonly start: Date
@@ -14,6 +17,8 @@ export interface CreateBookingCommand {
 /** `start`/`end` son la primera reserva; el patrón dice cómo se repite. */
 export interface CreateRecurringBookingCommand extends CreateBookingCommand {
   readonly pattern: RecurrencePattern
+  /** Por defecto `FAIL`: nunca se omite nada sin pedirlo. */
+  readonly conflictPolicy?: ConflictPolicy
 }
 
 /** Mueve una reserva futura a otra sala, día u hora (o cambia su motivo). */
@@ -27,6 +32,9 @@ export type EditScope = 'THIS_OCCURRENCE' | 'THIS_AND_FOLLOWING' | 'ENTIRE_SERIE
 /** Modifica una reserva y, según el alcance, las siguientes o todas las de su serie (todo o nada). */
 export interface UpdateBookingSeriesCommand extends UpdateBookingCommand {
   readonly scope: EditScope
+  /** Redefine los días, la periodicidad y el final de la serie (solo con `THIS_AND_FOLLOWING`). */
+  readonly pattern?: RecurrencePattern
+  readonly conflictPolicy?: ConflictPolicy
 }
 
 /** Aplica motivo, color y emoji de una reserva a las siguientes de su serie (ausentes o `null` los quitan). */

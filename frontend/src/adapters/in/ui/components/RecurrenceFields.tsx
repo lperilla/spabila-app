@@ -8,7 +8,7 @@ const short = (date: string) => formatDate(date, { weekday: 'short', day: 'numer
 const PREVIEW = 6
 
 /** Campos de la serie recurrente (periodicidad, días y final) con una vista previa de las fechas. Solo presentación. */
-export default function RecurrenceFields({ draft }: { draft: RecurrenceDraft }) {
+export default function RecurrenceFields({ draft, editing = false }: { draft: RecurrenceDraft; editing?: boolean }) {
   const { dates, problem } = draft
   return (
     <div className="grid gap-3 rounded-xl border border-slate-200 p-3">
@@ -19,7 +19,7 @@ export default function RecurrenceFields({ draft }: { draft: RecurrenceDraft }) 
           checked={draft.repeat}
           onChange={(e) => draft.setRepeat(e.target.checked)}
         />
-        Repetir
+        {editing ? 'Cambiar los días y la repetición de esta serie' : 'Repetir'}
       </label>
       {draft.repeat && (
         <>
@@ -88,12 +88,13 @@ export default function RecurrenceFields({ draft }: { draft: RecurrenceDraft }) 
             ) : (
               <>
                 <Muted>
-                  Se crearán {dates.length} reservas, de {short(dates[0])} a {short(dates[dates.length - 1])}:{' '}
+                  {editing ? 'La serie quedará con' : 'Se crearán'} {dates.length} reservas, de {short(dates[0])} a{' '}
+                  {short(dates[dates.length - 1])}:{' '}
                   {dates.slice(0, PREVIEW).map(short).join(', ')}
                   {dates.length > PREVIEW && '…'}
                 </Muted>
                 <Muted>
-                  Si alguna fecha no está libre o cae fuera del horario, no se crea ninguna.
+                  Antes de guardar revisarás qué fechas se crean, se mantienen o se cancelan, y si alguna no está libre.
                 </Muted>
               </>
             )}

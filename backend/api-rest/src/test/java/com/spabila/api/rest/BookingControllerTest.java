@@ -59,6 +59,9 @@ class BookingControllerTest extends ApiTestSupport {
     @MockitoBean com.spabila.domain.booking.port.in.ListMyBookingSpacesUseCase listMyBookingSpaces;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesStyleUseCase updateBookingSeriesStyle;
     @MockitoBean com.spabila.domain.booking.port.in.UpdateBookingSeriesUseCase updateBookingSeries;
+    @MockitoBean com.spabila.domain.booking.port.in.GetBookingSeriesPatternUseCase getBookingSeriesPattern;
+    @MockitoBean com.spabila.domain.booking.port.in.PreviewBookingSeriesUpdateUseCase previewBookingSeriesUpdate;
+    @MockitoBean com.spabila.domain.booking.port.in.PreviewRecurringBookingUseCase previewRecurringBooking;
     @MockitoBean ListMyBookingsUseCase listMyBookings;
     @MockitoBean SearchMyBookingsUseCase searchMyBookings;
     @MockitoBean ListSpaceAgendaUseCase listSpaceAgenda;
@@ -351,6 +354,87 @@ class BookingControllerTest extends ApiTestSupport {
                     .andExpect(status().isBadRequest());
         }
         verifyNoInteractions(updateBookingSeries);
+    }
+
+    @Test
+    void modificarLaSerieAceptaPatronNuevoYPoliticaDeConflictos() throws Exception {
+        when(updateBookingSeries.execute(any())).thenReturn(List.of(stored(10)));
+
+        mvc.perform(put("/api/bookings/10/series").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"scope":"THIS_AND_FOLLOWING","spaceId":3,"start":"2030-02-01T09:00:00Z",
+                         "end":"2030-02-01T10:00:00Z","conflictPolicy":"SKIP_CONFLICTS",
+                         "pattern":{"intervalWeeks":2,"daysOfWeek":["MONDAY","FRIDAY"],"occurrences":6}}"""))
+                .andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.UpdateBookingSeriesCommand.class);
+        verify(updateBookingSeries).execute(captor.capture());
+        assertThat(captor.getValue().conflictPolicy())
+                .isEqualTo(com.spabila.domain.booking.model.ConflictPolicy.SKIP_CONFLICTS);
+        assertThat(captor.getValue().pattern().intervalWeeks()).isEqualTo(2);
+        assertThat(captor.getValue().pattern().daysOfWeek())
+                .containsExactlyInAnyOrder(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.FRIDAY);
+    }
+
+    @Test
+    void sinPoliticaNiPatronElComandoVaConLosValoresPorDefecto() throws Exception {
+        when(updateBookingSeries.execute(any())).thenReturn(List.of(stored(10)));
+
+        mvc.perform(put("/api/bookings/10/series").with(user()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"scope":"ENTIRE_SERIES","spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z"}"""))
+                .andExpect(status().isOk());
+
+        var captor = ArgumentCaptor.forClass(com.spabila.domain.booking.command.UpdateBookingSeriesCommand.class);
+        verify(updateBookingSeries).execute(captor.capture());
+        assertThat(captor.getValue().conflictPolicy()).isNull(); // el caso de uso lo trata como FAIL
+        assertThat(captor.getValue().pattern()).isNull();
+    }
+
+    @Test
+    void laVistaPreviaDeUnaSerieDevuelveElEstadoDeCadaFecha() throws Exception {
+        var interval = new com.spabila.domain.shared.vo.TimeInterval(Instant.parse("2030-02-01T09:00:00Z"),
+                Instant.parse("2030-02-01T10:00:00Z"));
+        when(previewRecurringBooking.execute(any())).thenReturn(new com.spabila.domain.booking.model.SeriesPreview(List.of(
+                new com.spabila.domain.booking.model.SeriesPreviewItem(null, interval,
+                        com.spabila.domain.booking.model.PreviewState.CONFLICT, "SLOT_UNAVAILABLE"))));
+
+        mvc.perform(post("/api/bookings/recurring/preview").with(user()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"spaceId":3,"start":"2030-02-01T09:00:00Z","end":"2030-02-01T10:00:00Z","occurrences":3}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].state").value("CONFLICT"))
+                .andExpect(jsonPath("$.items[0].code").value("SLOT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.items[0].skippable").value(true))
+                .andExpect(jsonPath("$.hasConflicts").value(true))
+                .andExpect(jsonPath("$.hasBlockingConflicts").value(false));
+    }
+
+    @Test
+    void elPatronDeLaSerieSeDevuelveODeNullSiNoSeDeduce() throws Exception {
+        when(getBookingSeriesPattern.execute(any())).thenReturn(java.util.Optional.of(
+                new com.spabila.domain.booking.model.RecurrencePattern(2, java.util.Set.of(java.time.DayOfWeek.MONDAY),
+                        null, java.time.LocalDate.of(2030, 3, 1))));
+
+        mvc.perform(get("/api/bookings/10/series").with(user())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pattern.intervalWeeks").value(2))
+                .andExpect(jsonPath("$.pattern.daysOfWeek[0]").value("MONDAY"))
+                .andExpect(jsonPath("$.pattern.until").value("2030-03-01"));
+
+        when(getBookingSeriesPattern.execute(any())).thenReturn(java.util.Optional.empty());
+        mvc.perform(get("/api/bookings/10/series").with(user())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pattern").doesNotExist());
+        mvc.perform(get("/api/bookings/10/series")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void lasVistasPreviasExigenSesionYCsrf() throws Exception {
+        mvc.perform(post("/api/bookings/recurring/preview").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/bookings/10/series/preview").with(user()).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isForbidden());
+        verifyNoInteractions(previewRecurringBooking, previewBookingSeriesUpdate);
     }
 
     @Test

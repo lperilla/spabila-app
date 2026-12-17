@@ -10,7 +10,17 @@ import type {
   UpdateBookingSeriesCommand,
   UpdateBookingSeriesStyleCommand,
 } from '../../command'
-import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, MyBookingSpace, Page, UpcomingBooking } from '../../model'
+import type {
+  BusySlot,
+  CalendarEntry,
+  CreatedBooking,
+  MyBooking,
+  MyBookingSpace,
+  Page,
+  RecurrencePattern,
+  SeriesPreview,
+  UpcomingBooking,
+} from '../../model'
 
 export interface BookingPort {
   create(command: CreateBookingCommand): Promise<CreatedBooking>
@@ -21,6 +31,10 @@ export interface BookingPort {
   extend(command: ExtendBookingCommand): Promise<void>
   update(command: UpdateBookingCommand): Promise<void>
   updateSeries(command: UpdateBookingSeriesCommand): Promise<void>
+  previewRecurring(command: CreateRecurringBookingCommand): Promise<SeriesPreview>
+  previewSeriesUpdate(command: UpdateBookingSeriesCommand): Promise<SeriesPreview>
+  /** Patrón deducido de la serie de la reserva, o `null` si no se puede deducir. */
+  getSeriesPattern(bookingId: number): Promise<RecurrencePattern | null>
   updateSeriesStyle(command: UpdateBookingSeriesStyleCommand): Promise<void>
   listMine(): Promise<readonly MyBooking[]>
   searchMine(query: SearchMyBookingsQuery): Promise<Page<MyBooking>>

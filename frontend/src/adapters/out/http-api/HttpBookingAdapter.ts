@@ -10,7 +10,7 @@ import type {
   UpdateBookingSeriesCommand,
   UpdateBookingSeriesStyleCommand,
 } from '@/domain/booking/command'
-import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, MyBookingSpace, Page, UpcomingBooking } from '@/domain/booking/model'
+import type { BusySlot, CalendarEntry, CreatedBooking, MyBooking, MyBookingSpace, Page, RecurrencePattern, SeriesPreview, UpcomingBooking } from '@/domain/booking/model'
 import { asBookingColor } from '@/domain/booking/bookingColor'
 import type { BookingPort } from '@/domain/booking/port/out/BookingPort'
 import type {
@@ -19,6 +19,8 @@ import type {
   CreatedBookingDto,
   MyBookingDto,
   MyBookingSpaceDto,
+  SeriesPatternDto,
+  SeriesPreviewDto,
   MyBookingsPageDto,
   UpcomingBookingDto,
 } from './dto'
@@ -72,6 +74,26 @@ const toUpcoming = (d: UpcomingBookingDto): UpcomingBooking => ({
 const toBusySlot = (d: BusySlotDto): BusySlot => ({ start: d.start, end: d.end })
 const toCreated = (d: CreatedBookingDto): CreatedBooking => ({ id: d.id })
 
+const patternBody = (pattern: RecurrencePattern) => ({
+  intervalWeeks: pattern.intervalWeeks,
+  daysOfWeek: pattern.daysOfWeek,
+  occurrences: pattern.end.kind === 'count' ? pattern.end.occurrences : undefined,
+  until: pattern.end.kind === 'until' ? pattern.end.until : undefined,
+})
+
+const toPreview = (d: SeriesPreviewDto): SeriesPreview => ({
+  items: d.items.map((i) => ({
+    bookingId: i.bookingId,
+    start: i.start,
+    end: i.end,
+    state: i.state,
+    code: i.code ?? undefined,
+    skippable: i.skippable,
+  })),
+  hasConflicts: d.hasConflicts,
+  hasBlockingConflicts: d.hasBlockingConflicts,
+})
+
 /** Adaptador de salida: implementa `BookingPort` contra la API REST de reservas. */
 export class HttpBookingAdapter implements BookingPort {
   constructor(private readonly http: HttpClient) {}
@@ -81,15 +103,28 @@ export class HttpBookingAdapter implements BookingPort {
   }
 
   async createRecurring(command: CreateRecurringBookingCommand): Promise<readonly CreatedBooking[]> {
-    const { pattern } = command
-    const created = await this.http<CreatedBookingDto[]>('/api/bookings/recurring', 'POST', {
-      ...this.body(command),
-      intervalWeeks: pattern.intervalWeeks,
-      daysOfWeek: pattern.daysOfWeek,
-      occurrences: pattern.end.kind === 'count' ? pattern.end.occurrences : undefined,
-      until: pattern.end.kind === 'until' ? pattern.end.until : undefined,
-    })
+    const created = await this.http<CreatedBookingDto[]>('/api/bookings/recurring', 'POST', this.recurringBody(command))
     return created.map(toCreated)
+  }
+
+  async previewRecurring(command: CreateRecurringBookingCommand): Promise<SeriesPreview> {
+    return toPreview(await this.http<SeriesPreviewDto>('/api/bookings/recurring/preview', 'POST', this.recurringBody(command)))
+  }
+
+  async previewSeriesUpdate(command: UpdateBookingSeriesCommand): Promise<SeriesPreview> {
+    return toPreview(
+      await this.http<SeriesPreviewDto>(`/api/bookings/${command.bookingId}/series/preview`, 'POST', this.seriesBody(command)),
+    )
+  }
+
+  async getSeriesPattern(bookingId: number): Promise<RecurrencePattern | null> {
+    const data = await this.http<SeriesPatternDto>(`/api/bookings/${bookingId}/series`)
+    if (!data.pattern) return null
+    return {
+      intervalWeeks: data.pattern.intervalWeeks,
+      daysOfWeek: data.pattern.daysOfWeek,
+      end: { kind: 'until', until: data.pattern.until },
+    }
   }
 
   async cancel(bookingId: number): Promise<void> {
@@ -113,10 +148,7 @@ export class HttpBookingAdapter implements BookingPort {
   }
 
   async updateSeries(command: UpdateBookingSeriesCommand): Promise<void> {
-    await this.http<unknown>(`/api/bookings/${command.bookingId}/series`, 'PUT', {
-      ...this.body(command),
-      scope: command.scope,
-    })
+    await this.http<unknown>(`/api/bookings/${command.bookingId}/series`, 'PUT', this.seriesBody(command))
   }
 
   async updateSeriesStyle(command: UpdateBookingSeriesStyleCommand): Promise<void> {
@@ -170,6 +202,19 @@ export class HttpBookingAdapter implements BookingPort {
 
   async listUpcoming(): Promise<readonly UpcomingBooking[]> {
     return (await this.http<UpcomingBookingDto[]>('/api/admin/bookings')).map(toUpcoming)
+  }
+
+  private recurringBody(command: CreateRecurringBookingCommand) {
+    return { ...this.body(command), ...patternBody(command.pattern), conflictPolicy: command.conflictPolicy }
+  }
+
+  private seriesBody(command: UpdateBookingSeriesCommand) {
+    return {
+      ...this.body(command),
+      scope: command.scope,
+      pattern: command.pattern ? patternBody(command.pattern) : undefined,
+      conflictPolicy: command.conflictPolicy,
+    }
   }
 
   private body(command: CreateBookingCommand) {

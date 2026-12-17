@@ -1,5 +1,6 @@
 package com.spabila.domain.booking.command;
 
+import com.spabila.domain.booking.model.ConflictPolicy;
 import com.spabila.domain.booking.model.RecurrencePattern;
 
 import java.time.Instant;
@@ -9,7 +10,14 @@ import java.time.Instant;
  * (cada N semanas, en qué días de la semana y hasta cuándo).
  */
 public record CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,
-                                            RecurrencePattern pattern, String color, String emoji) {
+                                            RecurrencePattern pattern, String color, String emoji,
+                                            ConflictPolicy conflictPolicy) {
+
+    /** Con la política por defecto (todo o nada). */
+    public CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,
+                                         RecurrencePattern pattern, String color, String emoji) {
+        this(userId, spaceId, start, end, reason, pattern, color, emoji, null);
+    }
 
     /** Serie sin personalizar. */
     public CreateRecurringBookingCommand(long userId, long spaceId, Instant start, Instant end, String reason,
