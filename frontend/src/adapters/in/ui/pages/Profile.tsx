@@ -112,7 +112,7 @@ function NotificationsCard({ profile }: { profile: UserProfile }) {
           <CheckOption
             checked={current.notifyOwnActions}
             onChange={(v) => set({ notifyOwnActions: v })}
-            title="Avisarme de lo que hago yo"
+            title="Avisar mi actividad"
             description="Un correo cuando creas, cambias o cancelas tus propias reservas o editas tu perfil."
           />
           <CheckOption
