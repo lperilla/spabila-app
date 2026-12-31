@@ -16,10 +16,13 @@ final class BookingSpecifications {
     private BookingSpecifications() {
     }
 
-    static Specification<BookingEntity> of(long userId, BookingSearchCriteria c, Instant now) {
+    /** {@code userId} null = reservas de cualquier persona (búsqueda del administrador). */
+    static Specification<BookingEntity> of(Long userId, BookingSearchCriteria c, Instant now) {
         return (root, query, cb) -> {
             List<Predicate> where = new ArrayList<>();
-            where.add(cb.equal(root.get("userId"), userId));
+            if (userId != null) {
+                where.add(cb.equal(root.get("userId"), userId));
+            }
             switch (c.status()) {
                 case UPCOMING -> {
                     where.add(cb.equal(root.get("status"), BookingStatus.CONFIRMED));

@@ -64,6 +64,9 @@ export interface ListAgendaQuery {
   readonly to: Date
 }
 
+/** Búsqueda paginada de las reservas de cualquier persona (administración): mismos filtros que las propias. */
+export type SearchBookingsQuery = SearchMyBookingsQuery
+
 /** Salas con reservas propias que cumplen los filtros: los de la búsqueda salvo sala, orden y página. */
 export type ListMyBookingSpacesQuery = Omit<SearchMyBookingsQuery, 'spaceId' | 'newestFirst' | 'page' | 'size'>
 

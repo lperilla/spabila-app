@@ -93,7 +93,8 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
   })
 
   it('los casos de uso de administración llegan a su endpoint', async () => {
-    const http = vi.fn().mockResolvedValue([])
+    // Sirve para listas y para páginas (`items`).
+    const http = vi.fn().mockResolvedValue(Object.assign([], { items: [], page: 0, size: 10, total: 0 }))
     const uc = createUseCases(http as never)
     const start = new Date('2026-12-24T00:00:00Z')
 
@@ -101,6 +102,7 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
     await uc.listSpaces.execute()
     await uc.listUsers.execute({ status: 'PENDING' })
     await uc.listUpcomingBookings.execute()
+    await uc.searchBookings.execute({ status: 'UPCOMING', spaceId: null, from: null, to: null, recurring: null, text: '', newestFirst: false, page: 0, size: 10 })
     await uc.getOpeningHours.execute(2)
     await uc.listClosures.execute(2)
     await uc.activateSpace.execute(5)
@@ -119,6 +121,7 @@ describe('composición: casos de uso conectados a sus adaptadores', () => {
       'GET /api/admin/spaces',
       'GET /api/admin/users?status=PENDING',
       'GET /api/admin/bookings',
+      'GET /api/admin/bookings/search?status=UPCOMING&dir=asc&page=0&size=10',
       'GET /api/admin/locations/2/hours',
       'GET /api/admin/locations/2/closures',
       'POST /api/admin/spaces/5/active true',

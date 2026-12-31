@@ -100,6 +100,15 @@ class PostgresBookingAdapter implements BookingPort {
 
     @Override
     public PageResult<Booking> search(long userId, BookingSearchCriteria criteria, Instant now) {
+        return page(userId, criteria, now);
+    }
+
+    @Override
+    public PageResult<Booking> searchAll(BookingSearchCriteria criteria, Instant now) {
+        return page(null, criteria, now);
+    }
+
+    private PageResult<Booking> page(Long userId, BookingSearchCriteria criteria, Instant now) {
         Sort sort = criteria.newestFirst()
                 ? Sort.by(Sort.Order.desc("startTime"), Sort.Order.desc("id"))
                 : Sort.by(Sort.Order.asc("startTime"), Sort.Order.asc("id"));

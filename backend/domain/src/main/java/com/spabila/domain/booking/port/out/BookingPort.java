@@ -52,6 +52,9 @@ public interface BookingPort {
     /** Una página de reservas del usuario que cumplen los filtros; {@code now} separa próximas de pasadas. */
     PageResult<Booking> search(long userId, BookingSearchCriteria criteria, Instant now);
 
+    /** Una página de reservas de cualquier persona que cumplen los filtros (administración). */
+    PageResult<Booking> searchAll(BookingSearchCriteria criteria, Instant now);
+
     /** Ids de las salas con alguna reserva del usuario que cumple los filtros (ignora sala, orden y página). */
     java.util.Set<Long> findSpaceIds(long userId, BookingSearchCriteria criteria, Instant now);
 

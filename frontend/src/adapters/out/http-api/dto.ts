@@ -178,6 +178,13 @@ export interface UpcomingBookingDto {
   emoji?: string | null
 }
 
+export interface UpcomingBookingsPageDto {
+  items: UpcomingBookingDto[]
+  page: number
+  size: number
+  total: number
+}
+
 export interface CaptchaConfigDto {
   enabled: boolean
   siteKey?: string | null

@@ -5,6 +5,7 @@ import type {
   ListAgendaQuery,
   ListCalendarQuery,
   ListMyBookingSpacesQuery,
+  SearchBookingsQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
   UpdateBookingSeriesCommand,
@@ -23,10 +24,23 @@ import type {
   SeriesPreviewDto,
   MyBookingsPageDto,
   UpcomingBookingDto,
+  UpcomingBookingsPageDto,
 } from './dto'
 import type { HttpClient } from './HttpClient'
 
 const iso = (d: Date) => encodeURIComponent(d.toISOString())
+
+const searchParams = (query: SearchMyBookingsQuery) => {
+  const params = new URLSearchParams({ status: query.status, dir: query.newestFirst ? 'desc' : 'asc' })
+  if (query.spaceId !== null) params.set('spaceId', String(query.spaceId))
+  if (query.from) params.set('from', query.from.toISOString())
+  if (query.to) params.set('to', query.to.toISOString())
+  if (query.recurring !== null) params.set('recurring', String(query.recurring))
+  if (query.text) params.set('q', query.text)
+  params.set('page', String(query.page))
+  params.set('size', String(query.size))
+  return params
+}
 
 const toMyBooking = (d: MyBookingDto): MyBooking => ({
   id: d.id,
@@ -164,15 +178,7 @@ export class HttpBookingAdapter implements BookingPort {
   }
 
   async searchMine(query: SearchMyBookingsQuery): Promise<Page<MyBooking>> {
-    const params = new URLSearchParams({ status: query.status, dir: query.newestFirst ? 'desc' : 'asc' })
-    if (query.spaceId !== null) params.set('spaceId', String(query.spaceId))
-    if (query.from) params.set('from', query.from.toISOString())
-    if (query.to) params.set('to', query.to.toISOString())
-    if (query.recurring !== null) params.set('recurring', String(query.recurring))
-    if (query.text) params.set('q', query.text)
-    params.set('page', String(query.page))
-    params.set('size', String(query.size))
-    const data = await this.http<MyBookingsPageDto>(`/api/bookings/mine/search?${params}`)
+    const data = await this.http<MyBookingsPageDto>(`/api/bookings/mine/search?${searchParams(query)}`)
     return { items: data.items.map(toMyBooking), page: data.page, size: data.size, total: data.total }
   }
 
@@ -198,6 +204,11 @@ export class HttpBookingAdapter implements BookingPort {
       `/api/bookings/agenda?spaceId=${query.spaceId}&from=${iso(query.from)}&to=${iso(query.to)}`,
     )
     return data.map(toBusySlot)
+  }
+
+  async searchAll(query: SearchBookingsQuery): Promise<Page<UpcomingBooking>> {
+    const data = await this.http<UpcomingBookingsPageDto>(`/api/admin/bookings/search?${searchParams(query)}`)
+    return { items: data.items.map(toUpcoming), page: data.page, size: data.size, total: data.total }
   }
 
   async listUpcoming(): Promise<readonly UpcomingBooking[]> {

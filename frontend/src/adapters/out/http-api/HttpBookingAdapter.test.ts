@@ -147,6 +147,19 @@ describe('HttpBookingAdapter: contrato con la API (mismas peticiones que antes d
   })
 })
 
+describe('búsqueda de administración', () => {
+  it('searchAll: pide /api/admin/bookings/search con los mismos filtros y mapea la página', async () => {
+    const item = { id: 4, userEmail: 'a@b.c', userName: 'Ana', spaceName: 'Sala', locationName: 'Templo', start: 's', end: 'e' }
+    const { http, adapter } = adapterWith({ items: [item], page: 1, size: 25, total: 31 })
+    const page = await adapter.searchAll({
+      status: 'UPCOMING', spaceId: 3, from: null, to: null, recurring: null, text: 'yoga', newestFirst: false, page: 1, size: 25,
+    })
+    expect(http).toHaveBeenCalledWith('/api/admin/bookings/search?status=UPCOMING&dir=asc&spaceId=3&q=yoga&page=1&size=25')
+    expect(page).toMatchObject({ page: 1, size: 25, total: 31 })
+    expect(page.items[0]).toMatchObject({ id: 4, userName: 'Ana', locationName: 'Templo' })
+  })
+})
+
 describe('modificar una reserva', () => {
   it('update: PUT /api/bookings/{id} con sala, fechas ISO y motivo omitido si está vacío', async () => {
     const { http, adapter } = adapterWith(null)

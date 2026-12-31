@@ -5,6 +5,7 @@ import type {
   ListAgendaQuery,
   ListCalendarQuery,
   ListMyBookingSpacesQuery,
+  SearchBookingsQuery,
   SearchMyBookingsQuery,
   UpdateBookingCommand,
   UpdateBookingSeriesCommand,
@@ -42,4 +43,6 @@ export interface BookingPort {
   listCalendar(query: ListCalendarQuery): Promise<readonly CalendarEntry[]>
   listAgenda(query: ListAgendaQuery): Promise<readonly BusySlot[]>
   listUpcoming(): Promise<readonly UpcomingBooking[]>
+  /** Una página de reservas de cualquier persona que cumplen los filtros (administración). */
+  searchAll(query: SearchBookingsQuery): Promise<Page<UpcomingBooking>>
 }

@@ -46,6 +46,7 @@ import { listLocationsUseCase } from '@/application/location/usecase/listLocatio
 import { listMyBookingsUseCase } from '@/application/booking/usecase/listMyBookings'
 import { searchMyBookingsUseCase } from '@/application/booking/usecase/searchMyBookings'
 import { listSpacesUseCase } from '@/application/space/usecase/listSpaces'
+import { searchBookingsUseCase } from '@/application/booking/usecase/searchBookings'
 import { listUpcomingBookingsUseCase } from '@/application/booking/usecase/listUpcomingBookings'
 import { listUsersUseCase } from '@/application/user/usecase/listUsers'
 import { removeClosureUseCase } from '@/application/location/usecase/removeClosure'
@@ -136,6 +137,7 @@ export function createUseCases(http: HttpClient = httpRequest) {
     listMyBookings: listMyBookingsUseCase(bookings),
     listSpaces: listSpacesUseCase(spaces),
     listUpcomingBookings: listUpcomingBookingsUseCase(bookings),
+    searchBookings: searchBookingsUseCase(bookings),
     listUsers: listUsersUseCase(users),
     removeSiteLogo: removeSiteLogoUseCase(site),
     removeProfilePhoto: removeProfilePhotoUseCase(profile),

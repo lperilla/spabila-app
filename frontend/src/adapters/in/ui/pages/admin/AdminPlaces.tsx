@@ -4,7 +4,7 @@ import type { ManagedLocation } from '@/domain/location/model'
 import type { ManagedSpace } from '@/domain/space/model'
 import { useUseCases } from '@/bootstrap/UseCaseProvider'
 import { useAdminPlaces } from '../../hooks/useAdminPlaces'
-import { CalendarOff, Clock, Pencil, Plus } from 'lucide-react'
+import { CalendarOff, ChevronDown, ChevronRight, Clock, Pencil, Plus } from 'lucide-react'
 import { ErrorMessage } from '@/adapters/in/ui/components/Message'
 import { Badge, Button, Card, EmptyState, Field, Input, Loading, Muted, Panel } from '@/adapters/in/ui/kit'
 import ClosuresEditor from './ClosuresEditor'
@@ -65,6 +65,8 @@ function LocationCard({
   const { activateLocation, deactivateLocation, updateLocation, createSpace } = useUseCases()
   const [panel, setPanel] = useState<PanelName>(null)
   const [adding, setAdding] = useState(false)
+  // Los espacios van ocultos de primeras: con muchos lugares la pantalla sería larguísima.
+  const [showSpaces, setShowSpaces] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   const toggle = (p: Exclude<PanelName, null>) => setPanel((current) => (current === p ? null : p))
@@ -135,30 +137,51 @@ function LocationCard({
       {panel === 'hours' && <HoursEditor locationId={location.id} />}
       {panel === 'closures' && <ClosuresEditor locationId={location.id} timezone={location.timezone} />}
 
-      <h3 className="text-base font-semibold text-slate-900">Espacios</h3>
-      <ul className="grid divide-y divide-slate-200/80 rounded-xl border border-slate-200/80">
-        {spaces.length === 0 && <li className="p-4 text-sm text-slate-500">Este lugar no tiene espacios.</li>}
-        {spaces.map((space) => (
-          <SpaceRow key={space.id} space={space} onChanged={onChanged} />
-        ))}
-      </ul>
-      {adding ? (
-        <Panel>
-          <SpaceForm
-            locationId={location.id}
-            onCancel={() => setAdding(false)}
-            onSubmit={async (input) => {
-              await createSpace.execute(input)
-              setAdding(false)
-              onChanged()
-            }}
-          />
-        </Panel>
-      ) : (
-        <div>
-          <Button variant="secondary" onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden="true" />}>
-            Añadir espacio
-          </Button>
+      <div>
+        <Button
+          variant="secondary"
+          onClick={() => setShowSpaces((v) => !v)}
+          aria-expanded={showSpaces}
+          aria-controls={`spaces-${location.id}`}
+          icon={
+            showSpaces ? (
+              <ChevronDown className="size-4" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="size-4" aria-hidden="true" />
+            )
+          }
+        >
+          {showSpaces ? 'Ocultar espacios' : 'Mostrar espacios'} ({spaces.length})
+        </Button>
+      </div>
+      {showSpaces && (
+        <div id={`spaces-${location.id}`} className="grid gap-4">
+          <h3 className="text-base font-semibold text-slate-900">Espacios</h3>
+          <ul className="grid divide-y divide-slate-200/80 rounded-xl border border-slate-200/80">
+            {spaces.length === 0 && <li className="p-4 text-sm text-slate-500">Este lugar no tiene espacios.</li>}
+            {spaces.map((space) => (
+              <SpaceRow key={space.id} space={space} onChanged={onChanged} />
+            ))}
+          </ul>
+          {adding ? (
+            <Panel>
+              <SpaceForm
+                locationId={location.id}
+                onCancel={() => setAdding(false)}
+                onSubmit={async (input) => {
+                  await createSpace.execute(input)
+                  setAdding(false)
+                  onChanged()
+                }}
+              />
+            </Panel>
+          ) : (
+            <div>
+              <Button variant="secondary" onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden="true" />}>
+                Añadir espacio
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </Card>
